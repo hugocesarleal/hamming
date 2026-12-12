@@ -6,7 +6,15 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+## [0.3.0] — 2026-12-12
+
+Fase 3: núcleo Kotlin do app Android, mais novos tipos de questão e a nova identidade visual.
+
 ### Adicionado
+- Projeto Android em `android/`: módulo `nucleo` (Kotlin puro) que lê o QR GP1, calcula
+  `layout(q, a)` e corrige a folha, conferido pelos mesmos vetores de `spec/vetores/` que o
+  Python; teste instrumentado confirma a criptografia no próprio Android. Módulo `app` com
+  uma tela de teste do QR, no tema lousa e com o ícone novo.
 - Linguagem visual "Editorial com lousa" no app do PC, com as telas redesenhadas.
 - Novos tipos de questão: **verdadeiro ou falso**, **associação de colunas**, **ordenação**
   e **aberta**.
@@ -72,6 +80,7 @@ Fase 1: especificação e núcleo Python.
 - Correção com pesos, questões anuladas e anulação depois da impressão.
 - Vetores de teste em `spec/vetores/` para o app Android.
 
-[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.2.0...HEAD
+[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/hugocesarleal/hamming/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hugocesarleal/hamming/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/hugocesarleal/hamming/releases/tag/v0.1.0
