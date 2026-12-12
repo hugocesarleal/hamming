@@ -60,13 +60,19 @@ Copyright © 2026 Hugo Leal. Todos os direitos reservados (ver `LICENSE`).
 |---|---|
 | UI | Jetpack Compose |
 | Câmera | CameraX |
-| Leitura do QR | ML Kit Barcode Scanning (modelo embutido, offline) |
-| Leitura das marcações | OpenCV para Android (`org.opencv:opencv`) |
+| Leitura do QR | ZXing core (`com.google.zxing:core`, Java puro), dentro do `nucleo` |
+| Leitura das marcações | Código próprio em Kotlin puro (`nucleo/.../leitura/`) |
 | Banco local | Room |
 | Criptografia | `javax.crypto`: AES/GCM/NoPadding; o PBKDF2-HMAC-SHA256 é feito à mão sobre `Mac`, para não depender do provedor |
 
-Módulos: `nucleo/` é Kotlin puro (QR, layout, correção, leitor de JSON próprio), testado na JVM
-com os vetores de `spec/vetores/`; `app/` é o app Android, que depende do núcleo.
+Módulos: `nucleo/` é Kotlin puro (QR, layout, correção, leitor de JSON próprio, leitor da
+folha), testado na JVM com os vetores de `spec/vetores/` e as fotos de `spec/amostras/`;
+`app/` é o app Android, que depende do núcleo.
+
+A leitura da folha começou planejada com OpenCV e ML Kit e acabou em Kotlin puro + ZXing:
+a folha tem marcadores e posições fixas, então o problema é pequeno (limiar, manchas,
+homografia, média de pixels). Sem biblioteca nativa o APK fica menor e todo o caminho
+foto → nota roda nos testes da JVM, sem emulador.
 
 ## Contrato entre PC e celular — `spec/`
 
@@ -185,9 +191,11 @@ O tratamento no modo preto e branco:
 
 ### Leitura da folha (Android)
 
-1. Achar os 4 marcadores (contornos quadrados, pretos, nos cantos).
-2. Transformação de perspectiva para o retângulo padrão.
-3. Para cada bolinha: % de pixels escuros dentro do círculo.
+Detalhes em `spec/layout-folha.md`, seção Leitura.
+
+1. Achar os 4 marcadores (manchas quadradas, pretas, nos cantos) e a orientação pelo QR.
+2. Transformação de perspectiva (homografia) do retângulo padrão para a foto.
+3. Para cada bolinha: quanto mais escura que o papel em volta.
 4. Para cada questão: 1 marcada → resposta; 0 → em branco; 2+ → dupla marcação (zera).
 5. Mostrar a leitura sobre a foto. O professor confirma ou corrige tocando e só depois salva.
 

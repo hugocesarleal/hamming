@@ -100,9 +100,23 @@ Limites válidos: `1 ≤ q`, `2 ≤ a ≤ 6` e `colunas ≤ max_colunas`. Capaci
 
 ## Leitura (orientação para o app, não faz parte do contrato)
 
-1. Mapear os centros dos 4 marcadores para o retângulo (0,0)–(180,267) com uma escala fixa
-   (ex.: 4 px/mm → imagem de 720 × 1068).
-2. Para cada bolha, medir a fração de pixels escuros num círculo de raio `0,7 × DIAMETRO/2`.
-3. Comparar as bolhas da mesma questão entre si. Uma é marcada se passar de um limiar
-   absoluto **e** for bem mais escura que a mediana da linha. Isso tolera papel e luz
-   diferentes.
+Implementação de referência: `android/nucleo/.../leitura/` (Kotlin puro, testado na JVM com
+as fotos sintéticas de `spec/amostras/`, geradas por `desktop/tests/gerar_amostras.py`).
+
+1. Achar os 4 marcadores: limiar adaptativo (média local), manchas escuras conexas e, entre
+   elas, as que são quadrados cheios (`área / raio máximo² ≈ 2`; numa bolha cheia ≈ π).
+   Escolher as 4 maiores que formem um quadrilátero convexo com a proporção 267/180.
+2. O lado curto liga os dois marcadores de cima. Sobram duas orientações (em pé ou de
+   cabeça para baixo): vale a que tem o QR na região do QR. Isso cobre foto girada e
+   deitada.
+3. Homografia de (0,0)–(180,267) mm para a foto. O QR é lido num recorte "desentortado"
+   da sua região; se falhar, nos pixels originais em volta dela.
+4. Decifrar o QR com a chave. Com `q`, `a` e `r`, saber quais bolhas cada linha usa.
+5. Para cada bolha: escuridão = `1 − média num círculo de raio 0,7 × DIAMETRO/2 ÷ papel`,
+   onde "papel" vem de pontos entre as bolhas vizinhas. Assim sombra e luz desigual se
+   cancelam.
+6. Marcada se a escuridão passar do limiar (≥ 0,30, ou a escuridão típica de uma bolha vazia
+   da folha + 0,22). Nenhuma → `-`; várias → `*`. Linhas perto do limiar são marcadas
+   como duvidosas, para o professor conferir.
+
+QRs densos (provas com muitas linhas) têm módulos de ~0,35 mm: pedem foto nítida e de perto.

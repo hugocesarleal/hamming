@@ -4,7 +4,7 @@ Projeto Android Studio (Kotlin). Abra a pasta `android/` no Android Studio.
 
 | Módulo | O que é |
 |---|---|
-| `nucleo/` | Kotlin puro, sem Android: lê o QR GP1 (AES-256-GCM + PBKDF2), calcula `layout(q, a)` e corrige a folha. Igual ao núcleo Python, conferido pelos vetores de `../spec/vetores/`. |
+| `nucleo/` | Kotlin puro, sem Android: lê o QR GP1 (AES-256-GCM + PBKDF2), calcula `layout(q, a)`, lê a folha numa foto (`leitura/`) e corrige. Igual ao núcleo Python, conferido pelos vetores de `../spec/vetores/` e pelas fotos de `../spec/amostras/`. |
 | `app/` | O app. Por enquanto, uma tela de teste: cole o texto de um QR e a chave da prova para ver o que ele traz. |
 
 ## Testes
@@ -14,8 +14,9 @@ cd android
 .\gradlew :nucleo:test
 ```
 
-Os testes leem `spec/vetores/*.json`. Se a spec mudar, regenere os vetores no Python
-(`python tests/gerar_vetores.py`, dentro de `desktop/`) e rode os testes dos dois lados.
+Os testes leem `spec/vetores/*.json` e as fotos de `spec/amostras/`. Se a spec mudar,
+regenere os vetores e as fotos no Python (dentro de `desktop/`: `python tests/gerar_vetores.py`
+e `python tests/gerar_amostras.py`) e rode os testes dos dois lados.
 
 ## Gerar o APK de teste
 
