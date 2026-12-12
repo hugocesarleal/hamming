@@ -27,15 +27,20 @@ marcar. A distância de Hamming entre as fileiras é **2**, e é ela que dá nom
 
 | Nome | Hex | Uso |
 |---|---|---|
-| Tinta | `#1F4E8C` | cor principal, texto do logotipo |
-| Diferença | `#E0602F` | destaque sobre fundo claro |
-| Diferença clara | `#FF7A45` | destaque sobre o fundo azul |
+| Lousa | `#1E3A2F` | fundo do ícone, texto do logotipo |
+| Giz | `#FFF3C4` | bolinhas sobre a lousa; texto sobre fundo escuro |
+| Verde | `#1F5136` | bolinhas do símbolo sobre fundo claro |
+| Terracota | `#B8502A` | diferenças sobre fundo claro |
+| Terracota clara | `#F2B49B` | diferenças sobre a lousa |
 | Preto | `#111111` | versão mono |
+
+Paleta completa da interface: [linguagem-visual.md](linguagem-visual.md). Até 2026-12 a marca
+usava azul-tinta `#1F4E8C` com coral; ela migrou para a paleta "Editorial com lousa".
 
 ## Tipografia
 
-O logotipo usa `hamming` em minúsculas, peso semibold, com a pilha Inter → Segoe UI →
-Helvetica Neue → Arial. Antes de usar em material impresso fora do app, converta o texto
+O logotipo usa `hamming` em minúsculas, Source Serif 4 semibold (a mesma dos títulos do app),
+com Georgia → Times New Roman de reserva. Antes de usar em material impresso fora do app, converta o texto
 em curvas para não depender da fonte instalada.
 
 ## Regras

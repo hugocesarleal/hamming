@@ -5,8 +5,8 @@ NOME = "Hamming"
 AUTOR = "Hugo Leal"
 ANO_COPYRIGHT = 2026
 
-COR_TINTA = "#1F4E8C"
-COR_DIFERENCA = "#E0602F"
+COR_TINTA = "#1E3A2F"  # lousa (docs/marca/linguagem-visual.md)
+COR_DIFERENCA = "#B8502A"  # terracota
 
 #: Aviso de autoria. Aparece em dois lugares, sempre igual e não configurável:
 #: - em texto aberto na 1ª linha do QR, autenticado na cifra (spec/formato-qr.md);
