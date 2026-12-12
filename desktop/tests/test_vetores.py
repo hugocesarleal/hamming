@@ -76,8 +76,12 @@ def test_vetores_de_layout():
 
 def test_vetores_de_correcao():
     for caso in carregar("correcao.json"):
-        r = corrigir(DadosFolha.de_json(caso["dados"]), caso["respostas"], caso["anuladas_originais"])
+        r = corrigir(
+            DadosFolha.de_json(caso["dados"]), caso["respostas"], caso["anuladas_originais"], caso["notas_abertas"]
+        )
         e = caso["esperado"]
+        assert list(r.pontos_questoes) == pytest.approx(e["pontos_questoes"])
+        assert r.abertas_pendentes == e["abertas_pendentes"]
         assert [s.value for s in r.situacoes] == e["situacoes"]
         assert r.acertos == e["acertos"]
         assert r.pontos == pytest.approx(e["pontos"])

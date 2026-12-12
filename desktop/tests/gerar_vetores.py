@@ -62,6 +62,14 @@ def _folhas() -> list[tuple[str, DadosFolha]]:
                 turma="3º Ano B — Noite",
             ),
         ),
+        (
+            # 2 abertas (1 e 2) + múltipla, V/F, associação (3 itens × 4) e ordenação (3)
+            "tipos",
+            DadosFolha(
+                2, 4, "CBBADCAB", (5, 3, 4, 6), pesos=(1, 1, 3, 2),
+                tipos_linha="LV444333", linhas_por_questao=(1, 1, 3, 3), abertas=(2, 1.5),
+            ),
+        ),
     ]
 
 
@@ -160,16 +168,32 @@ def vetores_correcao() -> list[dict]:
         ),
         ("zero", DadosFolha(1, 3, "AAA", (1, 2, 3)), "---", []),
     ]
+    tipos = DadosFolha(
+        2, 4, "CBBADCAB", (5, 3, 4, 6), pesos=(1, 1, 3, 2),
+        tipos_linha="LV444333", linhas_por_questao=(1, 1, 3, 3), abertas=(2, 1.5),
+    )
+    casos += [
+        # associação 2 de 3 linhas, ordenação 1 de 3; abertas ainda sem nota
+        ("tipos_parcial", tipos, "CABDDCBA", [], None),
+        # mesmas respostas com as abertas lançadas (frações de 0 a 1)
+        ("tipos_abertas_lancadas", tipos, "CABDDCBA", [], [1, 0.5]),
+        # anular a associação (questão original 4) anula as 3 linhas dela
+        ("tipos_anulada_grupo", tipos, "C*---CAB", [4], [0, 0]),
+    ]
     saida = []
-    for nome, dados, respostas, anuladas in casos:
-        r = corrigir(dados, respostas, anuladas)
+    for nome, dados, respostas, anuladas, *extra in casos:
+        notas = extra[0] if extra else None
+        r = corrigir(dados, respostas, anuladas, notas)
         saida.append(
             {
                 "caso": nome,
                 "dados": dados.para_json(),
                 "respostas": respostas,
                 "anuladas_originais": anuladas,
+                "notas_abertas": notas,
                 "esperado": {
+                    "pontos_questoes": list(r.pontos_questoes),
+                    "abertas_pendentes": r.abertas_pendentes,
                     "situacoes": [s.value for s in r.situacoes],
                     "acertos": r.acertos,
                     "pontos": r.pontos,

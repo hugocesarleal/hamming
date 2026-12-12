@@ -82,7 +82,13 @@ para a questão i (0-based, na ordem da folha) e a alternativa j (0 = A):
     rotulo (número da questão) ocupa [x_coluna, x_coluna + ROTULO) na mesma linha
 ```
 
-Limites válidos: `1 ≤ q`, `2 ≤ a ≤ 6` e `colunas ≤ max_colunas`. Capacidade máxima:
+Aqui `q` é o número de **linhas** de bolhas (campo `q` do QR) e "questão `i`" é a linha `i`.
+Uma linha com menos bolhas que `a` (V/F, associação ou ordenação; ver `r` em `formato-qr.md`)
+usa só as posições `j = 0 .. bolhas-1` e deixa o resto vazio; as posições não mudam. O rótulo
+é o número da questão no caderno, seguido de `a`, `b`, `c`… quando a questão ocupa várias
+linhas (ex.: `5a`, `5b`, `5c`).
+
+Limites válidos: `1 ≤ q`, `2 ≤ a ≤ 6` e `colunas ≤ max_colunas`. Capacidade máxima (em linhas):
 
 | a | colunas máx. | questões máx. |
 |---|---|---|

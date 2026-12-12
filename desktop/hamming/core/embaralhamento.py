@@ -16,7 +16,24 @@ import os
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 
-from .qr import MAX_ALTERNATIVAS, MIN_ALTERNATIVAS, letras
+from .qr import LINHA_LETRAS, LINHA_VF, MAX_ALTERNATIVAS, MIN_ALTERNATIVAS, letras
+
+# Tipos de questão
+MULTIPLA = "multipla"  # uma alternativa correta
+VF = "vf"  # verdadeiro ou falso: alternativas (V, F), uma correta
+ASSOCIACAO = "associacao"  # itens da coluna A recebem o número do par na coluna B
+ORDENACAO = "ordenacao"  # itens recebem a sua posição na sequência correta
+ABERTA = "aberta"  # resposta escrita no caderno; nota lançada pelo professor
+TIPOS = (MULTIPLA, VF, ASSOCIACAO, ORDENACAO, ABERTA)
+FECHADAS = (MULTIPLA, VF, ASSOCIACAO, ORDENACAO)
+
+
+@dataclass(frozen=True)
+class ItemBase:
+    """Item de associação (``par`` = índice da opção certa) ou de ordenação."""
+
+    id: Hashable
+    par: int | None = None
 
 
 @dataclass(frozen=True)
@@ -29,31 +46,77 @@ class AlternativaBase:
 @dataclass(frozen=True)
 class QuestaoBase:
     id: Hashable
-    alternativas: tuple[AlternativaBase, ...]
+    alternativas: tuple[AlternativaBase, ...] = ()
     embaralhar_alternativas: bool = True
     fixa: bool = False  # a questão não muda de posição na prova
+    tipo: str = MULTIPLA
+    itens: tuple[ItemBase, ...] = ()  # associação: coluna A; ordenação: na ordem certa
+    opcoes: tuple[Hashable, ...] = ()  # associação: coluna B
+
+    @property
+    def fechada(self) -> bool:
+        return self.tipo != ABERTA
+
+    def linhas(self, alternativas: int) -> str:
+        """Tipo de cada linha que a questão ocupa na folha (ver ``DadosFolha.tipos_linha``)."""
+        if self.tipo == MULTIPLA:
+            return LINHA_LETRAS
+        if self.tipo == VF:
+            return LINHA_VF
+        if self.tipo == ASSOCIACAO:
+            return str(len(self.opcoes)) * len(self.itens)
+        if self.tipo == ORDENACAO:
+            return str(len(self.itens)) * len(self.itens)
+        return ""
+
+    def bolhas(self) -> int:
+        """Bolhas que a questão precisa por linha (0 para aberta)."""
+        return {MULTIPLA: len(self.alternativas), VF: 2, ASSOCIACAO: len(self.opcoes),
+                ORDENACAO: len(self.itens)}.get(self.tipo, 0)
 
 
 @dataclass(frozen=True)
 class QuestaoNaVersao:
     id: Hashable
-    numero_original: int  # 1-based
-    alternativas: tuple[Hashable, ...]  # ids na ordem em que aparecem
-    correta: int  # índice da correta em ``alternativas``
+    numero_original: int  # 1-based, numeração da prova sem embaralhar (abertas primeiro)
+    alternativas: tuple[Hashable, ...]  # ids na ordem em que aparecem (múltipla, V/F)
+    correta: int  # índice da correta em ``alternativas`` (-1 se não se aplica)
+    tipo: str = MULTIPLA
+    itens: tuple[Hashable, ...] = ()  # ids dos itens na ordem em que aparecem
+    opcoes: tuple[Hashable, ...] = ()  # ids das opções (associação) na ordem em que aparecem
+    respostas: str = ""  # gabarito das linhas desta questão; vazio se aberta
+    tipos_linha: str = ""
 
 
 @dataclass(frozen=True)
 class Versao:
     numero: int
-    questoes: tuple[QuestaoNaVersao, ...]
+    questoes: tuple[QuestaoNaVersao, ...]  # abertas primeiro, depois as fechadas
+
+    @property
+    def fechadas(self) -> tuple[QuestaoNaVersao, ...]:
+        return tuple(q for q in self.questoes if q.tipo != ABERTA)
+
+    @property
+    def abertas(self) -> tuple[QuestaoNaVersao, ...]:
+        return tuple(q for q in self.questoes if q.tipo == ABERTA)
 
     @property
     def gabarito(self) -> str:
-        return "".join(letras(MAX_ALTERNATIVAS)[q.correta] for q in self.questoes)
+        return "".join(q.respostas for q in self.fechadas)
+
+    @property
+    def tipos_linha(self) -> str:
+        return "".join(q.tipos_linha for q in self.fechadas)
+
+    @property
+    def linhas_por_questao(self) -> tuple[int, ...]:
+        return tuple(len(q.respostas) for q in self.fechadas)
 
     @property
     def ordem_original(self) -> tuple[int, ...]:
-        return tuple(q.numero_original for q in self.questoes)
+        """Número original de cada questão fechada, na ordem da folha."""
+        return tuple(q.numero_original for q in self.fechadas)
 
 
 def nova_seed() -> bytes:
@@ -97,15 +160,32 @@ class _Sorteio:
 
 
 def validar(questoes: Sequence[QuestaoBase], alternativas: int) -> None:
-    if not questoes:
-        raise ValueError("a prova precisa de pelo menos uma questão")
+    if not any(q.fechada for q in questoes):
+        raise ValueError("a prova precisa de pelo menos uma questão de marcar na folha")
     if not MIN_ALTERNATIVAS <= alternativas <= MAX_ALTERNATIVAS:
         raise ValueError(f"alternativas deve estar entre {MIN_ALTERNATIVAS} e {MAX_ALTERNATIVAS}")
     for n, q in enumerate(questoes, start=1):
-        if not MIN_ALTERNATIVAS <= len(q.alternativas) <= alternativas:
-            raise ValueError(f"questão {n}: deve ter entre {MIN_ALTERNATIVAS} e {alternativas} alternativas")
+        validar_questao(q, alternativas, n)
+
+
+def validar_questao(q: QuestaoBase, alternativas: int, n: int = 1) -> None:
+    """Confere uma questão isolada; ``alternativas`` = bolhas por linha da folha."""
+    if q.tipo not in TIPOS:
+        raise ValueError(f"questão {n}: tipo desconhecido {q.tipo!r}")
+    if q.tipo in (MULTIPLA, VF):
+        minimo, maximo = (2, 2) if q.tipo == VF else (MIN_ALTERNATIVAS, alternativas)
+        if not minimo <= len(q.alternativas) <= maximo:
+            raise ValueError(f"questão {n}: deve ter entre {minimo} e {maximo} alternativas")
         if sum(a.correta for a in q.alternativas) != 1:
             raise ValueError(f"questão {n}: deve ter exatamente uma alternativa correta")
+    elif q.tipo == ASSOCIACAO:
+        if len(q.itens) < 2 or not len(q.itens) <= len(q.opcoes) <= alternativas:
+            raise ValueError(f"questão {n}: associação precisa de 2+ itens e até {alternativas} opções")
+        if any(i.par is None or not 0 <= i.par < len(q.opcoes) for i in q.itens):
+            raise ValueError(f"questão {n}: todo item precisa de um par válido")
+    elif q.tipo == ORDENACAO:
+        if not MIN_ALTERNATIVAS <= len(q.itens) <= alternativas:
+            raise ValueError(f"questão {n}: ordenação precisa de 2 a {alternativas} itens")
 
 
 def gerar_versao(
@@ -125,18 +205,50 @@ def gerar_versao(
         raise ValueError("o número da versão começa em 1")
 
     sorteio = _Sorteio(seed, f"versao:{numero}")
-    indices = list(range(len(questoes)))
+    # Abertas sempre primeiro e sempre na mesma ordem, em todas as versões: a questão 1 é
+    # a mesma pergunta em todos os cadernos, o que facilita a correção à mão.
+    abertas = [i for i, q in enumerate(questoes) if not q.fechada]
+    fechadas = [i for i, q in enumerate(questoes) if q.fechada]
+    numero_original = {i: n for n, i in enumerate(abertas + fechadas, start=1)}
     if embaralhar_questoes:
-        indices = sorteio.embaralhar_livres(indices, [q.fixa for q in questoes])
+        fechadas = sorteio.embaralhar_livres(fechadas, [questoes[i].fixa for i in fechadas])
 
+    ab = letras(MAX_ALTERNATIVAS)
     resultado: list[QuestaoNaVersao] = []
-    for indice in indices:
+    for indice in abertas + fechadas:
         q = questoes[indice]
-        alts = list(q.alternativas)
-        if q.embaralhar_alternativas:
-            alts = sorteio.embaralhar_livres(alts, [a.fixa for a in alts])
-        correta = next(i for i, a in enumerate(alts) if a.correta)
-        resultado.append(QuestaoNaVersao(q.id, indice + 1, tuple(a.id for a in alts), correta))
+        n = numero_original[indice]
+        if q.tipo in (MULTIPLA, VF):
+            alts = list(q.alternativas)
+            if q.embaralhar_alternativas and q.tipo == MULTIPLA:
+                alts = sorteio.embaralhar_livres(alts, [a.fixa for a in alts])
+            correta = next(i for i, a in enumerate(alts) if a.correta)
+            resultado.append(QuestaoNaVersao(
+                q.id, n, tuple(a.id for a in alts), correta, q.tipo,
+                respostas=ab[correta], tipos_linha=q.linhas(alternativas),
+            ))
+        elif q.tipo == ASSOCIACAO:
+            itens = list(q.itens)
+            opcoes = list(range(len(q.opcoes)))
+            if q.embaralhar_alternativas:
+                itens = sorteio.embaralhar_livres(itens, [False] * len(itens))
+                opcoes = sorteio.embaralhar_livres(opcoes, [False] * len(opcoes))
+            respostas = "".join(ab[opcoes.index(item.par)] for item in itens)
+            resultado.append(QuestaoNaVersao(
+                q.id, n, (), -1, q.tipo, tuple(i.id for i in itens),
+                tuple(q.opcoes[o] for o in opcoes), respostas, q.linhas(alternativas),
+            ))
+        elif q.tipo == ORDENACAO:
+            posicoes = list(range(len(q.itens)))
+            if q.embaralhar_alternativas:
+                posicoes = sorteio.embaralhar_livres(posicoes, [False] * len(posicoes))
+            respostas = "".join(ab[p] for p in posicoes)
+            resultado.append(QuestaoNaVersao(
+                q.id, n, (), -1, q.tipo, tuple(q.itens[p].id for p in posicoes),
+                respostas=respostas, tipos_linha=q.linhas(alternativas),
+            ))
+        else:
+            resultado.append(QuestaoNaVersao(q.id, n, (), -1, ABERTA))
     return Versao(numero, tuple(resultado))
 
 

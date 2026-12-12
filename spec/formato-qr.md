@@ -74,17 +74,42 @@ UTF-8 e compacto. Campos opcionais são **omitidos** quando não se aplicam.
 | Chave | Tipo | Obrigatório | Significado |
 |---|---|---|---|
 | `v` | int ≥ 1 | sim | número da versão do caderno |
-| `q` | int ≥ 1 | sim | número de questões na folha |
-| `a` | int 2–6 | sim | alternativas por questão (A…) |
-| `g` | string, tamanho `q` | sim | gabarito na ordem da folha: `A`…, ou `X` = anulada |
-| `o` | int[`q`] | sim | número **original** (1-based) da questão em cada posição da folha |
+| `q` | int ≥ 1 | sim | número de **linhas** de bolhas na folha |
+| `a` | int 2–6 | sim | bolhas por linha da grade (`layout(q, a)`) |
+| `g` | string, tamanho `q` | sim | gabarito de cada linha, na ordem da folha: `A` = 1ª bolha, `B` = 2ª…, ou `X` = anulada |
+| `o` | int[`k`] | sim | número **original** (1-based) de cada questão fechada, na ordem da folha |
 | `m` | número > 0 | sim | nota máxima (ex.: 10) |
-| `p` | número[`q`] > 0 | não | pesos na ordem da folha. Ausente = todos iguais |
+| `p` | número[`k`] > 0 | não | pesos das questões fechadas, na ordem da folha. Ausente = todos 1 |
 | `n` | string | não | nome do aluno (folha nominal) |
 | `t` | string | não | turma |
+| `r` | string, tamanho `q` | não | tipo de cada linha (abaixo). Ausente = todas `L` |
+| `u` | int[`k`] ≥ 1 | não | quantas linhas cada questão fechada ocupa, na ordem da folha; soma = `q`. Ausente = 1 cada |
+| `d` | número[] > 0 | não | pesos das questões **abertas** (a nota delas é lançada à mão). Ausente = nenhuma |
+
+`k` é o número de questões fechadas: `len(u)` se `u` existir, senão `q`.
+
+### Tipos de questão e de linha
+
+Uma questão fechada ocupa uma ou mais linhas da grade. O caractere de `r` diz quantas bolhas a
+linha tem e o que vem impresso nelas:
+
+| `r[i]` | Bolhas | Impresso | Usado por |
+|---|---|---|---|
+| `L` | `a` | A, B, C… | múltipla escolha (1 linha) |
+| `V` | 2 | V, F | verdadeiro ou falso (1 linha; `A` = V, `B` = F) |
+| `2`…`6` | o próprio número | 1, 2, 3… | associação de colunas: 1 linha por item da coluna A, bolhas = opções da coluna B; ordenação: 1 linha por item, bolhas = número de itens |
+
+Na associação, a resposta de cada linha é o número do par na coluna B (`A` = 1). Na ordenação,
+é a posição do item na sequência correta (`A` = 1º). Em ambos, `r[i] ≤ a`.
+
+Questões **abertas** não ocupam a folha. Elas vêm sempre primeiro no caderno, na mesma ordem
+em todas as versões, numeradas `1..len(d)`. As fechadas recebem os números originais seguintes
+(`len(d)+1 .. len(d)+k`), por isso `o` é uma permutação desse intervalo.
+
+Uma prova só de múltipla escolha não usa `r`, `u` nem `d`: o QR fica igual ao de antes.
 
 O campo `o` permite anular uma questão **depois** de impressa. O professor anula a "questão
-original 7" no app, e cada folha descobre em que posição ela caiu.
+original 7" no app, e cada folha descobre em que posição ela caiu (e, com `u`, em que linhas).
 
 Exemplo:
 
@@ -94,26 +119,36 @@ Exemplo:
 
 ## Correção
 
-Entrada: os dados do QR, as respostas lidas e um conjunto opcional de questões originais
-anuladas depois da impressão. Vetores: `vetores/correcao.json`.
+Entrada: os dados do QR, as respostas lidas, um conjunto opcional de questões originais
+anuladas depois da impressão e, se houver abertas, a nota de cada uma como fração de 0 a 1
+(`notas_abertas`, digitada pelo professor no celular). Vetores: `vetores/correcao.json`.
 
-Respostas: string de tamanho `q`, um caractere por posição:
-- `A`…: alternativa marcada
+Respostas: string de tamanho `q`, um caractere por **linha**:
+- `A`…: bolha marcada (`A` = 1ª bolha da linha; nunca além das bolhas da linha)
 - `-`: em branco
 - `*`: mais de uma marcada
 
-Situação de cada posição `i`, avaliada nesta ordem:
+Seja `k(i)` a questão fechada (0-based, ordem da folha) a que a linha `i` pertence, pelo `u`.
+Situação de cada linha `i`, avaliada nesta ordem:
 
-1. `g[i] == 'X'` **ou** `o[i]` está nas anuladas → `anulada` (ganha o ponto)
+1. `g[i] == 'X'` **ou** `o[k(i)]` está nas anuladas → `anulada` (conta como certa)
 2. resposta `-` → `branco`
 3. resposta `*` → `multipla`
 4. resposta == `g[i]` → `certa`
 5. senão → `errada`
 
+Questões de várias linhas (associação, ordenação) valem **crédito parcial**, proporcional às
+linhas certas:
+
 ```
-peso_i  = p[i] se existir p, senão 1
-pontos  = soma de peso_i das posições "certa" ou "anulada"
-total   = soma de todos os peso_i
-acertos = quantidade de posições "certa" ou "anulada"
-nota    = m * pontos / total            # sem arredondar; o arredondamento é só na exibição
+peso_k          = p[k] se existir p, senão 1
+pontos_k        = peso_k * (linhas certas ou anuladas da questão k) / u[k]
+pontos_abertas  = soma de d[j] * notas_abertas[j]     # 0 se as notas ainda não foram lançadas
+pontos          = soma de pontos_k + pontos_abertas
+total           = soma de peso_k + soma de d
+acertos         = quantidade de linhas "certa" ou "anulada"
+nota            = m * pontos / total            # sem arredondar; o arredondamento é só na exibição
+abertas_pendentes = existe d e notas_abertas não foi informado
 ```
+
+Sem `u` nem `d`, isto é exatamente a regra da versão anterior (uma linha por questão).

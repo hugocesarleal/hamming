@@ -25,6 +25,8 @@ TAMANHO_TAG = 16
 MIN_ALTERNATIVAS = 2
 MAX_ALTERNATIVAS = 6
 ANULADA = "X"
+LINHA_LETRAS = "L"  # bolhas A, B, C… (tantas quantas `a`)
+LINHA_VF = "V"  # duas bolhas: V (posição 0) e F (posição 1)
 
 
 class ErroQR(Exception):
@@ -81,18 +83,46 @@ def derivar_chave(senha: str, prova_id: bytes) -> bytes:
     )
 
 
+def bolhas_do_tipo(tipo_linha: str, alternativas: int) -> int:
+    """Quantas bolhas uma linha da folha tem, pelo seu caractere em ``r``."""
+    if tipo_linha == LINHA_LETRAS:
+        return alternativas
+    if tipo_linha == LINHA_VF:
+        return 2
+    if tipo_linha.isdigit() and MIN_ALTERNATIVAS <= int(tipo_linha) <= MAX_ALTERNATIVAS:
+        return int(tipo_linha)
+    raise ValueError(f"tipo de linha inválido: {tipo_linha!r}")
+
+
+def rotulos_do_tipo(tipo_linha: str, alternativas: int) -> str:
+    """O que vai impresso dentro de cada bolha da linha."""
+    if tipo_linha == LINHA_LETRAS:
+        return letras(alternativas)
+    if tipo_linha == LINHA_VF:
+        return "VF"
+    return "123456"[: bolhas_do_tipo(tipo_linha, alternativas)]
+
+
 @dataclass(frozen=True)
 class DadosFolha:
-    """O que vai cifrado no QR de uma folha de respostas."""
+    """O que vai cifrado no QR de uma folha de respostas.
+
+    A folha é uma grade de *linhas* de bolhas. Numa prova só de múltipla escolha cada
+    questão é uma linha. Associação e ordenação usam várias linhas (``linhas_por_questao``)
+    e as questões abertas não usam nenhuma (``abertas``).
+    """
 
     versao: int
     alternativas: int
-    gabarito: str
-    ordem_original: tuple[int, ...]
+    gabarito: str  # um caractere por linha da folha
+    ordem_original: tuple[int, ...]  # um por questão fechada
     nota_maxima: float = 10.0
-    pesos: tuple[float, ...] | None = None
+    pesos: tuple[float, ...] | None = None  # um por questão fechada
     nome: str | None = None
     turma: str | None = None
+    tipos_linha: str | None = None  # "r": um caractere por linha; ausente = só letras
+    linhas_por_questao: tuple[int, ...] | None = None  # "u"; ausente = 1 por questão
+    abertas: tuple[float, ...] | None = None  # "d": peso de cada questão aberta
 
     def __post_init__(self) -> None:
         q = len(self.gabarito)
@@ -102,24 +132,53 @@ class DadosFolha:
             raise ValueError(f"alternativas deve estar entre {MIN_ALTERNATIVAS} e {MAX_ALTERNATIVAS}")
         if q < 1:
             raise ValueError("o gabarito não pode ser vazio")
-        validas = set(letras(self.alternativas)) | {ANULADA}
-        if not set(self.gabarito) <= validas:
-            raise ValueError(f"gabarito com letra inválida: {self.gabarito!r}")
-        if len(self.ordem_original) != q:
-            raise ValueError("ordem_original deve ter um item por questão")
-        if sorted(self.ordem_original) != list(range(1, q + 1)):
-            raise ValueError("ordem_original deve ser uma permutação de 1..q")
+        if self.tipos_linha is not None and len(self.tipos_linha) != q:
+            raise ValueError("tipos_linha deve ter um caractere por linha")
+        for i, g in enumerate(self.gabarito):
+            n = self.bolhas_na_linha(i)
+            if n > self.alternativas:
+                raise ValueError(f"linha {i + 1}: mais bolhas que alternativas")
+            if g != ANULADA and g not in letras(n):
+                raise ValueError(f"gabarito com letra inválida: {self.gabarito!r}")
+        if self.linhas_por_questao is not None:
+            if any(u < 1 for u in self.linhas_por_questao) or sum(self.linhas_por_questao) != q:
+                raise ValueError("linhas_por_questao deve somar o número de linhas")
+        nc = self.fechadas
+        na = len(self.abertas or ())
+        if len(self.ordem_original) != nc:
+            raise ValueError("ordem_original deve ter um item por questão fechada")
+        if sorted(self.ordem_original) != list(range(na + 1, na + nc + 1)):
+            raise ValueError("ordem_original deve ser uma permutação dos números das questões fechadas")
         if self.nota_maxima <= 0:
             raise ValueError("nota_maxima deve ser > 0")
         if self.pesos is not None:
-            if len(self.pesos) != q:
-                raise ValueError("pesos deve ter um item por questão")
+            if len(self.pesos) != nc:
+                raise ValueError("pesos deve ter um item por questão fechada")
             if any(p <= 0 for p in self.pesos):
                 raise ValueError("pesos devem ser > 0")
+        if self.abertas is not None and (not self.abertas or any(p <= 0 for p in self.abertas)):
+            raise ValueError("abertas deve ter pesos > 0")
 
     @property
     def questoes(self) -> int:
+        """Número de linhas de bolhas na folha (o campo ``q``)."""
         return len(self.gabarito)
+
+    @property
+    def fechadas(self) -> int:
+        return len(self.linhas_por_questao) if self.linhas_por_questao else len(self.gabarito)
+
+    def tipo_da_linha(self, i: int) -> str:
+        return self.tipos_linha[i] if self.tipos_linha else LINHA_LETRAS
+
+    def bolhas_na_linha(self, i: int) -> int:
+        return bolhas_do_tipo(self.tipo_da_linha(i), self.alternativas)
+
+    def questao_da_linha(self) -> tuple[int, ...]:
+        """Para cada linha, o índice (0-based, ordem da folha) da questão fechada."""
+        if not self.linhas_por_questao:
+            return tuple(range(len(self.gabarito)))
+        return tuple(i for i, u in enumerate(self.linhas_por_questao) for _ in range(u))
 
     def para_json(self) -> dict:
         dados: dict = {
@@ -136,6 +195,12 @@ class DadosFolha:
             dados["n"] = self.nome
         if self.turma is not None:
             dados["t"] = self.turma
+        if self.tipos_linha is not None:
+            dados["r"] = self.tipos_linha
+        if self.linhas_por_questao is not None:
+            dados["u"] = list(self.linhas_por_questao)
+        if self.abertas is not None:
+            dados["d"] = [_numero(p) for p in self.abertas]
         return dados
 
     @classmethod
@@ -150,6 +215,9 @@ class DadosFolha:
                 pesos=tuple(float(p) for p in dados["p"]) if "p" in dados else None,
                 nome=dados.get("n"),
                 turma=dados.get("t"),
+                tipos_linha=str(dados["r"]) if "r" in dados else None,
+                linhas_por_questao=tuple(int(x) for x in dados["u"]) if "u" in dados else None,
+                abertas=tuple(float(x) for x in dados["d"]) if "d" in dados else None,
             )
             questoes = int(dados["q"])
         except (KeyError, TypeError, ValueError) as erro:
