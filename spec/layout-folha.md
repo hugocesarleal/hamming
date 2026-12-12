@@ -1,0 +1,86 @@
+# Layout da folha de respostas — versão 1
+
+Contrato de posições entre o gerador de PDF (Python/Typst) e o leitor (Android).
+Vetores de teste: `vetores/layout.json`.
+
+## Sistema de coordenadas
+
+- Folha A4 retrato (210 × 297 mm), impressa em **escala 100%**.
+- Todas as medidas em **milímetros**, no **referencial dos marcadores**:
+  - origem = centro do marcador superior esquerdo
+  - x cresce para a direita, y cresce para baixo
+- Os 4 marcadores são **quadrados pretos sólidos de 8 mm**, com centro em:
+
+| Marcador | Referencial | Página |
+|---|---|---|
+| superior esquerdo | (0, 0) | (15, 15) |
+| superior direito | (180, 0) | (195, 15) |
+| inferior esquerdo | (0, 267) | (15, 282) |
+| inferior direito | (180, 267) | (195, 282) |
+
+Coordenada na página = referencial + (15, 15).
+
+**Orientação:** o QR fica sempre no canto superior esquerdo. O leitor usa a posição do QR
+na imagem para decidir qual marcador é o superior esquerdo. Isso cobre folhas fotografadas
+de cabeça para baixo.
+
+## Regiões fixas
+
+| Região | x | y | largura | altura |
+|---|---|---|---|---|
+| QR (com zona de silêncio) | 8 | 8 | 36 | 36 |
+| Nome (recorte para a folha sem nome) | 50 | 8 | 122 | 14 |
+| Informações (turma, prova, versão) | 50 | 26 | 122 | 18 |
+| Grade de respostas | 8 | 56 | 164 | 203 |
+
+## Grade de bolhas — `layout(q, a)`
+
+Constantes:
+
+```
+LINHA      = 8.0    # altura de cada linha
+PASSO      = 7.0    # distância entre centros de bolhas vizinhas
+DIAMETRO   = 5.0    # diâmetro da bolha
+ROTULO     = 10.0   # largura do número da questão, à esquerda das bolhas
+ESPACO     = 8.0    # espaço entre colunas
+GRADE_X, GRADE_Y, GRADE_L, GRADE_A = 8.0, 56.0, 164.0, 203.0
+```
+
+Cálculo (divisões inteiras com `floor`/`ceil`):
+
+```
+largura_coluna = ROTULO + a * PASSO
+max_linhas     = floor(GRADE_A / LINHA)                                   # 25
+max_colunas    = floor((GRADE_L + ESPACO) / (largura_coluna + ESPACO))
+colunas        = ceil(q / max_linhas)              # erro se colunas > max_colunas
+linhas         = ceil(q / colunas)
+largura_bloco  = colunas * largura_coluna + (colunas - 1) * ESPACO
+x_inicio       = GRADE_X + (GRADE_L - largura_bloco) / 2                   # bloco centralizado
+
+para a questão i (0-based, na ordem da folha) e a alternativa j (0 = A):
+    c = i div linhas         # coluna
+    r = i mod linhas         # linha
+    x_coluna = x_inicio + c * (largura_coluna + ESPACO)
+    centro_x = x_coluna + ROTULO + j * PASSO + PASSO / 2
+    centro_y = GRADE_Y + r * LINHA + LINHA / 2
+    rotulo (número da questão) ocupa [x_coluna, x_coluna + ROTULO) na mesma linha
+```
+
+Limites válidos: `1 ≤ q`, `2 ≤ a ≤ 6` e `colunas ≤ max_colunas`. Capacidade máxima:
+
+| a | colunas máx. | questões máx. |
+|---|---|---|
+| 2 | 5 | 125 |
+| 3 | 4 | 100 |
+| 4 | 3 | 75 |
+| 5 | 3 | 75 |
+| 6 | 2 | 50 |
+
+## Leitura (orientação para o app, não faz parte do contrato)
+
+1. Mapear os centros dos 4 marcadores para o retângulo (0,0)–(180,267) com uma escala fixa
+   (ex.: 4 px/mm → imagem de 720 × 1068).
+2. Para cada bolha, medir a fração de pixels escuros num círculo de raio `0,7 × DIAMETRO/2`.
+3. Comparar as bolhas da mesma questão entre si. Uma é marcada se passar de um limiar
+   absoluto **e** for bem mais escura que a mediana da linha. Isso tolera papel e luz
+   diferentes.

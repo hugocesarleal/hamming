@@ -1,0 +1,182 @@
+# Arquitetura — Gerador e Corretor de Provas
+
+Ferramenta open source para gerar provas de múltipla escolha com questões e alternativas
+embaralhadas e corrigi-las pelo celular. Sem servidor na nuvem: tudo roda no PC do
+professor e no celular Android.
+
+## Visão geral
+
+```
+┌──────────────────── PC (Python) ────────────────────┐          ┌──────────── Android (Kotlin) ────────────┐
+│ servidor local (FastAPI) aberto no navegador        │          │ 1. lê o QR Code da folha                 │
+│  • turmas e alunos                                  │  papel   │ 2. pede/usa a chave daquela prova        │
+│  • banco de questões / provas                       │ ───────► │ 3. decifra o gabarito                    │
+│  • gera N versões (embaralhamento com seed)         │          │ 4. lê a folha pelos 4 marcadores         │
+│  • PDF: cadernos de prova + folhas de resposta c/QR │          │ 5. mostra a nota, professor confere      │
+└─────────────────────────────────────────────────────┘          │ 6. lista de notas de todos da prova      │
+                                                                 └──────────────────────────────────────────┘
+```
+
+- O único canal do PC para o celular é o **papel** (o QR Code impresso).
+- Não há canal de volta. O professor passa as notas para a planilha dele; o app
+  mostra a lista de notas de cada prova.
+
+## Decisões
+
+| Tema | Decisão |
+|---|---|
+| App do PC | Python, servidor local aberto no navegador |
+| App do celular | Kotlin nativo (Android Studio) |
+| Identificação da prova | QR Code ao lado da grade de respostas, na mesma folha |
+| Fluxo de correção | Primeiro o QR (identifica a prova), depois a folha (4 marcadores nos cantos) |
+| Gabarito | Dentro do QR, criptografado com uma **chave definida pelo professor para cada prova** |
+| Alunos | Dois modos: folha sem nome (o aluno preenche) ou turma cadastrada (nome impresso) |
+| Notas | Ficam só no celular, com uma tela que lista todas as notas de uma prova |
+
+## Stack
+
+### PC — `desktop/`
+
+| Função | Biblioteca |
+|---|---|
+| Servidor web local | FastAPI + Uvicorn (abre o navegador sozinho ao iniciar) |
+| Interface | Jinja2 + HTMX (sem build de front-end) |
+| Banco de dados | SQLite (via SQLModel) — um arquivo `.db` |
+| PDF | Typst (pacote `typst` do pip, sem binário externo) |
+| QR Code | `segno` (gera SVG, que vai direto para o Typst) |
+| Criptografia | `cryptography` (AES-GCM + PBKDF2) |
+
+### Android — `android/`
+
+| Função | Biblioteca |
+|---|---|
+| UI | Jetpack Compose |
+| Câmera | CameraX |
+| Leitura do QR | ML Kit Barcode Scanning (modelo embutido, offline) |
+| Leitura das marcações | OpenCV para Android (`org.opencv:opencv`) |
+| Banco local | Room |
+| Criptografia | `javax.crypto` (PBKDF2WithHmacSHA256, AES/GCM/NoPadding) |
+
+## Contrato entre PC e celular — `spec/`
+
+Python e Kotlin precisam concordar exatamente sobre dois pontos: o **formato do QR** e a
+**posição de cada bolinha** na folha. Esse contrato fica em `spec/` com **vetores de teste**
+(entradas e saídas esperadas, em JSON). Os testes dos dois lados leem os mesmos vetores;
+se um lado mudar e o outro não, um teste quebra.
+
+### Formato do QR (v1)
+
+Texto do QR: `GP1.` + Base64url do conteúdo binário abaixo.
+
+```
+cabeçalho (em claro)
+  provaId     8 bytes   aleatório, gerado ao criar a prova (serve também de salt)
+  nonce      12 bytes   aleatório, um por folha
+conteúdo cifrado (AES-256-GCM, cabeçalho usado como dado autenticado)
+  JSON compacto + tag de 16 bytes
+```
+
+JSON cifrado (chaves curtas para o QR ficar pequeno):
+
+```json
+{"v":17,"q":20,"a":5,"g":"BDAEC...","o":[4,1,7,...],"m":10,"n":"Maria Souza","t":"1ºA"}
+```
+
+| Campo | Significado |
+|---|---|
+| `v` | número da versão (do caderno) |
+| `q`, `a` | nº de questões e de alternativas — define o layout da grade |
+| `g` | gabarito desta versão, já embaralhado (`X` = questão anulada) |
+| `o` | questão original em cada posição — permite anular uma questão depois da impressão |
+| `m` | nota máxima |
+| `n`, `t` | nome do aluno e turma (ausentes na folha sem nome) |
+| `p` | pesos por questão (ausente = todas valem igual) |
+
+A especificação completa e normativa está em [`spec/formato-qr.md`](../spec/formato-qr.md).
+
+**Chave:** `PBKDF2-HMAC-SHA256(senha do professor, salt = provaId, 200 000 iterações) → 32 bytes`.
+
+- O app guarda a chave já derivada por `provaId`. A senha é digitada uma vez por prova,
+  e as folhas seguintes daquela prova são lidas direto.
+- Senha errada → a tag do GCM falha → o app diz "chave incorreta". Não existe gabarito
+  "errado" possível.
+- Um aluno que escaneie o QR com outro app vê só texto sem sentido.
+- Como o `provaId` fica em claro, o app sabe qual prova é antes de pedir a senha.
+
+### Folha de respostas
+
+```
+ ■                                                    ■
+   ┌──────┐  Nome: Maria Souza (ou linha em branco)
+   │  QR  │  Turma: 1ºA     Prova: Avaliação 1  v17
+   └──────┘
+             01 (A)(B)(C)(D)(E)    11 (A)(B)(C)(D)(E)
+             02 (A)(B)(C)(D)(E)    12 (A)(B)(C)(D)(E)
+             ...
+ ■                                                    ■
+```
+
+- Os 4 marcadores pretos definem o sistema de coordenadas (em mm). O celular corrige a
+  perspectiva para esse retângulo e mede o preenchimento de cada bolinha nas posições
+  calculadas.
+- A posição das bolinhas vem de uma função determinística `layout(q, a)`, implementada em
+  Python e em Kotlin e validada pelos vetores de teste em `spec/`.
+- Na folha sem nome, o app recorta a imagem do campo "Nome" e guarda junto da nota. A
+  lista de notas mostra o nome manuscrito, que também pode ser digitado.
+
+### Leitura da folha (Android)
+
+1. Achar os 4 marcadores (contornos quadrados, pretos, nos cantos).
+2. Transformação de perspectiva para o retângulo padrão.
+3. Para cada bolinha: % de pixels escuros dentro do círculo.
+4. Para cada questão: 1 marcada → resposta; 0 → em branco; 2+ → dupla marcação (zera).
+5. Mostrar a leitura sobre a foto. O professor confirma ou corrige tocando e só depois salva.
+
+## Modelo de dados (PC)
+
+```
+Turma(id, nome)                  Aluno(id, turma_id, nome, número)
+Questao(id, enunciado, imagem?, tags)
+Alternativa(id, questao_id, texto, correta, posição_fixa)
+Prova(id, provaId, título, data, turma_id?, nº_versões, seed, senha_derivada*)
+ProvaQuestao(prova_id, questao_id, ordem, peso, embaralhar_alternativas)
+```
+
+\* Guardar só o necessário para regenerar o PDF. Opcionalmente, pedir a senha de novo a
+cada geração.
+
+- `posição_fixa` serve para alternativas como "todas as anteriores", que não podem mudar
+  de lugar.
+- A versão `k` de uma prova é sempre gerada pela seed `(seed, k)`. Reimprimir a versão 17
+  gera exatamente a mesma prova.
+
+## Modelo de dados (Android)
+
+```
+ProvaConhecida(provaId, chave_derivada, apelido)
+Correcao(id, provaId, versão, nome?, turma?, imagem_nome?, respostas, acertos, nota, data)
+```
+
+Tela "Notas da prova": lista de todas as `Correcao` de um `provaId`, ordenada por nome,
+com média da turma. Se o mesmo aluno for corrigido duas vezes, o app avisa.
+
+## Estrutura do repositório
+
+```
+gerador_provas/
+├── docs/        ARQUITETURA.md
+├── spec/        formato-qr.md, layout-folha.md, vetores/*.json
+├── desktop/     app Python (FastAPI)
+└── android/     projeto Android Studio (Kotlin)
+```
+
+## Fases
+
+1. **spec + núcleo Python:** formato do QR, criptografia, `layout(q, a)`, embaralhamento
+   e vetores de teste.
+2. **Gerador no PC:** turmas, questões, provas e o PDF (cadernos + folhas).
+3. **Núcleo Kotlin:** decifrar o QR e calcular o layout, passando nos mesmos vetores.
+4. **Leitor de folha:** primeiro com fotos estáticas (testes instrumentados), depois com a
+   câmera ao vivo.
+5. **Telas do app:** chaves das provas, correção, lista de notas.
+6. **Acabamento:** questões anuladas, pesos, estatísticas por questão, README e licença.
