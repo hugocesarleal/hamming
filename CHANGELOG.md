@@ -6,6 +6,23 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+### Adicionado
+- Linguagem visual "Editorial com lousa" no app do PC, com as telas redesenhadas.
+- Novos tipos de questão: **verdadeiro ou falso**, **associação de colunas**, **ordenação**
+  e **aberta**.
+  - As abertas vão sempre para o início do caderno, na mesma ordem em todas as versões,
+    com linhas para a resposta. A nota delas é lançada à mão depois da leitura da folha.
+  - Associação e ordenação ocupam uma linha da folha por item (`5a`, `5b`…) e valem
+    crédito parcial.
+  - O PDF do professor mostra o gabarito como o aluno marca (`B`, `V`, `213`) e lista as
+    abertas.
+
+### Alterado
+- Contrato: campos opcionais `r`, `u` e `d` no QR e regra de correção por linha
+  (`spec/formato-qr.md`, `spec/layout-folha.md`). Provas só de múltipla escolha geram o
+  mesmo QR de antes. Novos vetores em `spec/vetores/`.
+- Bancos de dados antigos ganham as colunas novas sozinhos, ao abrir o app.
+
 ## [0.2.0] — 2026-12-12
 
 Fase 2: o app do PC.

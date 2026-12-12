@@ -19,7 +19,21 @@
 <div class="grade-lateral">
   <div class="pilha">
     <section class="cartao">
-      <div class="cartao-cab"><h2>Enunciado</h2></div>
+      <div class="cartao-cab"><div><h2>Tipo de questão</h2><p class="ajuda">Abertas vão sempre para o início do caderno e a nota é lançada no celular.</p></div></div>
+      <div class="corpo">
+        <div class="escolhas tipos-questao" role="radiogroup" aria-label="Tipo de questão">
+          {% for chave, nome in tipos.items() %}
+          <label class="escolha"><input type="radio" name="tipo" value="{{ chave }}" {{ 'checked' if d.tipo == chave }}>
+            <span class="tipo-icone tipo-{{ chave }}" aria-hidden="true">{{ {'multipla': 'A', 'vf': 'V F', 'associacao': 'a→1', 'ordenacao': '1 2 3', 'aberta': '✎'}[chave] }}</span>
+            <span><b>{{ nome }}</b><span class="ajuda">{{ {'multipla': 'Uma alternativa certa', 'vf': 'Uma afirmação, V ou F', 'associacao': 'Ligar coluna A à B', 'ordenacao': 'Pôr itens em sequência', 'aberta': 'Escrita, corrigida à mão'}[chave] }}</span></span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="cartao">
+      <div class="cartao-cab"><h2 id="titulo-enunciado">Enunciado</h2></div>
       <div class="corpo campos">
         <div class="campo">
           <label for="enunciado" class="so-leitor">Enunciado</label>
@@ -44,11 +58,11 @@
       </div>
     </section>
 
-    <section class="cartao">
+    <section class="cartao" data-para="multipla">
       <div class="cartao-cab"><div><h2>Alternativas</h2><p class="ajuda">Clique na letra para marcar a correta. Deixe em branco as que não usar.</p></div></div>
       <div class="corpo">
         <div class="alternativas" id="alternativas">
-          {% for l in linhas %}
+          {% for l in d.alts %}
           {% set letra = letras(6)[loop.index0] %}
           <div class="alt {{ 'oculto' if loop.index0 >= 5 and not l.texto }}" data-alt="{{ loop.index0 }}">
             <label class="alt-bolha" title="Marcar {{ letra }} como correta"><input type="radio" name="correta" value="{{ loop.index0 }}" {{ 'checked' if l.correta }} aria-label="{{ letra }} é a correta"><span>{{ letra }}</span></label>
@@ -57,8 +71,70 @@
           </div>
           {% endfor %}
         </div>
-        <button type="button" class="btn btn-fantasma btn-p {{ 'oculto' if linhas|length <= 5 or linhas[5].texto }}" id="mais-alternativa" style="margin-top:10px">{{ icone('mais', 16) }}Alternativa F</button>
+        <button type="button" class="btn btn-fantasma btn-p {{ 'oculto' if d.alts[5].texto }}" id="mais-alternativa" style="margin-top:10px">{{ icone('mais', 16) }}Alternativa F</button>
         <p class="ajuda" style="margin-top:12px">{{ icone('cadeado', 14) }} <b>Fixa</b> mantém a alternativa no lugar quando as outras são embaralhadas. Útil para “Todas as anteriores”.</p>
+      </div>
+    </section>
+
+    <section class="cartao" data-para="vf">
+      <div class="cartao-cab"><div><h2>Resposta</h2><p class="ajuda">Escreva a afirmação no enunciado. Na folha, o aluno marca V ou F.</p></div></div>
+      <div class="corpo">
+        <div class="escolhas" role="radiogroup" aria-label="A afirmação é">
+          <label class="escolha"><input type="radio" name="vf" value="V" {{ 'checked' if d.vf == 'V' }}><span class="bolha">V</span><span><b>Verdadeira</b></span></label>
+          <label class="escolha"><input type="radio" name="vf" value="F" {{ 'checked' if d.vf == 'F' }}><span class="bolha">F</span><span><b>Falsa</b></span></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="cartao" data-para="associacao">
+      <div class="cartao-cab"><div><h2>Colunas</h2><p class="ajuda">Para cada item da esquerda, escolha o número do par na direita. A direita pode ter opções a mais, para despistar.</p></div></div>
+      <div class="corpo grade-2 colunas-assoc">
+        <div class="pilha" style="gap:8px">
+          <span class="rotulo">Coluna A <span class="opcional">· itens</span></span>
+          {% for it in d.itens %}
+          <div class="alt" data-item="{{ loop.index0 }}">
+            <span class="alt-bolha estatica"><span>{{ 'abcdef'[loop.index0] }}</span></span>
+            <input type="text" name="item_{{ loop.index0 }}" value="{{ it.texto }}" placeholder="Item {{ 'abcdef'[loop.index0] }}" aria-label="Item {{ 'abcdef'[loop.index0] }} da coluna A">
+            <select name="par_{{ loop.index0 }}" aria-label="Par do item {{ 'abcdef'[loop.index0] }}" class="par">
+              <option value="0">par…</option>
+              {% for k in range(1, 7) %}<option value="{{ k }}" {{ 'selected' if it.par == k }}>→ {{ k }}</option>{% endfor %}
+            </select>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="pilha" style="gap:8px">
+          <span class="rotulo">Coluna B <span class="opcional">· opções</span></span>
+          {% for op in d.opcoes %}
+          <div class="alt" data-opcao="{{ loop.index0 }}">
+            <span class="alt-bolha estatica"><span>{{ loop.index }}</span></span>
+            <input type="text" name="opcao_{{ loop.index0 }}" value="{{ op }}" placeholder="Opção {{ loop.index }}" aria-label="Opção {{ loop.index }} da coluna B">
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="cartao" data-para="ordenacao">
+      <div class="cartao-cab"><div><h2>Sequência correta</h2><p class="ajuda">Escreva os itens <b>na ordem certa</b>. O Hamming embaralha para o aluno; na folha ele marca a posição de cada item.</p></div></div>
+      <div class="corpo pilha" style="gap:8px">
+        {% for t in d.passos %}
+        <div class="alt">
+          <span class="alt-bolha estatica"><span>{{ loop.index }}</span></span>
+          <input type="text" name="passo_{{ loop.index0 }}" value="{{ t }}" placeholder="{{ loop.index }}º item" aria-label="Item {{ loop.index }} da sequência">
+        </div>
+        {% endfor %}
+        <p class="ajuda">Deixe em branco os que não usar (mínimo 2).</p>
+      </div>
+    </section>
+
+    <section class="cartao" data-para="aberta">
+      <div class="cartao-cab"><div><h2>Espaço para a resposta</h2><p class="ajuda">O aluno responde no caderno. Você corrige à mão e lança a nota no celular, depois da leitura da folha.</p></div></div>
+      <div class="corpo campos">
+        <div class="campo" style="max-width:220px">
+          <label for="linhas_resposta">Linhas no caderno</label>
+          <input id="linhas_resposta" type="number" name="linhas_resposta" min="0" max="40" value="{{ d.linhas_resposta }}" class="input-mono">
+          <span class="ajuda">0 = sem linhas (um espaço em branco).</span>
+        </div>
       </div>
     </section>
   </div>
@@ -72,7 +148,7 @@
           <input id="tags" type="text" name="tags" value="{{ q.tags if q else '' }}" placeholder="algoritmos, bimestre 1">
           <span class="ajuda">Separadas por vírgula. Servem para filtrar o banco.</span>
         </div>
-        <label class="marcar"><input type="checkbox" name="embaralhar" {{ 'checked' if not q or q.embaralhar_alternativas }}>{{ icone('embaralhar', 16) }}Embaralhar alternativas</label>
+        <label class="marcar" id="campo-embaralhar"><input type="checkbox" name="embaralhar" {{ 'checked' if not q or q.embaralhar_alternativas }}>{{ icone('embaralhar', 16) }}<span id="rotulo-embaralhar">Embaralhar alternativas</span></label>
       </div>
       <div class="cartao-rodape">
         <button type="submit" class="btn">{{ icone('check', 16) }}Salvar questão</button>
@@ -97,11 +173,45 @@
   const remover = document.getElementById('remover_imagem');
   const letras = 'ABCDEF';
 
+  const ABC = 'abcdef';
+  function tipo() { return form.querySelector('input[name=tipo]:checked')?.value || 'multipla'; }
+  function preenchidos(prefixo) {
+    const r = [];
+    for (let i = 0; i < 6; i++) { const v = form[prefixo + i].value.trim(); if (v) r.push([i, v]); }
+    return r;
+  }
+  function lista(itens, rotulo) {
+    const ol = document.createElement('ol');
+    itens.forEach((v, n) => {
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = rotulo(n);
+      li.appendChild(b);
+      li.appendChild(document.createTextNode(' ' + v));
+      ol.appendChild(li);
+    });
+    return ol;
+  }
+  function dica(t) { const p = document.createElement('p'); p.className = 'ajuda'; p.textContent = t; return p; }
+
+  function mostrarTipo() {
+    const t = tipo();
+    document.querySelectorAll('[data-para]').forEach((el) => el.classList.toggle('oculto', el.dataset.para !== t));
+    document.getElementById('titulo-enunciado').textContent = t === 'vf' ? 'Afirmação' : 'Enunciado';
+    document.getElementById('campo-embaralhar').classList.toggle('oculto', t === 'vf' || t === 'aberta');
+    document.getElementById('rotulo-embaralhar').textContent =
+      t === 'associacao' ? 'Embaralhar as duas colunas' : t === 'ordenacao' ? 'Embaralhar os itens' : 'Embaralhar alternativas';
+    // só a coluna B preenchida pode ser par
+    const numeros = new Set(preenchidos('opcao_').map(([i]) => String(i + 1)));
+    document.querySelectorAll('select.par option').forEach((o) => { if (o.value !== '0') o.disabled = !numeros.has(o.value); });
+  }
+
   function desenhar() {
+    mostrarTipo();
     previa.textContent = '';
     const enun = document.createElement('div');
     enun.className = 'enun';
-    enun.textContent = form.enunciado.value.trim() || 'O enunciado aparece aqui.';
+    enun.textContent = form.enunciado.value.trim() || (tipo() === 'vf' ? 'A afirmação aparece aqui.' : 'O enunciado aparece aqui.');
     if (!form.enunciado.value.trim()) enun.classList.add('suave');
     previa.appendChild(enun);
     if (!img.classList.contains('oculto') && !(remover && remover.checked)) {
@@ -109,19 +219,25 @@
       copia.src = img.src; copia.alt = '';
       previa.appendChild(copia);
     }
-    const ol = document.createElement('ol');
-    let n = 0;
-    for (let i = 0; i < 6; i++) {
-      const v = form['alt_' + i].value.trim();
-      if (!v) continue;
-      const li = document.createElement('li');
-      const b = document.createElement('b');
-      b.textContent = '(' + letras[n++] + ')';
-      li.appendChild(b);
-      li.appendChild(document.createTextNode(' ' + v));
-      ol.appendChild(li);
+    const t = tipo();
+    if (t === 'multipla') {
+      previa.appendChild(lista(preenchidos('alt_').map(([, v]) => v), (n) => '(' + letras[n] + ')'));
+    } else if (t === 'vf') {
+      previa.appendChild(dica('Marque V (verdadeiro) ou F (falso) na folha de respostas.'));
+    } else if (t === 'associacao') {
+      previa.appendChild(dica('Associe: na folha, marque em cada item o número correspondente.'));
+      const g = document.createElement('div'); g.className = 'previa-colunas';
+      g.appendChild(lista(preenchidos('item_').map(([, v]) => v), (n) => '(' + ABC[n] + ')'));
+      g.appendChild(lista(preenchidos('opcao_').map(([, v]) => v), (n) => (n + 1) + '.'));
+      previa.appendChild(g);
+    } else if (t === 'ordenacao') {
+      previa.appendChild(dica('Coloque em ordem: na folha, marque a posição de cada item.'));
+      previa.appendChild(lista(preenchidos('passo_').map(([, v]) => v), (n) => '(' + ABC[n] + ')'));
+    } else {
+      previa.appendChild(dica('Questão aberta: responda aqui no caderno.'));
+      const n = Math.min(+form.linhas_resposta.value || 0, 8);
+      for (let i = 0; i < n; i++) { const hr = document.createElement('div'); hr.className = 'previa-linha'; previa.appendChild(hr); }
     }
-    previa.appendChild(ol);
   }
 
   arquivo.addEventListener('change', () => {

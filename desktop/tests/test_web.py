@@ -118,3 +118,60 @@ def test_questao_em_prova_nao_pode_ser_excluida(cliente, engine):
     cliente.post("/provas/nova", data={"titulo": "P", "chave": "K", "versoes": "1", f"q_{qid}": "on"})
     r = cliente.post(f"/questoes/{qid}/excluir", follow_redirects=False)
     assert "erro=" in r.headers["location"]
+
+
+def _ids(engine):
+    with Session(engine) as s:
+        return {q.tipo: q.id for q in s.exec(select(Questao)).all()}
+
+
+def test_tipos_de_questao_pela_web(cliente, engine):
+    ok = {"follow_redirects": False}
+    assert cliente.post("/questoes/nova", data={"tipo": "vf", "enunciado": "A Terra é redonda.", "vf": "V"}, **ok).status_code == 303
+    assert cliente.post("/questoes/nova", data={
+        "tipo": "associacao", "enunciado": "Capitais", "embaralhar": "on",
+        "item_0": "Lima", "par_0": "2", "item_1": "Quito", "par_1": "4",
+        "opcao_0": "Chile", "opcao_1": "Peru", "opcao_3": "Equador",  # opção 3 em branco
+    }, **ok).status_code == 303
+    assert cliente.post("/questoes/nova", data={
+        "tipo": "ordenacao", "enunciado": "Ordene", "embaralhar": "on",
+        "passo_0": "Ler", "passo_1": "Pensar", "passo_2": "Escrever",
+    }, **ok).status_code == 303
+    assert cliente.post("/questoes/nova", data={"tipo": "aberta", "enunciado": "Explique.", "linhas_resposta": "6"}, **ok).status_code == 303
+    ids = _ids(engine)
+    with Session(engine) as s:
+        assert s.get(Questao, ids["aberta"]).linhas_resposta == 6
+    # o editor devolve o que foi salvo
+    r = cliente.get(f"/questoes/{ids['associacao']}")
+    assert 'value="Equador"' in r.text and 'value="Lima"' in r.text
+    lista = cliente.get("/questoes").text
+    assert "Associação de colunas" in lista and "2 itens × 3 opções" in lista
+
+    dados = {"titulo": "Mista", "chave": "K", "versoes": "2", "destino": "avulsas"}
+    dados.update({f"q_{i}": "on" for i in ids.values()})
+    r = cliente.post("/provas/nova", data=dados, follow_redirects=False)
+    assert r.status_code == 303, r.text
+    url = r.headers["location"].split("?")[0]
+    pagina = cliente.get(url).text
+    assert "Aberta" in pagina and "Ordenação" in pagina
+    assert cliente.get(f"{url}/pdf").status_code == 200
+    assert cliente.get(f"{url}/professor.pdf").status_code == 200
+
+
+def test_tipos_de_questao_validacoes(cliente):
+    r = cliente.post("/questoes/nova", data={"tipo": "vf", "enunciado": "X"})
+    assert "verdadeira ou falsa" in r.text
+    r = cliente.post("/questoes/nova", data={"tipo": "associacao", "enunciado": "X", "item_0": "a", "item_1": "b", "opcao_0": "1"})
+    assert "pelo menos tantas opções" in r.text
+    r = cliente.post("/questoes/nova", data={"tipo": "associacao", "enunciado": "X", "item_0": "a", "par_0": "1",
+                                             "item_1": "b", "par_1": "3", "opcao_0": "1", "opcao_1": "2"})
+    assert "Escolha o par de “b”" in r.text
+    r = cliente.post("/questoes/nova", data={"tipo": "ordenacao", "enunciado": "X", "passo_0": "só um"})
+    assert "pelo menos 2 itens" in r.text
+
+
+def test_prova_so_com_abertas_e_recusada(cliente, engine):
+    cliente.post("/questoes/nova", data={"tipo": "aberta", "enunciado": "Explique."})
+    qid = _ids(engine)["aberta"]
+    r = cliente.post("/provas/nova", data={"titulo": "P", "chave": "K", "versoes": "1", "destino": "avulsas", f"q_{qid}": "on"})
+    assert "pelo menos uma questão de marcar" in r.text

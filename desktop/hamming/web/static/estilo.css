@@ -228,6 +228,27 @@ details.dobra[open] > summary .icone { transform: rotate(180deg); }
 .alt-fixa { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 400; color: var(--suave); cursor: pointer; padding: 6px 8px; border-radius: var(--raio); }
 .alt-fixa:hover { background: var(--verde-claro); }
 .alt-fixa:has(input:checked) { color: var(--verde-escuro); font-weight: 500; }
+.alt-bolha.estatica span { cursor: default; background: var(--papel); }
+.alt-bolha.estatica span:hover { border-color: var(--linha-forte); color: var(--suave); }
+[data-item].alt, [data-opcao].alt, [data-para="ordenacao"] .alt { grid-template-columns: auto minmax(0, 1fr) auto; }
+[data-opcao].alt, [data-para="ordenacao"] .alt { grid-template-columns: auto minmax(0, 1fr); }
+select.par { width: auto; min-width: 84px; font-family: var(--mono); }
+
+/* Tipos de questão */
+.tipos-questao { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 1100px) { .tipos-questao { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .tipos-questao { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tipos-questao .escolha { flex-direction: column; gap: 8px; padding: 12px 14px; }
+.tipos-questao .escolha:has(input:checked) { padding: 11px 13px; }
+.tipos-questao input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tipos-questao .escolha:has(input:focus-visible) { box-shadow: var(--foco); }
+.tipos-questao b { display: block; font-weight: 600; font-size: 14px; }
+.tipo-icone { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 28px; padding: 0 8px; border-radius: var(--raio); background: var(--lousa); color: var(--giz); font: 600 12px/1 var(--mono); letter-spacing: .02em; }
+.escolha:has(input:checked) .tipo-icone { background: var(--verde); color: #fff; }
+.tipo-q { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: var(--raio); border: 1px solid var(--linha-forte); font-size: 11.5px; font-weight: 500; color: var(--suave); background: var(--cartao); white-space: nowrap; }
+.tipo-q.tipo-aberta { border-color: var(--terracota); color: var(--terracota); background: var(--terracota-claro); }
+.previa-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.previa-linha { border-bottom: 1px solid var(--linha-forte); height: 22px; }
 .previa { font-family: var(--serifa); font-size: 15px; line-height: 1.5; }
 .previa .enun { white-space: pre-line; margin-bottom: 10px; }
 .previa ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -280,3 +301,5 @@ details.dobra[open] > summary .icone { transform: rotate(180deg); }
   .sel-item { padding: 12px 14px; grid-template-columns: 26px minmax(0, 1fr); }
   .sel-item .controles { grid-column: 2; }
 }
+.gab-item { display: inline-block; margin-right: 12px; white-space: nowrap; }
+.gabarito .gab-item { letter-spacing: .04em; }

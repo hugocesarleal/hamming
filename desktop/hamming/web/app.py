@@ -35,7 +35,7 @@ from ..db import (
     salvar_preferencia,
 )
 from ..pdf import ErroPDF, gerar_pdf_alunos, gerar_pdf_professor, validar_markup
-from ..servicos import ErroProva, alternativas_necessarias, montar_folhas, nova_prova
+from ..servicos import TIPO_NOME, ErroProva, gabarito_legivel, info_questao, montar_folhas, necessidades_folha, nova_prova
 
 AQUI = Path(__file__).parent
 EXTENSOES_IMAGEM = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
@@ -165,58 +165,146 @@ def criar_app(engine=None) -> FastAPI:
         lista = s.exec(consulta).all()
         todas_tags = sorted({t.strip() for q in s.exec(select(Questao)).all() for t in q.tags.split(",") if t.strip()})
         alts = {q.id: alternativas_de(s, q.id) for q in lista}
-        return pagina(request, "questoes.html", questoes=lista, alts=alts, busca=busca, tag=tag, tags=todas_tags)
+        info = {q.id: info_questao(q, alts[q.id]) for q in lista}
+        return pagina(request, "questoes.html", questoes=lista, alts=alts, info=info, busca=busca, tag=tag, tags=todas_tags)
 
-    def _form_questao(request: Request, q: Questao | None, alts: list[Alternativa], erro: str | None = None, **extra):
-        linhas = [{"texto": a.texto, "correta": a.correta, "fixa": a.fixa} for a in alts]
-        while len(linhas) < 5:
-            linhas.append({"texto": "", "correta": False, "fixa": False})
-        while len(linhas) < MAX_ALTERNATIVAS and extra.get("seis"):
-            linhas.append({"texto": "", "correta": False, "fixa": False})
-        return pagina(request, "questao.html", q=q, linhas=linhas, erro=erro, max_alt=MAX_ALTERNATIVAS)
+    TIPOS_QUESTAO = ["multipla", "vf", "associacao", "ordenacao", "aberta"]
+
+    def _dados_da_questao(q: Questao | None, alts: list[Alternativa]) -> dict:
+        """Conteúdo do editor (todos os tipos), a partir do banco."""
+        tipo = q.tipo if q else "multipla"
+        d = _dados_vazios(tipo)
+        d["linhas_resposta"] = q.linhas_resposta if q else 8
+        if tipo == "multipla":
+            for k, a in enumerate(alts[:MAX_ALTERNATIVAS]):
+                d["alts"][k] = {"texto": a.texto, "correta": a.correta, "fixa": a.fixa}
+        elif tipo == "vf":
+            d["vf"] = "V" if alts and alts[0].correta else "F" if alts else ""
+        elif tipo == "associacao":
+            col_b = [a for a in alts if a.coluna == 1]
+            ordens = [a.ordem for a in col_b]
+            for k, a in enumerate(col_b[:MAX_ALTERNATIVAS]):
+                d["opcoes"][k] = a.texto
+            for k, a in enumerate([a for a in alts if a.coluna == 0][:MAX_ALTERNATIVAS]):
+                d["itens"][k] = {"texto": a.texto, "par": ordens.index(a.par) + 1 if a.par in ordens else 0}
+        elif tipo == "ordenacao":
+            for k, a in enumerate(alts[:MAX_ALTERNATIVAS]):
+                d["passos"][k] = a.texto
+        return d
+
+    def _dados_vazios(tipo: str) -> dict:
+        n = MAX_ALTERNATIVAS
+        return {
+            "tipo": tipo,
+            "alts": [{"texto": "", "correta": False, "fixa": False} for _ in range(n)],
+            "vf": "",
+            "itens": [{"texto": "", "par": 0} for _ in range(n)],
+            "opcoes": [""] * n,
+            "passos": [""] * n,
+            "linhas_resposta": 8,
+        }
+
+    def _dados_do_form(form) -> dict:
+        tipo = str(form.get("tipo", "multipla"))
+        d = _dados_vazios(tipo if tipo in TIPOS_QUESTAO else "multipla")
+        correta = form.get("correta")
+        for k in range(MAX_ALTERNATIVAS):
+            d["alts"][k] = {
+                "texto": str(form.get(f"alt_{k}", "")).strip(),
+                "correta": correta == str(k),
+                "fixa": form.get(f"fixa_{k}") == "on",
+            }
+            try:
+                par = int(str(form.get(f"par_{k}", "0")))
+            except ValueError:
+                par = 0
+            d["itens"][k] = {"texto": str(form.get(f"item_{k}", "")).strip(), "par": par}
+            d["opcoes"][k] = str(form.get(f"opcao_{k}", "")).strip()
+            d["passos"][k] = str(form.get(f"passo_{k}", "")).strip()
+        d["vf"] = str(form.get("vf", ""))
+        try:
+            d["linhas_resposta"] = max(0, min(40, int(str(form.get("linhas_resposta", "8")))))
+        except ValueError:
+            pass
+        return d
+
+    def _alternativas_do_form(d: dict) -> tuple[list[Alternativa], str | None]:
+        """Converte o editor em linhas da tabela Alternativa; devolve (linhas, problema)."""
+        tipo = d["tipo"]
+        if tipo == "multipla":
+            linhas = [
+                Alternativa(questao_id=0, ordem=n, texto=a["texto"], correta=a["correta"], fixa=a["fixa"])
+                for n, a in enumerate(a for a in d["alts"] if a["texto"])
+            ]
+            if len(linhas) < 2:
+                return linhas, "A questão precisa de pelo menos 2 alternativas."
+            if sum(a.correta for a in linhas) != 1:
+                return linhas, "Marque qual alternativa é a correta (a correta precisa ter texto)."
+            return linhas, None
+        if tipo == "vf":
+            if d["vf"] not in ("V", "F"):
+                return [], "Diga se a afirmação é verdadeira ou falsa."
+            return [
+                Alternativa(questao_id=0, ordem=0, texto="Verdadeiro", correta=d["vf"] == "V"),
+                Alternativa(questao_id=0, ordem=1, texto="Falso", correta=d["vf"] == "F"),
+            ], None
+        if tipo == "associacao":
+            numeros = [k + 1 for k, t in enumerate(d["opcoes"]) if t]  # número na tela → ordem salva
+            linhas = [Alternativa(questao_id=0, ordem=n, texto=d["opcoes"][k - 1], coluna=1) for n, k in enumerate(numeros)]
+            itens = [i for i in d["itens"] if i["texto"]]
+            if len(itens) < 2:
+                return linhas, "A associação precisa de pelo menos 2 itens na coluna da esquerda."
+            if len(numeros) < len(itens):
+                return linhas, "A coluna da direita precisa ter pelo menos tantas opções quanto a da esquerda."
+            for n, i in enumerate(itens):
+                if i["par"] not in numeros:
+                    return linhas, f"Escolha o par de “{i['texto'][:40]}” entre as opções preenchidas da direita."
+                linhas.append(Alternativa(questao_id=0, ordem=n, texto=i["texto"], coluna=0, par=numeros.index(i["par"])))
+            return linhas, None
+        if tipo == "ordenacao":
+            linhas = [Alternativa(questao_id=0, ordem=n, texto=t) for n, t in enumerate(t for t in d["passos"] if t)]
+            if len(linhas) < 2:
+                return linhas, "A ordenação precisa de pelo menos 2 itens."
+            return linhas, None
+        return [], None
+
+    def _form_questao(request: Request, q: Questao | None, d: dict, erro: str | None = None):
+        return pagina(request, "questao.html", q=q, d=d, erro=erro, max_alt=MAX_ALTERNATIVAS, tipos=TIPO_NOME)
 
     @app.get("/questoes/nova", response_class=HTMLResponse)
     def nova_questao(request: Request):
-        return _form_questao(request, None, [], seis=True)
+        tipo = request.query_params.get("tipo", "multipla")
+        return _form_questao(request, None, _dados_vazios(tipo if tipo in TIPOS_QUESTAO else "multipla"))
 
     @app.get("/questoes/{qid}", response_class=HTMLResponse)
     def editar_questao(qid: int, request: Request, s: Session = Depends(sessao)):
         q = obter(s, Questao, qid)
-        return _form_questao(request, q, alternativas_de(s, qid), seis=True)
+        return _form_questao(request, q, _dados_da_questao(q, alternativas_de(s, qid)))
 
     async def _salvar_questao(request: Request, s: Session, q: Questao | None):
         form = await request.form()
         enunciado = str(form.get("enunciado", "")).strip()
         markup = form.get("markup") == "on"
-        correta = form.get("correta")
-        linhas = []
-        for i in range(MAX_ALTERNATIVAS):
-            texto = str(form.get(f"alt_{i}", "")).strip()
-            if texto:
-                linhas.append(
-                    Alternativa(questao_id=0, ordem=len(linhas), texto=texto, correta=correta == str(i), fixa=form.get(f"fixa_{i}") == "on")
-                )
+        d = _dados_do_form(form)
+        linhas, problema = _alternativas_do_form(d)
         rascunho = q or Questao(enunciado=enunciado)
         rascunho.enunciado = enunciado
         rascunho.markup = markup
+        rascunho.tipo = d["tipo"]
+        rascunho.linhas_resposta = d["linhas_resposta"]
         rascunho.embaralhar_alternativas = form.get("embaralhar") == "on"
         rascunho.tags = ", ".join(t.strip() for t in str(form.get("tags", "")).split(",") if t.strip())
 
-        problema = None
         if not enunciado:
             problema = "Escreva o enunciado."
-        elif len(linhas) < 2:
-            problema = "A questão precisa de pelo menos 2 alternativas."
-        elif sum(a.correta for a in linhas) != 1:
-            problema = "Marque qual alternativa é a correta (a correta precisa ter texto)."
-        elif markup:
-            for trecho in [enunciado, *(a.texto for a in linhas)]:
+        if not problema and markup:
+            for trecho in [enunciado, *(a.texto for a in linhas if d["tipo"] != "vf")]:
                 falha = validar_markup(trecho)
                 if falha:
                     problema = f"Erro na formatação Typst em “{trecho[:40]}…”: {falha}"
                     break
         if problema:
-            return _form_questao(request, rascunho if q else rascunho, linhas, erro=problema, seis=True)
+            return _form_questao(request, rascunho, d, erro=problema)
 
         arquivo: UploadFile | None = form.get("imagem")  # type: ignore[assignment]
         if form.get("remover_imagem") == "on":
@@ -224,7 +312,7 @@ def criar_app(engine=None) -> FastAPI:
         if arquivo is not None and getattr(arquivo, "filename", ""):
             ext = Path(arquivo.filename).suffix.lower()
             if ext not in EXTENSOES_IMAGEM:
-                return _form_questao(request, rascunho, linhas, erro="Use uma imagem PNG, JPG, GIF, WEBP ou BMP.", seis=True)
+                return _form_questao(request, rascunho, d, erro="Use uma imagem PNG, JPG, GIF, WEBP ou BMP.")
             nome = f"{uuid.uuid4().hex}{ext}"
             (pasta_imagens() / nome).write_bytes(await arquivo.read())
             rascunho.imagem = nome
@@ -287,7 +375,7 @@ def criar_app(engine=None) -> FastAPI:
             turmas=turmas_,
             qtd_alunos={t.id: len(alunos_de(s, t.id)) for t in turmas_},
             questoes=todas,
-            alts={q.id: alternativas_de(s, q.id) for q in todas},
+            info={q.id: info_questao(q, alternativas_de(s, q.id)) for q in todas},
             tags=sorted({t.strip() for q in todas for t in q.tags.split(",") if t.strip()}),
             selecionadas=[(pq, por_id[pq.questao_id]) for pq in ordenadas if pq.questao_id in por_id],
             capacidades={a: L.capacidade(a) for a in range(2, MAX_ALTERNATIVAS + 1)},
@@ -358,10 +446,13 @@ def criar_app(engine=None) -> FastAPI:
             problema = "Escolha a turma, ou marque “Folhas sem nome”."
         elif any(not (sel.peso > 0) for sel in selecao.values()):
             problema = "Os pesos devem ser maiores que zero."
+        elif all(s.get(Questao, qid).tipo == "aberta" for qid in escolhidas):
+            problema = "Inclua pelo menos uma questão de marcar na folha (as abertas são corrigidas à mão)."
         else:
-            alternativas = alternativas_necessarias(s, escolhidas)
-            if len(escolhidas) > L.capacidade(alternativas):
-                problema = f"Com {alternativas} alternativas cabem no máximo {L.capacidade(alternativas)} questões na folha."
+            linhas_folha, alternativas = necessidades_folha(s, escolhidas)
+            if linhas_folha > L.capacidade(alternativas):
+                problema = (f"Com {alternativas} bolhas por linha cabem no máximo {L.capacidade(alternativas)} "
+                            f"linhas na folha; esta prova precisa de {linhas_folha}.")
         if problema:
             return _form_prova(request, s, p, selecao, problema, campos)
 
@@ -408,6 +499,8 @@ def criar_app(engine=None) -> FastAPI:
     def prova(pid: int, request: Request, s: Session = Depends(sessao)):
         p = obter(s, Prova, pid)
         itens = questoes_da_prova(s, pid)
+        itens = [x for x in itens if x[1].tipo == "aberta"] + [x for x in itens if x[1].tipo != "aberta"]
+        info = {q.id: info_questao(q, alternativas_de(s, q.id)) for _, q in itens}
         turma_ = s.get(Turma, p.turma_id) if p.turma_id else None
         alunos = alunos_de(s, turma_.id) if turma_ else []
         problema = None
@@ -423,6 +516,8 @@ def criar_app(engine=None) -> FastAPI:
             turma=turma_,
             alunos=alunos,
             folhas=montar,
+            info=info,
+            gabaritos={f.versao: gabarito_legivel(f) for f in montar},
             problema=problema,
             modo_padrao=preferencia(s, "modo_impressao", "pb"),
             frente_verso_padrao=preferencia(s, "frente_verso", "0") == "1",

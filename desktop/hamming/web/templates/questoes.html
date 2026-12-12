@@ -31,8 +31,10 @@
         <div class="enunciado">{{ q.enunciado }}</div>
         <div class="meta">
           <span class="num">#{{ q.id }}</span>
-          <span>{{ lista|length }} alternativas</span>
-          {% for a in lista %}{% if a.correta %}<span title="Alternativa correta: {{ a.texto }}" style="display:inline-flex;align-items:center;gap:6px">certa <span class="bolha bolha-cheia">{{ letras(6)[loop.index0] }}</span></span>{% endif %}{% endfor %}
+          <span class="tipo-q tipo-{{ info[q.id].tipo }}">{{ info[q.id].nome }}</span>
+          <span>{{ info[q.id].resumo }}</span>
+          {% if q.tipo == 'vf' %}{% for a in lista %}{% if a.correta %}<span style="display:inline-flex;align-items:center;gap:6px">resposta <span class="bolha bolha-cheia">{{ 'V' if loop.first else 'F' }}</span></span>{% endif %}{% endfor %}{% endif %}
+          {% if q.tipo == 'multipla' %}{% for a in lista %}{% if a.correta %}<span title="Alternativa correta: {{ a.texto }}" style="display:inline-flex;align-items:center;gap:6px">certa <span class="bolha bolha-cheia">{{ letras(6)[loop.index0] }}</span></span>{% endif %}{% endfor %}{% endif %}
           {% if q.imagem %}<span class="etiqueta etiqueta-neutra">{{ icone('imagem', 12) }}imagem</span>{% endif %}
           {% if q.markup %}<span class="etiqueta etiqueta-neutra">fórmulas</span>{% endif %}
           {% if q.tags %}<span class="etiquetas">{% for t in q.tags.split(',') if t.strip() %}<span class="etiqueta">{{ t.strip() }}</span>{% endfor %}</span>{% endif %}

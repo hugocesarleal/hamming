@@ -4,11 +4,11 @@
 {% macro v(nome, padrao='') %}{{ campos[nome] if nome in campos else padrao }}{% endmacro %}
 
 {% macro item_selecionado(q, peso, fixa, n) -%}
-<li class="sel-item" data-id="{{ q.id }}" data-alts="{{ alts[q.id]|length }}">
+<li class="sel-item" data-id="{{ q.id }}" data-linhas="{{ info[q.id].linhas if q.id in info else 1 }}" data-bolhas="{{ info[q.id].bolhas if q.id in info else 0 }}" data-tipo="{{ info[q.id].tipo if q.id in info else '' }}">
   <span class="ordem">{{ n }}</span>
   <div class="texto">
     <div class="enunciado">{{ q.enunciado }}</div>
-    <div class="meta"><span class="num">#{{ q.id }}</span><span>{{ alts[q.id]|length }} alternativas</span></div>
+    <div class="meta">{% if q.id in info %}<span class="num">#{{ q.id }}</span><span class="tipo-q tipo-{{ info[q.id].tipo }}">{{ info[q.id].nome }}</span><span>{{ info[q.id].resumo }}</span>{% endif %}</div>
     <input type="hidden" name="q_{{ q.id }}" value="on">
     <input type="hidden" name="pos_{{ q.id }}" value="{{ n }}" class="pos">
   </div>
@@ -102,10 +102,10 @@
       </div>
       <ul class="seletor-lista banco-rolagem" id="banco">
         {% for q in questoes %}
-        <li class="sel-item banco-item {{ 'na-prova' if q.id in ids_sel }}" data-id="{{ q.id }}" data-texto="{{ q.enunciado|lower }}" data-tags="{{ q.tags|lower }}">
+        <li class="sel-item banco-item {{ 'na-prova' if q.id in ids_sel }}" data-id="{{ q.id }}" data-linhas="{{ info[q.id].linhas }}" data-bolhas="{{ info[q.id].bolhas }}" data-tipo="{{ info[q.id].tipo }}" data-texto="{{ q.enunciado|lower }}" data-tags="{{ q.tags|lower }}">
           <div class="texto">
             <div class="enunciado">{{ q.enunciado }}</div>
-            <div class="meta"><span class="num">#{{ q.id }}</span><span>{{ alts[q.id]|length }} alternativas</span>
+            <div class="meta"><span class="num">#{{ q.id }}</span><span class="tipo-q tipo-{{ info[q.id].tipo }}">{{ info[q.id].nome }}</span><span>{{ info[q.id].resumo }}</span>
               {% for t in q.tags.split(',') if t.strip() %}<span class="etiqueta">{{ t.strip() }}</span>{% endfor %}</div>
           </div>
           <div class="controles">
@@ -149,11 +149,13 @@
       <div class="corpo">
         <dl>
           <dt>Questões</dt><dd id="r-questoes">0</dd>
-          <dt>Bolhas por questão</dt><dd id="r-alts">—</dd>
+          <dt>Abertas</dt><dd id="r-abertas">0</dd>
+          <dt>Linhas na folha</dt><dd id="r-linhas">0</dd>
+          <dt>Bolhas por linha</dt><dd id="r-alts">—</dd>
           <dt>Provas geradas</dt><dd id="r-provas">—</dd>
         </dl>
         <div style="margin-top:16px">
-          <div class="ajuda" id="r-capacidade">Cabem até 75 questões na folha.</div>
+          <div class="ajuda" id="r-capacidade">Cabem até 75 linhas na folha.</div>
           <div class="medidor" id="r-medidor"><span></span></div>
         </div>
       </div>
@@ -192,17 +194,22 @@
       li.querySelector('[data-adicionar]').classList.toggle('oculto', dentro);
       li.querySelector('[data-adicionada]').classList.toggle('oculto', !dentro);
     });
-    const maior = Math.max(0, ...itens.map((li) => +li.dataset.alts));
-    const alts = itens.length ? Math.max(2, Math.min(maior, 6)) : null;
+    const maior = Math.max(0, ...itens.map((li) => +li.dataset.bolhas));
+    const alts = maior ? Math.max(2, Math.min(maior, 6)) : null;
     const cap = capacidades[alts || 5];
+    const linhas = itens.reduce((t, li) => t + (+li.dataset.linhas), 0);
+    const abertas = itens.filter((li) => li.dataset.tipo === 'aberta').length;
     document.getElementById('r-questoes').textContent = itens.length;
+    document.getElementById('r-abertas').textContent = abertas;
+    document.getElementById('r-linhas').textContent = linhas;
     document.getElementById('r-alts').textContent = alts || '—';
     const medidor = document.getElementById('r-medidor');
-    medidor.querySelector('span').style.width = Math.min(100, itens.length / cap * 100) + '%';
-    medidor.classList.toggle('cheio', itens.length > cap);
-    document.getElementById('r-capacidade').textContent = itens.length > cap
-      ? `Passou do limite: com ${alts} alternativas cabem ${cap} questões na folha.`
-      : `Cabem até ${cap} questões na folha${alts ? ` com ${alts} alternativas` : ''}.`;
+    medidor.querySelector('span').style.width = Math.min(100, linhas / cap * 100) + '%';
+    medidor.classList.toggle('cheio', linhas > cap);
+    document.getElementById('r-capacidade').textContent = linhas > cap
+      ? `Passou do limite: com ${alts} bolhas por linha cabem ${cap} linhas na folha.`
+      : `Cabem até ${cap} linhas na folha${alts ? ` com ${alts} bolhas por linha` : ''}.`
+        + (abertas ? ' As abertas vão primeiro no caderno e não ocupam a folha.' : '');
     const destino = form.querySelector('input[name=destino]:checked')?.value;
     document.querySelectorAll('[data-destino]').forEach((el) => el.classList.toggle('oculto', el.dataset.destino !== destino));
     let provas = '—';
@@ -219,7 +226,9 @@
     const tmp = document.createElement('ul');
     tmp.innerHTML = modelo.replaceAll('{ID}', id);
     const li = tmp.firstElementChild;
-    li.dataset.alts = liBanco.querySelector('.meta span:nth-child(2)').textContent.split(' ')[0];
+    li.dataset.linhas = liBanco.dataset.linhas;
+    li.dataset.bolhas = liBanco.dataset.bolhas;
+    li.dataset.tipo = liBanco.dataset.tipo;
     li.querySelector('.enunciado').textContent = liBanco.querySelector('.enunciado').textContent;
     li.querySelector('.meta').innerHTML = liBanco.querySelector('.meta').innerHTML;
     naProva.appendChild(li);

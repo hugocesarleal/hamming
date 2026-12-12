@@ -72,6 +72,7 @@
       <tr>
         <td class="num">{{ loop.index }}</td>
         <td><a class="principal" href="/questoes/{{ q.id }}">{{ q.enunciado|truncate(150) }}</a>
+          <span class="tipo-q tipo-{{ info[q.id].tipo }}">{{ info[q.id].nome }}</span>
           {% if pq.fixa %} <span class="etiqueta etiqueta-neutra">{{ icone('cadeado', 12) }}posição fixa</span>{% endif %}</td>
         <td class="direita num">{{ '%g' % pq.peso }}</td>
       </tr>
@@ -90,7 +91,7 @@
       <thead><tr><th>Versão</th><th>Aluno</th><th>Gabarito</th></tr></thead>
       <tbody>
       {% for f in folhas %}
-        <tr><td class="num">{{ f.versao }}</td><td>{{ f.aluno.nome if f.aluno else '—' }}</td><td class="gabarito">{{ f.gabarito }}</td></tr>
+        <tr><td class="num">{{ f.versao }}</td><td>{{ f.aluno.nome if f.aluno else '—' }}</td><td class="gabarito">{% for n, r in gabaritos[f.versao] %}<span class="gab-item"><span class="suave">{{ n }})</span> {{ r|replace(' ', '') }}</span>{% endfor %}</td></tr>
       {% endfor %}
       </tbody>
     </table>
