@@ -10,12 +10,17 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 - Nome **Hamming** e logotipo (`docs/marca/`).
 - Aviso obrigatório "Gerado por Hamming © Hugo Leal" no rodapé de toda folha de
   respostas (região "rodapé" no layout v1).
+- Linha de autoria em texto aberto no QR ("Gerado por Hamming © Hugo Leal"), também
+  autenticada na cifra (AAD).
 - Planejamento da exportação do PDF em preto e branco ou colorido, com tratamento de
   imagens no modo P&B.
 - `LICENSE` (todos os direitos reservados), README e esquema de releases.
 
 ### Alterado
 - Pacote Python renomeado de `gerador_provas` para `hamming`.
+- **Incompatível:** o texto do QR `GP1` passa a ter duas linhas (autoria + carga) e o AAD
+  inclui a autoria. QRs gerados pela `v0.1.0` não são mais aceitos. Nenhuma folha tinha
+  sido impressa e o app Android ainda não existe, então o prefixo continua `GP1`.
 
 ## [0.1.0] — 2026-12-12
 

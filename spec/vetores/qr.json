@@ -1,4 +1,5 @@
 {
+  "autoria": "Gerado por Hamming © Hugo Leal",
   "senha": "Avaliação 1",
   "prova_id": "5a17c0ffee000042",
   "chave": "3c642361e4ead2a7c0e5224c6707c0758dea5e603eae18a3d7e2bdfb12c54c5d",
@@ -6,7 +7,7 @@
     {
       "caso": "minima",
       "nonce": "000000000000000000000000",
-      "texto": "GP1.WhfA_-4AAEIAAAAAAAAAAAAAAAD8D0dLIjAEOAvFfdfsazWqIbaOkKg38JJ4GhXrkxiPTgViyg6jXW99j2pQblgQN9CeUpZxWw9b-_D9",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP1.WhfA_-4AAEIAAAAAAAAAAAAAAAD8D0dLIjAEOAvFfdfsazWqIbaOkKg38JJ4GhXrkxiPTgViyg6jXW99j2rs0kKdpXwgGJKSa4CLAxGH",
       "dados": {
         "v": 1,
         "q": 1,
@@ -21,7 +22,7 @@
     {
       "caso": "nominal",
       "nonce": "010101010101010101010101",
-      "texto": "GP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS7njZxQnlq-ysoLJy33HVg7",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS6KOqH2UZ2QyV1sc91E0-Ne",
       "dados": {
         "v": 3,
         "q": 5,
@@ -42,7 +43,7 @@
     {
       "caso": "pesos_e_anulada",
       "nonce": "020202020202020202020202",
-      "texto": "GP1.WhfA_-4AAEICAgICAgICAgICAgKmGCGsEBNnIEDfm9h7JxDO82HvG9lrDxlfe5n20y9LbQvQCk8hlftOfO5fLvBAnUKgZYPjbSTXmcG2AByHMG_SwQn2oCDD6Qq5wqQPcqhjyf9CpWxAlmTQNZ3fiQ",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP1.WhfA_-4AAEICAgICAgICAgICAgKmGCGsEBNnIEDfm9h7JxDO82HvG9lrDxlfe5n20y9LbQvQCk8hlftOfO5fLvBAnUKgZYPjbSTXmcG2AByHMG_SwQn2oCDD6Qq5wqQPizWHZdK92S5Lh6-tPH0gSA",
       "dados": {
         "v": 12,
         "q": 5,
@@ -68,7 +69,7 @@
     {
       "caso": "grande",
       "nonce": "030303030303030303030303",
-      "texto": "GP1.WhfA_-4AAEIDAwMDAwMDAwMDAwNCL-87hMp42B36obl4i-bnBLYurQt_mUOYdrxZAndRtNfSMY7A9UOkmk-O0c_DMRstMv5UfVjrIL2RQC7L9X4t8b42Cf_d_RBn0yyc-4IbQ2yry79VjmRo02i9l3MM58Gb2632XIfZacTLRl0_QBWALFUnqdLrh1ByGLxymbRJ9PTZl9gR0zcnPwxi15NeFhocwZNsc2QSvfH68a5Z_apaiPfZlR5E7q310al8IL96OJjna1-uz0xKZY1nhsPayJJT0MA3vG6UR_w5QOFnprlcA57I-aXqk416P4Pcl1Mkb-yl9Orue15ofAmmtkZBN8gOIo2jZ7skyuaF_fxIzqnq4JnuSBqyazBEn2pIxkwbgrD0TvYDNTLo69KS_M0yBuJE9n1vBGq_10quMALUjB39G1qu8nuvDGoQcYyXMw",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP1.WhfA_-4AAEIDAwMDAwMDAwMDAwNCL-87hMp42B36obl4i-bnBLYurQt_mUOYdrxZAndRtNfSMY7A9UOkmk-O0c_DMRstMv5UfVjrIL2RQC7L9X4t8b42Cf_d_RBn0yyc-4IbQ2yry79VjmRo02i9l3MM58Gb2632XIfZacTLRl0_QBWALFUnqdLrh1ByGLxymbRJ9PTZl9gR0zcnPwxi15NeFhocwZNsc2QSvfH68a5Z_apaiPfZlR5E7q310al8IL96OJjna1-uz0xKZY1nhsPayJJT0MA3vG6UR_w5QOFnprlcA57I-aXqk416P4Pcl1Mkb-yl9Orue15ofAmmtkZBN8gOIo2jZ7skyuaF_fxIzqnq4JnuSBqyazBEn2pIxkwbgrD0TvYDNTLo69KS_M0yBuJE9n1vBGq_10quMALUI2VspuDacTGhJWt-OnZQYA",
       "dados": {
         "v": 30,
         "q": 50,
@@ -132,34 +133,64 @@
       }
     }
   ],
+  "variantes": [
+    {
+      "caso": "crlf",
+      "texto": "Gerado por Hamming © Hugo Leal\r\nGP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS6KOqH2UZ2QyV1sc91E0-Ne",
+      "igual_a": "nominal"
+    },
+    {
+      "caso": "utf8_lido_como_latin1",
+      "texto": "Gerado por Hamming Â© Hugo Leal\nGP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS6KOqH2UZ2QyV1sc91E0-Ne",
+      "igual_a": "nominal"
+    }
+  ],
   "invalidos": [
     {
       "caso": "senha_errada",
-      "texto": "GP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS7njZxQnlq-ysoLJy33HVg7",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS6KOqH2UZ2QyV1sc91E0-Ne",
       "senha": "avaliação 1",
       "erro": "chave_incorreta"
     },
     {
       "caso": "adulterado",
-      "texto": "GP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sAdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS7njZxQnlq-ysoLJy33HVg7",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sAdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS6KOqH2UZ2QyV1sc91E0-Ne",
       "senha": "Avaliação 1",
       "erro": "chave_incorreta"
     },
     {
+      "caso": "autoria_no_aad_trocada",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP1.WhfA_-4AAEIJCQkJCQkJCQkJCQmYUo4ayKISSR6dg0fwFT2gywmbo_Oyf7WrkBo0c0gCxTQfY1Q4iFZWQ3HH95O2ecG9X3U-KJ72Btjj_VbpSl1UTy8oXRw6_QwK1dMrDOwA90OauADP6S4AsemxP2MEqxgP3PeQ",
+      "senha": "Avaliação 1",
+      "erro": "chave_incorreta"
+    },
+    {
+      "caso": "sem_autoria",
+      "texto": "GP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS6KOqH2UZ2QyV1sc91E0-Ne",
+      "senha": "Avaliação 1",
+      "erro": "formato_invalido"
+    },
+    {
+      "caso": "autoria_trocada",
+      "texto": "Gerado por Outro © Fulano\nGP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS6KOqH2UZ2QyV1sc91E0-Ne",
+      "senha": "Avaliação 1",
+      "erro": "formato_invalido"
+    },
+    {
       "caso": "sem_prefixo",
-      "texto": "WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS7njZxQnlq-ysoLJy33HVg7",
+      "texto": "Gerado por Hamming © Hugo Leal\nWhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS6KOqH2UZ2QyV1sc91E0-Ne",
       "senha": "Avaliação 1",
       "erro": "formato_invalido"
     },
     {
       "caso": "outro_prefixo",
-      "texto": "GP9.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS7njZxQnlq-ysoLJy33HVg7",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP9.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS6KOqH2UZ2QyV1sc91E0-Ne",
       "senha": "Avaliação 1",
       "erro": "formato_invalido"
     },
     {
       "caso": "curto",
-      "texto": "GP1.AAAA",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP1.AAAA",
       "senha": "Avaliação 1",
       "erro": "formato_invalido"
     }

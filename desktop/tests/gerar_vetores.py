@@ -18,6 +18,7 @@ sys.path.insert(0, str(RAIZ))
 
 from hamming.core import layout as L  # noqa: E402
 from hamming.core.correcao import corrigir  # noqa: E402
+from hamming.core.marca import ATRIBUICAO  # noqa: E402
 from hamming.core.qr import DadosFolha, codificar, derivar_chave  # noqa: E402
 
 PASTA_VETORES = RAIZ.parent / "spec" / "vetores"
@@ -77,20 +78,43 @@ def vetores_qr() -> dict:
         )
 
     base = validos[1]["texto"]
-    meio = len(base) // 2
-    adulterado = base[:meio] + ("A" if base[meio] != "A" else "B") + base[meio + 1:]
+    autoria, carga = base.split("\n")
+    meio = len(carga) // 2
+    adulterado = carga[:meio] + ("A" if carga[meio] != "A" else "B") + carga[meio + 1:]
+
+    # Gerador "pirata": mantém a linha de autoria, mas cifra com outro nome no AAD.
+    import base64
+    import json as _json
+
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    claro = _json.dumps(validos[1]["dados"], ensure_ascii=False, separators=(",", ":")).encode()
+    nonce_pirata = bytes([9] * 12)
+    aad_pirata = b"GP1" + prova_id + "Gerado por Outro © Fulano".encode("utf-8")
+    cifrado = AESGCM(chave).encrypt(nonce_pirata, claro, aad_pirata)
+    pirata = autoria + "\nGP1." + base64.urlsafe_b64encode(prova_id + nonce_pirata + cifrado).rstrip(b"=").decode()
+
+    variantes = [
+        {"caso": "crlf", "texto": base.replace("\n", "\r\n"), "igual_a": "nominal"},
+        {"caso": "utf8_lido_como_latin1", "texto": base.replace("©", "Â©"), "igual_a": "nominal"},
+    ]
     invalidos = [
         {"caso": "senha_errada", "texto": base, "senha": "avaliação 1", "erro": "chave_incorreta"},
-        {"caso": "adulterado", "texto": adulterado, "senha": senha, "erro": "chave_incorreta"},
-        {"caso": "sem_prefixo", "texto": base[4:], "senha": senha, "erro": "formato_invalido"},
-        {"caso": "outro_prefixo", "texto": "GP9." + base[4:], "senha": senha, "erro": "formato_invalido"},
-        {"caso": "curto", "texto": "GP1.AAAA", "senha": senha, "erro": "formato_invalido"},
+        {"caso": "adulterado", "texto": autoria + "\n" + adulterado, "senha": senha, "erro": "chave_incorreta"},
+        {"caso": "autoria_no_aad_trocada", "texto": pirata, "senha": senha, "erro": "chave_incorreta"},
+        {"caso": "sem_autoria", "texto": carga, "senha": senha, "erro": "formato_invalido"},
+        {"caso": "autoria_trocada", "texto": "Gerado por Outro © Fulano\n" + carga, "senha": senha, "erro": "formato_invalido"},
+        {"caso": "sem_prefixo", "texto": autoria + "\n" + carga[4:], "senha": senha, "erro": "formato_invalido"},
+        {"caso": "outro_prefixo", "texto": autoria + "\nGP9." + carga[4:], "senha": senha, "erro": "formato_invalido"},
+        {"caso": "curto", "texto": autoria + "\nGP1.AAAA", "senha": senha, "erro": "formato_invalido"},
     ]
     return {
+        "autoria": ATRIBUICAO,
         "senha": senha,
         "prova_id": prova_id.hex(),
         "chave": chave.hex(),
         "validos": validos,
+        "variantes": variantes,
         "invalidos": invalidos,
     }
 

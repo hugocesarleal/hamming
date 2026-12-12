@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from .marca import ATRIBUICAO
+
 PREFIXO = "GP1."
 ITERACOES_PBKDF2 = 200_000
 TAMANHO_PROVA_ID = 8
@@ -163,7 +165,13 @@ def _numero(valor: float) -> int | float:
 
 
 def _aad(prova_id: bytes) -> bytes:
-    return b"GP1" + prova_id
+    # Sempre a constante oficial, nunca o texto lido do QR.
+    return b"GP1" + prova_id + ATRIBUICAO.encode("utf-8")
+
+
+def _normalizar_autoria(linha: str) -> str:
+    """Tolera leitores que decodificam UTF-8 como Latin-1 (``Â©``)."""
+    return unicodedata.normalize("NFC", linha.replace("Â©", "©")).strip()
 
 
 def codificar(dados: DadosFolha, chave: bytes, prova_id: bytes, nonce: bytes | None = None) -> str:
@@ -177,13 +185,20 @@ def codificar(dados: DadosFolha, chave: bytes, prova_id: bytes, nonce: bytes | N
     claro = json.dumps(dados.para_json(), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     cifrado = AESGCM(chave).encrypt(nonce, claro, _aad(prova_id))
     binario = prova_id + nonce + cifrado
-    return PREFIXO + base64.urlsafe_b64encode(binario).rstrip(b"=").decode("ascii")
+    carga = PREFIXO + base64.urlsafe_b64encode(binario).rstrip(b"=").decode("ascii")
+    return f"{ATRIBUICAO}\n{carga}"
 
 
 def _binario(texto: str) -> bytes:
-    if not texto.startswith(PREFIXO):
-        raise FormatoInvalido("não é um QR desta ferramenta (prefixo GP1. ausente)")
-    corpo = texto[len(PREFIXO):]
+    linhas = texto.replace("\r\n", "\n").strip().split("\n")
+    if len(linhas) != 2:
+        raise FormatoInvalido("não é um QR do Hamming (esperava autoria + carga)")
+    autoria, carga = linhas[0], linhas[1].strip()
+    if _normalizar_autoria(autoria) != ATRIBUICAO:
+        raise FormatoInvalido("QR sem a autoria oficial do Hamming")
+    if not carga.startswith(PREFIXO):
+        raise FormatoInvalido("não é um QR do Hamming (prefixo GP1. ausente)")
+    corpo = carga[len(PREFIXO):]
     try:
         binario = base64.urlsafe_b64decode(corpo + "=" * (-len(corpo) % 4))
     except ValueError as erro:

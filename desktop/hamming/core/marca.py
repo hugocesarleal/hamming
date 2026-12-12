@@ -8,6 +8,8 @@ ANO_COPYRIGHT = 2026
 COR_TINTA = "#1F4E8C"
 COR_DIFERENCA = "#E0602F"
 
-#: Impresso pequeno no canto inferior direito de **toda** folha de respostas gerada
-#: (ver spec/layout-folha.md, região "rodapé"). Não é configurável.
-RODAPE_FOLHA = f"Gerado por {NOME} © {AUTOR}"
+#: Aviso de autoria. Aparece em dois lugares, sempre igual e não configurável:
+#: - em texto aberto na 1ª linha do QR, autenticado na cifra (spec/formato-qr.md);
+#: - pequeno no canto inferior direito de toda folha (spec/layout-folha.md, "rodapé").
+ATRIBUICAO = f"Gerado por {NOME} © {AUTOR}"
+RODAPE_FOLHA = ATRIBUICAO

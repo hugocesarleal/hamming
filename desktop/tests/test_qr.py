@@ -23,7 +23,7 @@ def test_ida_e_volta(prova):
     pid, chave = prova
     dados = DadosFolha(7, 5, "ABCDEX", (6, 5, 4, 3, 2, 1), nome="Ana", turma="2B", pesos=(1, 1, 2, 1, 1, 1))
     texto = codificar(dados, chave, pid)
-    assert texto.startswith("GP1.")
+    assert texto.startswith("Gerado por Hamming © Hugo Leal\nGP1.")
     assert ler_prova_id(texto) == pid
     assert decodificar(texto, chave) == dados
 
@@ -56,8 +56,8 @@ def test_qr_de_outra_coisa():
 def test_tamanho_do_qr_com_50_questoes(prova):
     pid, chave = prova
     dados = DadosFolha(30, 5, "ABCDE" * 10, tuple(range(1, 51)), nome="Nome Bem Comprido da Silva Souza", turma="3º B")
-    # ~400 caracteres cabem num QR versão 13 (nível M); continua legível com 36 mm.
-    assert len(codificar(dados, chave, pid)) < 450
+    # ~430 bytes cabem num QR versão 14 (nível M); continua legível com 36 mm.
+    assert len(codificar(dados, chave, pid).encode()) < 480
 
 
 def test_senha_vazia():

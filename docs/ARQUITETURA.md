@@ -37,7 +37,7 @@ Copyright © 2026 Hugo Leal. Todos os direitos reservados (ver `LICENSE`).
 | Gabarito | Dentro do QR, criptografado com **uma chave por prova**, gerada no PC ao criar a prova e válida para todas as folhas dela |
 | Alunos | Dois modos: folha sem nome (o aluno preenche) ou turma cadastrada (nome impresso) |
 | Notas | Ficam só no celular, com uma tela que lista todas as notas de uma prova |
-| Autoria | Toda folha de respostas sai com "Gerado por Hamming © Hugo Leal" no canto inferior direito |
+| Autoria | "Gerado por Hamming © Hugo Leal" sai em dois lugares: em texto aberto na 1ª linha do QR (autenticado na cifra) e no rodapé de toda folha de respostas |
 | Impressão | Ao exportar o PDF, o professor escolhe **preto e branco** ou **colorido**; no P&B o próprio app converte e trata as imagens |
 
 ## Stack
@@ -74,7 +74,16 @@ se um lado mudar e o outro não, um teste quebra.
 
 ### Formato do QR (v1)
 
-Texto do QR: `GP1.` + Base64url do conteúdo binário abaixo.
+Texto do QR, em duas linhas:
+
+```
+Gerado por Hamming © Hugo Leal
+GP1.<Base64url do binário abaixo>
+```
+
+- **Linha 1, autoria em texto aberto.** Qualquer leitor de QR mostra essa linha.
+- A autoria também entra no dado autenticado da cifra. Remover ou trocar a linha, ou
+  cifrar com outro nome, faz o app recusar a folha.
 
 ```
 cabeçalho (em claro)

@@ -7,11 +7,33 @@ Vetores de teste: `vetores/chave.json` e `vetores/qr.json`.
 
 ## Texto do QR
 
+Duas linhas separadas por `\n` (LF):
+
 ```
+Gerado por Hamming © Hugo Leal
 GP1.<base64url sem padding do binário>
 ```
 
-Recomendações de impressão: modo byte, nível de correção **M**, zona de silêncio de 4 módulos.
+- **Linha 1, autoria, em texto aberto.** É sempre exatamente
+  `Gerado por Hamming © Hugo Leal`. Qualquer leitor de QR, até a câmera do celular, mostra
+  essa linha. Ela é obrigatória.
+- **Linha 2, carga cifrada.** Prefixo `GP1.` + Base64url do binário abaixo.
+
+Recomendações de impressão:
+- modo byte em **UTF-8, com ECI** (indicador de UTF-8), para o `©` aparecer corretamente;
+- nível de correção **M**;
+- zona de silêncio de 4 módulos.
+
+### Leitura da autoria
+
+- Aceitar `\r\n` como quebra de linha.
+- Antes de comparar a linha 1, aplicar NFC e `trim`. Corrigir também o *mojibake* comum
+  de leitores que tratam UTF-8 como Latin-1 (`Â©` → `©`).
+- Linha 1 ausente ou diferente do texto oficial → **formato inválido**, mesmo que a carga
+  esteja correta.
+- Além disso, o texto oficial da autoria entra no dado autenticado (AAD) da cifra, abaixo.
+  Um gerador que troque o nome produz folhas que o app oficial rejeita como "chave
+  incorreta".
 
 ## Binário
 
@@ -21,7 +43,9 @@ Recomendações de impressão: modo byte, nível de correção **M**, zona de si
 | 8–19 | `nonce` | aleatório, um por folha |
 | 20–fim | `cifrado` | AES-256-GCM do JSON, com a tag de 16 bytes no final |
 
-- **AAD** (dado autenticado): `"GP1"` em ASCII seguido dos 8 bytes do `prova_id`.
+- **AAD** (dado autenticado): `"GP1"` em ASCII + os 8 bytes do `prova_id` + o texto
+  oficial da autoria em UTF-8 (`Gerado por Hamming © Hugo Leal`, sempre a constante, nunca
+  o que foi lido do QR).
 - O `prova_id` é exibido como 16 caracteres hexadecimais minúsculos.
 - Para saber qual é a prova **sem a senha**, basta ler os bytes 0–7.
 

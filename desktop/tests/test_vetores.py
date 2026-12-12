@@ -43,6 +43,17 @@ def test_vetores_de_qr_validos_decodificam():
     for caso in v["validos"]:
         assert ler_prova_id(caso["texto"]).hex() == v["prova_id"]
         assert decodificar(caso["texto"], chave).para_json() == caso["dados"]
+    por_nome = {c["caso"]: c for c in v["validos"]}
+    for caso in v["variantes"]:
+        esperado = por_nome[caso["igual_a"]]["dados"]
+        assert decodificar(caso["texto"], chave).para_json() == esperado
+
+
+def test_qr_comeca_com_autoria_em_claro():
+    v = carregar("qr.json")
+    assert v["autoria"] == "Gerado por Hamming © Hugo Leal"
+    for caso in v["validos"]:
+        assert caso["texto"].split("\n")[0] == v["autoria"]
 
 
 def test_vetores_de_qr_invalidos_falham():
