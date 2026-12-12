@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 140 432 232" role="img" aria-label="Hamming">
+  <title>Hamming</title>
+  <g>
+    <circle cx="100" cy="204" r="38" fill="#1F4E8C"/>
+    <circle cx="204" cy="204" r="31" fill="none" stroke="#1F4E8C" stroke-width="14"/>
+    <circle cx="308" cy="204" r="38" fill="#1F4E8C"/>
+    <circle cx="412" cy="204" r="38" fill="#1F4E8C"/>
+    <circle cx="100" cy="308" r="38" fill="#1F4E8C"/>
+    <circle cx="204" cy="308" r="38" fill="#E0602F"/>
+    <circle cx="308" cy="308" r="38" fill="#1F4E8C"/>
+    <circle cx="412" cy="308" r="31" fill="none" stroke="#E0602F" stroke-width="14"/>
+  </g>
+</svg>

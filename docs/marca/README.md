@@ -1,0 +1,45 @@
+# Marca Hamming
+
+Copyright © 2026 Hugo Leal. Todos os direitos reservados.
+
+## O símbolo
+
+Duas fileiras de bolinhas de gabarito:
+
+- **em cima:** o gabarito (`1 0 1 1`)
+- **embaixo:** as respostas do aluno (`1 1 1 0`)
+
+As duas posições que diferem ficam em coral: uma marcada indevidamente e uma que faltou
+marcar. A distância de Hamming entre as fileiras é **2**, e é ela que dá nome ao software.
+
+## Arquivos
+
+| Arquivo | Uso |
+|---|---|
+| `hamming-icone.svg` | ícone do app, favicon, avatar (quadrado arredondado) |
+| `hamming-icone-redondo.svg` | ícone em círculo (redes, perfis) |
+| `hamming-simbolo.svg` | só as bolinhas, sem fundo |
+| `hamming-logo.svg` | logotipo horizontal para fundo claro |
+| `hamming-logo-escuro.svg` | logotipo horizontal para fundo escuro |
+| `hamming-logo-mono.svg` | preto e cinza, para impressão em P&B |
+
+## Cores
+
+| Nome | Hex | Uso |
+|---|---|---|
+| Tinta | `#1F4E8C` | cor principal, texto do logotipo |
+| Diferença | `#E0602F` | destaque sobre fundo claro |
+| Diferença clara | `#FF7A45` | destaque sobre o fundo azul |
+| Preto | `#111111` | versão mono |
+
+## Tipografia
+
+O logotipo usa `hamming` em minúsculas, peso semibold, com a pilha Inter → Segoe UI →
+Helvetica Neue → Arial. Antes de usar em material impresso fora do app, converta o texto
+em curvas para não depender da fonte instalada.
+
+## Regras
+
+- Não alterar as cores nem a ordem das bolinhas: o padrão é o significado do símbolo.
+- Manter uma margem livre de pelo menos meia bolinha em volta do símbolo.
+- Tamanho mínimo do ícone: 16 px.
