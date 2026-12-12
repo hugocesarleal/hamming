@@ -1,21 +1,70 @@
-# Gerador de Provas
+<p align="center">
+  <img src="docs/marca/hamming-logo.svg" alt="Hamming" width="360">
+</p>
 
-Gera provas de múltipla escolha com questões e alternativas embaralhadas, cada uma com uma
-folha de respostas com QR Code. A correção é feita pelo celular (Android), sem servidor:
-tudo roda no seu PC e no seu celular.
+<p align="center">
+  <b>Gere provas embaralhadas no PC. Corrija com o celular.</b><br>
+  Sem servidor, sem nuvem, sem mensalidade: tudo roda no seu computador e no seu Android.
+</p>
 
-> Em desenvolvimento. Veja a [arquitetura](docs/ARQUITETURA.md) e a [especificação](spec/).
+---
+
+**Hamming** gera provas de múltipla escolha em que cada aluno recebe uma versão diferente
+(ordem das questões e das alternativas embaralhadas). Cada prova sai com uma folha de
+respostas que tem um QR Code. Na hora de corrigir, você aponta o celular para a folha e
+recebe a nota na hora.
+
+> O nome vem da **distância de Hamming**, o número de posições em que duas sequências
+> diferem. É exatamente o que a correção mede entre as respostas do aluno e o gabarito.
+> No logo, as bolinhas em coral são essa diferença: d = 2.
+
+## Como funciona
+
+```
+        PC (navegador)                         papel                    celular (Android)
+┌──────────────────────────────┐                                ┌──────────────────────────────┐
+│ cadastra turmas e questões   │      ┌──────────────────┐      │ lê o QR → identifica a prova │
+│ gera N versões embaralhadas  │ ───► │ caderno + folha  │ ───► │ lê a folha pelos 4 cantos    │
+│ exporta o PDF (P&B ou cor)   │      │ de respostas c/QR│      │ mostra a nota na hora        │
+└──────────────────────────────┘      └──────────────────┘      └──────────────────────────────┘
+```
+
+- **Gabarito dentro do QR, cifrado.** Cada prova tem uma chave (AES-256-GCM). Você digita
+  a chave no celular uma vez e corrige todas as folhas daquela prova. Um aluno que escanear
+  o QR não vê nada.
+- **Uma versão por aluno.** Com a turma cadastrada, cada folha já sai com o nome do aluno.
+  Sem turma, o aluno escreve o nome e o app guarda a foto do campo.
+- **Questão anulada depois da prova?** Anule a questão original no app e todas as versões
+  são recalculadas.
+- **Impressão preto e branco de verdade.** Ao exportar, escolha P&B ou colorido. No P&B o
+  Hamming converte e trata as imagens antes de mandar para a impressora.
+- **Notas no celular.** Lista com a nota de todos os alunos de cada prova.
+
+## Situação
+
+Em desenvolvimento. Veja o [CHANGELOG](CHANGELOG.md).
+
+| Fase | Entrega | Situação |
+|---|---|---|
+| 1 | Especificação + núcleo Python (QR cifrado, layout, embaralhamento, correção) | ✅ `v0.1.0` |
+| 2 | App do PC: turmas, questões, provas e PDF | ⏳ |
+| 3 | Núcleo Kotlin (mesmos vetores de teste) | — |
+| 4 | Leitura da folha pela câmera (OpenCV) | — |
+| 5 | Telas do app: chaves, correção, notas | — |
+| 6 | Anulação, pesos e estatísticas por questão | — |
 
 ## Estrutura
 
 | Pasta | Conteúdo |
 |---|---|
-| `docs/` | arquitetura e decisões |
-| `spec/` | contrato entre o PC e o celular: formato do QR, layout da folha e vetores de teste |
-| `desktop/` | app do PC (Python) |
+| [`docs/`](docs/) | [arquitetura](docs/ARQUITETURA.md), [releases](docs/RELEASES.md) e [marca](docs/marca/) |
+| [`spec/`](spec/) | contrato entre PC e celular: [formato do QR](spec/formato-qr.md), [layout da folha](spec/layout-folha.md) e vetores de teste |
+| [`desktop/`](desktop/) | app do PC (Python, FastAPI, Typst) |
 | `android/` | app de correção (Kotlin), ainda não iniciado |
 
 ## Desenvolvimento (desktop)
+
+Requer Python 3.11+.
 
 ```powershell
 cd desktop
@@ -24,5 +73,17 @@ python -m venv .venv
 .venv\Scripts\python -m pytest
 ```
 
-Os vetores em `spec/vetores/` são gerados por `python tests/gerar_vetores.py`. Regenere
+Os vetores de `spec/vetores/` são gerados com `python tests/gerar_vetores.py`. Regenere
 somente quando a especificação mudar de propósito.
+
+## Versões
+
+Versionamento semântico, com uma versão por fase concluída. Detalhes em
+[docs/RELEASES.md](docs/RELEASES.md).
+
+## Licença
+
+Copyright © 2026 Hugo Leal. **Todos os direitos reservados.** Nenhuma licença de uso,
+cópia ou modificação é concedida sem autorização por escrito. Veja [LICENSE](LICENSE).
+
+Toda folha de respostas gerada traz o aviso *"Gerado por Hamming © Hugo Leal"*.

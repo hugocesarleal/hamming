@@ -1,8 +1,13 @@
-# Arquitetura — Gerador e Corretor de Provas
+# Arquitetura — Hamming
 
-Ferramenta open source para gerar provas de múltipla escolha com questões e alternativas
+**Hamming** é uma ferramenta para gerar provas de múltipla escolha com questões e alternativas
 embaralhadas e corrigi-las pelo celular. Sem servidor na nuvem: tudo roda no PC do
 professor e no celular Android.
+
+O nome vem da **distância de Hamming**: o número de posições em que duas sequências
+diferem. É exatamente o que a correção mede entre as respostas do aluno e o gabarito.
+
+Copyright © 2026 Hugo Leal. Todos os direitos reservados (ver `LICENSE`).
 
 ## Visão geral
 
@@ -32,6 +37,8 @@ professor e no celular Android.
 | Gabarito | Dentro do QR, criptografado com **uma chave por prova**, gerada no PC ao criar a prova e válida para todas as folhas dela |
 | Alunos | Dois modos: folha sem nome (o aluno preenche) ou turma cadastrada (nome impresso) |
 | Notas | Ficam só no celular, com uma tela que lista todas as notas de uma prova |
+| Autoria | Toda folha de respostas sai com "Gerado por Hamming © Hugo Leal" no canto inferior direito |
+| Impressão | Ao exportar o PDF, o professor escolhe **preto e branco** ou **colorido**; no P&B o próprio app converte e trata as imagens |
 
 ## Stack
 
@@ -44,6 +51,7 @@ professor e no celular Android.
 | Banco de dados | SQLite (via SQLModel) — um arquivo `.db` |
 | PDF | Typst (pacote `typst` do pip, sem binário externo) |
 | QR Code | `segno` (gera SVG, que vai direto para o Typst) |
+| Tratamento de imagens | Pillow (conversão para P&B no modo de impressão) |
 | Criptografia | `cryptography` (AES-GCM + PBKDF2) |
 
 ### Android — `android/`
@@ -132,8 +140,36 @@ Ciclo de vida da chave:
   calculadas.
 - A posição das bolinhas vem de uma função determinística `layout(q, a)`, implementada em
   Python e em Kotlin e validada pelos vetores de teste em `spec/`.
+- No canto inferior direito vai sempre, em ~6 pt, **"Gerado por Hamming © Hugo Leal"**
+  (região "rodapé" de `spec/layout-folha.md`). Não é configurável.
 - Na folha sem nome, o app recorta a imagem do campo "Nome" e guarda junto da nota. A
   lista de notas mostra o nome manuscrito, que também pode ser digitado.
+
+### Exportação do PDF: preto e branco ou colorido
+
+Ao exportar, o app pergunta como a prova será impressa:
+
+- **Colorido:** o PDF sai como foi montado.
+- **Preto e branco:** o próprio app gera um PDF já em tons de cinza. Isso evita que a
+  impressora faça a conversão, que costuma deixar imagens coloridas escuras, borradas ou
+  com cores diferentes virando o mesmo cinza.
+
+O tratamento no modo preto e branco:
+
+| Conteúdo | Tratamento |
+|---|---|
+| Texto, fórmulas, linhas | Cor → preto puro (texto colorido não vira cinza-claro ilegível) |
+| Fotos | Escala de cinza por luminância (Rec. 709), ajuste automático de níveis (corta 1% dos extremos), leve aumento de contraste e nitidez (unsharp mask) |
+| Diagramas, gráficos, prints de tela | Detectados por poucas cores distintas. Escala de cinza com **cores diferentes mapeadas para cinzas bem separados**, para que vermelho e verde não virem o mesmo cinza; fundos quase brancos viram branco puro |
+| Imagens com fundo claro | Fundo levado a branco puro, para economizar toner e não sair "sujo" |
+
+- Feito com Pillow antes de entregar as imagens ao Typst; o tema do Typst também tem uma
+  variante P&B (cores de destaque → preto/cinzas).
+- A prévia na tela mostra exatamente o que vai sair, para o professor conferir antes de
+  imprimir.
+- As folhas de respostas já são P&B por natureza (marcadores, bolinhas, QR) e saem
+  iguais nos dois modos.
+- A escolha fica salva como padrão da próxima exportação.
 
 ### Leitura da folha (Android)
 
@@ -173,8 +209,8 @@ com média da turma. Se o mesmo aluno for corrigido duas vezes, o app avisa.
 ## Estrutura do repositório
 
 ```
-gerador_provas/
-├── docs/        ARQUITETURA.md
+hamming/
+├── docs/        ARQUITETURA.md, RELEASES.md, marca/ (logo)
 ├── spec/        formato-qr.md, layout-folha.md, vetores/*.json
 ├── desktop/     app Python (FastAPI)
 └── android/     projeto Android Studio (Kotlin)
@@ -184,9 +220,10 @@ gerador_provas/
 
 1. **spec + núcleo Python:** formato do QR, criptografia, `layout(q, a)`, embaralhamento
    e vetores de teste.
-2. **Gerador no PC:** turmas, questões, provas e o PDF (cadernos + folhas).
+2. **Gerador no PC:** turmas, questões, provas e o PDF (cadernos + folhas), com o modo
+   de impressão preto e branco ou colorido.
 3. **Núcleo Kotlin:** decifrar o QR e calcular o layout, passando nos mesmos vetores.
 4. **Leitor de folha:** primeiro com fotos estáticas (testes instrumentados), depois com a
    câmera ao vivo.
 5. **Telas do app:** chaves das provas, correção, lista de notas.
-6. **Acabamento:** questões anuladas, pesos, estatísticas por questão, README e licença.
+6. **Acabamento:** questões anuladas, pesos e estatísticas por questão.
