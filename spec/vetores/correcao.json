@@ -1,0 +1,195 @@
+[
+  {
+    "caso": "tudo_certo",
+    "dados": {
+      "v": 1,
+      "q": 4,
+      "a": 4,
+      "g": "ABCD",
+      "o": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "m": 10
+    },
+    "respostas": "ABCD",
+    "anuladas_originais": [],
+    "esperado": {
+      "situacoes": [
+        "certa",
+        "certa",
+        "certa",
+        "certa"
+      ],
+      "acertos": 4,
+      "pontos": 4.0,
+      "total": 4.0,
+      "nota": 10.0
+    }
+  },
+  {
+    "caso": "branco_multipla_errada",
+    "dados": {
+      "v": 1,
+      "q": 4,
+      "a": 4,
+      "g": "ABCD",
+      "o": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "m": 10
+    },
+    "respostas": "A-*C",
+    "anuladas_originais": [],
+    "esperado": {
+      "situacoes": [
+        "certa",
+        "branco",
+        "multipla",
+        "errada"
+      ],
+      "acertos": 1,
+      "pontos": 1.0,
+      "total": 4.0,
+      "nota": 2.5
+    }
+  },
+  {
+    "caso": "anulada_no_gabarito",
+    "dados": {
+      "v": 1,
+      "q": 5,
+      "a": 5,
+      "g": "AXCDE",
+      "o": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "m": 10
+    },
+    "respostas": "AB-DA",
+    "anuladas_originais": [],
+    "esperado": {
+      "situacoes": [
+        "certa",
+        "anulada",
+        "branco",
+        "certa",
+        "errada"
+      ],
+      "acertos": 3,
+      "pontos": 3.0,
+      "total": 5.0,
+      "nota": 6.0
+    }
+  },
+  {
+    "caso": "anulada_depois",
+    "dados": {
+      "v": 2,
+      "q": 5,
+      "a": 5,
+      "g": "EDCBA",
+      "o": [
+        3,
+        1,
+        5,
+        2,
+        4
+      ],
+      "m": 10
+    },
+    "respostas": "EDBBA",
+    "anuladas_originais": [
+      5
+    ],
+    "esperado": {
+      "situacoes": [
+        "certa",
+        "certa",
+        "anulada",
+        "certa",
+        "certa"
+      ],
+      "acertos": 5,
+      "pontos": 5.0,
+      "total": 5.0,
+      "nota": 10.0
+    }
+  },
+  {
+    "caso": "pesos",
+    "dados": {
+      "v": 1,
+      "q": 5,
+      "a": 5,
+      "g": "EAXCB",
+      "o": [
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "m": 8.5,
+      "p": [
+        1,
+        2,
+        1.5,
+        1,
+        0.5
+      ]
+    },
+    "respostas": "EB*CA",
+    "anuladas_originais": [],
+    "esperado": {
+      "situacoes": [
+        "certa",
+        "errada",
+        "anulada",
+        "certa",
+        "errada"
+      ],
+      "acertos": 3,
+      "pontos": 3.5,
+      "total": 6.0,
+      "nota": 4.958333333333333
+    }
+  },
+  {
+    "caso": "zero",
+    "dados": {
+      "v": 1,
+      "q": 3,
+      "a": 3,
+      "g": "AAA",
+      "o": [
+        1,
+        2,
+        3
+      ],
+      "m": 10
+    },
+    "respostas": "---",
+    "anuladas_originais": [],
+    "esperado": {
+      "situacoes": [
+        "branco",
+        "branco",
+        "branco"
+      ],
+      "acertos": 0,
+      "pontos": 0.0,
+      "total": 3.0,
+      "nota": 0.0
+    }
+  }
+]

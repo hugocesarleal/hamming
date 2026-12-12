@@ -1,0 +1,73 @@
+"""Garante que o código Python continua batendo com os vetores salvos em spec/vetores/.
+
+Se este teste falhar, ou o código quebrou o contrato com o app Android, ou a spec mudou
+de propósito e os vetores precisam ser regenerados (python tests/gerar_vetores.py).
+"""
+
+import json
+
+import pytest
+
+import gerar_vetores as gv
+from gerador_provas.core import layout as L
+from gerador_provas.core.correcao import corrigir
+from gerador_provas.core.qr import (
+    ChaveIncorreta,
+    DadosFolha,
+    FormatoInvalido,
+    decodificar,
+    derivar_chave,
+    ler_prova_id,
+)
+
+
+def carregar(nome):
+    return json.loads((gv.PASTA_VETORES / nome).read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("nome", ["chave.json", "qr.json", "layout.json", "correcao.json"])
+def test_arquivo_salvo_igual_ao_gerado(nome):
+    salvo = (gv.PASTA_VETORES / nome).read_text(encoding="utf-8")
+    assert salvo == gv.serializar(gv.todos()[nome])
+
+
+def test_vetores_de_chave():
+    for caso in carregar("chave.json"):
+        assert derivar_chave(caso["senha"], bytes.fromhex(caso["prova_id"])).hex() == caso["chave"]
+
+
+def test_vetores_de_qr_validos_decodificam():
+    v = carregar("qr.json")
+    chave = bytes.fromhex(v["chave"])
+    for caso in v["validos"]:
+        assert ler_prova_id(caso["texto"]).hex() == v["prova_id"]
+        assert decodificar(caso["texto"], chave).para_json() == caso["dados"]
+
+
+def test_vetores_de_qr_invalidos_falham():
+    v = carregar("qr.json")
+    erros = {"chave_incorreta": ChaveIncorreta, "formato_invalido": FormatoInvalido}
+    for caso in v["invalidos"]:
+        chave = derivar_chave(caso["senha"], bytes.fromhex(v["prova_id"]))
+        with pytest.raises(erros[caso["erro"]]):
+            decodificar(caso["texto"], chave)
+
+
+def test_vetores_de_layout():
+    v = carregar("layout.json")
+    for esperado in v["validos"]:
+        assert L.layout(esperado["questoes"], esperado["alternativas"]).para_json() == esperado
+    for caso in v["invalidos"]:
+        with pytest.raises(ValueError):
+            L.layout(caso["questoes"], caso["alternativas"])
+
+
+def test_vetores_de_correcao():
+    for caso in carregar("correcao.json"):
+        r = corrigir(DadosFolha.de_json(caso["dados"]), caso["respostas"], caso["anuladas_originais"])
+        e = caso["esperado"]
+        assert [s.value for s in r.situacoes] == e["situacoes"]
+        assert r.acertos == e["acertos"]
+        assert r.pontos == pytest.approx(e["pontos"])
+        assert r.total == pytest.approx(e["total"])
+        assert r.nota == pytest.approx(e["nota"])

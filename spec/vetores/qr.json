@@ -1,0 +1,167 @@
+{
+  "senha": "Avaliação 1",
+  "prova_id": "5a17c0ffee000042",
+  "chave": "3c642361e4ead2a7c0e5224c6707c0758dea5e603eae18a3d7e2bdfb12c54c5d",
+  "validos": [
+    {
+      "caso": "minima",
+      "nonce": "000000000000000000000000",
+      "texto": "GP1.WhfA_-4AAEIAAAAAAAAAAAAAAAD8D0dLIjAEOAvFfdfsazWqIbaOkKg38JJ4GhXrkxiPTgViyg6jXW99j2pQblgQN9CeUpZxWw9b-_D9",
+      "dados": {
+        "v": 1,
+        "q": 1,
+        "a": 2,
+        "g": "B",
+        "o": [
+          1
+        ],
+        "m": 10
+      }
+    },
+    {
+      "caso": "nominal",
+      "nonce": "010101010101010101010101",
+      "texto": "GP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS7njZxQnlq-ysoLJy33HVg7",
+      "dados": {
+        "v": 3,
+        "q": 5,
+        "a": 4,
+        "g": "BDACA",
+        "o": [
+          2,
+          5,
+          1,
+          4,
+          3
+        ],
+        "m": 10,
+        "n": "Maria Souza",
+        "t": "1º A"
+      }
+    },
+    {
+      "caso": "pesos_e_anulada",
+      "nonce": "020202020202020202020202",
+      "texto": "GP1.WhfA_-4AAEICAgICAgICAgICAgKmGCGsEBNnIEDfm9h7JxDO82HvG9lrDxlfe5n20y9LbQvQCk8hlftOfO5fLvBAnUKgZYPjbSTXmcG2AByHMG_SwQn2oCDD6Qq5wqQPcqhjyf9CpWxAlmTQNZ3fiQ",
+      "dados": {
+        "v": 12,
+        "q": 5,
+        "a": 5,
+        "g": "EAXCB",
+        "o": [
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        "m": 8.5,
+        "p": [
+          1,
+          2,
+          1.5,
+          1,
+          0.5
+        ]
+      }
+    },
+    {
+      "caso": "grande",
+      "nonce": "030303030303030303030303",
+      "texto": "GP1.WhfA_-4AAEIDAwMDAwMDAwMDAwNCL-87hMp42B36obl4i-bnBLYurQt_mUOYdrxZAndRtNfSMY7A9UOkmk-O0c_DMRstMv5UfVjrIL2RQC7L9X4t8b42Cf_d_RBn0yyc-4IbQ2yry79VjmRo02i9l3MM58Gb2632XIfZacTLRl0_QBWALFUnqdLrh1ByGLxymbRJ9PTZl9gR0zcnPwxi15NeFhocwZNsc2QSvfH68a5Z_apaiPfZlR5E7q310al8IL96OJjna1-uz0xKZY1nhsPayJJT0MA3vG6UR_w5QOFnprlcA57I-aXqk416P4Pcl1Mkb-yl9Orue15ofAmmtkZBN8gOIo2jZ7skyuaF_fxIzqnq4JnuSBqyazBEn2pIxkwbgrD0TvYDNTLo69KS_M0yBuJE9n1vBGq_10quMALUjB39G1qu8nuvDGoQcYyXMw",
+      "dados": {
+        "v": 30,
+        "q": 50,
+        "a": 5,
+        "g": "ABCDEABCDEABCDEABCDEABCDEABCDEABCDEABCDEABCDEABCDE",
+        "o": [
+          50,
+          49,
+          48,
+          47,
+          46,
+          45,
+          44,
+          43,
+          42,
+          41,
+          40,
+          39,
+          38,
+          37,
+          36,
+          35,
+          34,
+          33,
+          32,
+          31,
+          30,
+          29,
+          28,
+          27,
+          26,
+          25,
+          24,
+          23,
+          22,
+          21,
+          20,
+          19,
+          18,
+          17,
+          16,
+          15,
+          14,
+          13,
+          12,
+          11,
+          10,
+          9,
+          8,
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        "m": 10,
+        "n": "João Pedro de Albuquerque Sant'Anna",
+        "t": "3º Ano B — Noite"
+      }
+    }
+  ],
+  "invalidos": [
+    {
+      "caso": "senha_errada",
+      "texto": "GP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS7njZxQnlq-ysoLJy33HVg7",
+      "senha": "avaliação 1",
+      "erro": "chave_incorreta"
+    },
+    {
+      "caso": "adulterado",
+      "texto": "GP1.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sAdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS7njZxQnlq-ysoLJy33HVg7",
+      "senha": "Avaliação 1",
+      "erro": "chave_incorreta"
+    },
+    {
+      "caso": "sem_prefixo",
+      "texto": "WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS7njZxQnlq-ysoLJy33HVg7",
+      "senha": "Avaliação 1",
+      "erro": "formato_invalido"
+    },
+    {
+      "caso": "outro_prefixo",
+      "texto": "GP9.WhfA_-4AAEIBAQEBAQEBAQEBAQFPvmP99Go9NQqAyjTZHvHDM_zZVG2IkKU1KX2jv2PNF37dj2j-6sEdTpDJmqOuVJoN3qZaPiAYcA2UthTpPLHUu39ggr_F4C3_ynqyQxUEPMZQaS7njZxQnlq-ysoLJy33HVg7",
+      "senha": "Avaliação 1",
+      "erro": "formato_invalido"
+    },
+    {
+      "caso": "curto",
+      "texto": "GP1.AAAA",
+      "senha": "Avaliação 1",
+      "erro": "formato_invalido"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+[
+  {
+    "senha": "segredo",
+    "prova_id": "0001020304050607",
+    "chave": "433d67d4849113ec58a06de8b03da110fb6bd67f05c50cbb65584e4825306dcd"
+  },
+  {
+    "senha": "  Prova 1º bimestre\n",
+    "prova_id": "a1b2c3d4e5f60718",
+    "chave": "4d4f6dae54cd2ecce9349397fbd82c32ea5391f4210bc90e105ecb5582c798d2"
+  },
+  {
+    "senha": "café",
+    "prova_id": "ffeeddccbbaa9988",
+    "chave": "e57f12709003ee21c55734d9a7896d2705252460ff80f6d7468b6323d50956c7"
+  },
+  {
+    "senha": "café",
+    "prova_id": "ffeeddccbbaa9988",
+    "chave": "e57f12709003ee21c55734d9a7896d2705252460ff80f6d7468b6323d50956c7"
+  },
+  {
+    "senha": "🔑 senha longa com ç e ã",
+    "prova_id": "1122334455667788",
+    "chave": "adebd8436d1cff8f5278167903d2730efd6e7ea86d50fe6f8e9599f02d5fa090"
+  }
+]
