@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFF3C4" android:pathData="M33.63,48.54a3.99,3.99 0 1,0 7.98,0a3.99,3.99 0 1,0 -7.98,0" />
+    <path android:fillColor="#FFF3C4" android:pathData="M55.47,48.54a3.99,3.99 0 1,0 7.98,0a3.99,3.99 0 1,0 -7.98,0" />
+    <path android:fillColor="#FFF3C4" android:pathData="M66.39,48.54a3.99,3.99 0 1,0 7.98,0a3.99,3.99 0 1,0 -7.98,0" />
+    <path android:fillColor="#FFF3C4" android:pathData="M33.63,59.46a3.99,3.99 0 1,0 7.98,0a3.99,3.99 0 1,0 -7.98,0" />
+    <path android:fillColor="#FFF3C4" android:pathData="M55.47,59.46a3.99,3.99 0 1,0 7.98,0a3.99,3.99 0 1,0 -7.98,0" />
+    <path android:fillColor="#F2B49B" android:pathData="M44.55,59.46a3.99,3.99 0 1,0 7.98,0a3.99,3.99 0 1,0 -7.98,0" />
+    <path android:strokeColor="#FFF3C4" android:strokeWidth="1.47" android:pathData="M45.28,48.54a3.25,3.25 0 1,0 6.51,0a3.25,3.25 0 1,0 -6.51,0" />
+    <path android:strokeColor="#F2B49B" android:strokeWidth="1.47" android:pathData="M67.12,59.46a3.25,3.25 0 1,0 6.51,0a3.25,3.25 0 1,0 -6.51,0" />
+</vector>

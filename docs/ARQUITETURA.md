@@ -63,7 +63,10 @@ Copyright © 2026 Hugo Leal. Todos os direitos reservados (ver `LICENSE`).
 | Leitura do QR | ML Kit Barcode Scanning (modelo embutido, offline) |
 | Leitura das marcações | OpenCV para Android (`org.opencv:opencv`) |
 | Banco local | Room |
-| Criptografia | `javax.crypto` (PBKDF2WithHmacSHA256, AES/GCM/NoPadding) |
+| Criptografia | `javax.crypto`: AES/GCM/NoPadding; o PBKDF2-HMAC-SHA256 é feito à mão sobre `Mac`, para não depender do provedor |
+
+Módulos: `nucleo/` é Kotlin puro (QR, layout, correção, leitor de JSON próprio), testado na JVM
+com os vetores de `spec/vetores/`; `app/` é o app Android, que depende do núcleo.
 
 ## Contrato entre PC e celular — `spec/`
 

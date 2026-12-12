@@ -14,7 +14,8 @@ saida/
 # Android
 android/.gradle/
 android/build/
-android/app/build/
+android/*/build/
+android/.kotlin/
 android/local.properties
 android/.idea/
 *.iml
