@@ -36,8 +36,11 @@ chave = PBKDF2-HMAC-SHA256(
     tamanho = 32 bytes)
 ```
 
+- "senha" aqui é a **chave da prova**: uma só por prova, igual para todas as folhas e versões.
+  O PC sugere uma aleatória (`XXXX-XXXX-XXXX`, alfabeto sem 0/O/1/I/L), mas aceita qualquer texto.
 - Senha vazia (depois do trim) é inválida.
-- O app guarda a `chave` derivada por `prova_id`, nunca a senha.
+- O app pede a senha só na primeira folha de um `prova_id` desconhecido e guarda a `chave`
+  derivada para as folhas seguintes. Nunca guarda a senha em si.
 - Senha errada → falha na verificação da tag do GCM → erro "chave incorreta".
 
 ## JSON cifrado

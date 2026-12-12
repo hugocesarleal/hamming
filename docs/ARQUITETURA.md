@@ -9,7 +9,7 @@ professor e no celular Android.
 ```
 ┌──────────────────── PC (Python) ────────────────────┐          ┌──────────── Android (Kotlin) ────────────┐
 │ servidor local (FastAPI) aberto no navegador        │          │ 1. lê o QR Code da folha                 │
-│  • turmas e alunos                                  │  papel   │ 2. pede/usa a chave daquela prova        │
+│  • turmas e alunos                                  │  papel   │ 2. usa a chave da prova (pede só 1 vez)  │
 │  • banco de questões / provas                       │ ───────► │ 3. decifra o gabarito                    │
 │  • gera N versões (embaralhamento com seed)         │          │ 4. lê a folha pelos 4 marcadores         │
 │  • PDF: cadernos de prova + folhas de resposta c/QR │          │ 5. mostra a nota, professor confere      │
@@ -29,7 +29,7 @@ professor e no celular Android.
 | App do celular | Kotlin nativo (Android Studio) |
 | Identificação da prova | QR Code ao lado da grade de respostas, na mesma folha |
 | Fluxo de correção | Primeiro o QR (identifica a prova), depois a folha (4 marcadores nos cantos) |
-| Gabarito | Dentro do QR, criptografado com uma **chave definida pelo professor para cada prova** |
+| Gabarito | Dentro do QR, criptografado com **uma chave por prova**, gerada no PC ao criar a prova e válida para todas as folhas dela |
 | Alunos | Dois modos: folha sem nome (o aluno preenche) ou turma cadastrada (nome impresso) |
 | Notas | Ficam só no celular, com uma tela que lista todas as notas de uma prova |
 
@@ -94,14 +94,25 @@ JSON cifrado (chaves curtas para o QR ficar pequeno):
 
 A especificação completa e normativa está em [`spec/formato-qr.md`](../spec/formato-qr.md).
 
-**Chave:** `PBKDF2-HMAC-SHA256(senha do professor, salt = provaId, 200 000 iterações) → 32 bytes`.
+**Chave:** `PBKDF2-HMAC-SHA256(chave da prova, salt = provaId, 200 000 iterações) → 32 bytes`.
 
-- O app guarda a chave já derivada por `provaId`. A senha é digitada uma vez por prova,
-  e as folhas seguintes daquela prova são lidas direto.
-- Senha errada → a tag do GCM falha → o app diz "chave incorreta". Não existe gabarito
-  "errado" possível.
+Ciclo de vida da chave:
+
+1. **Ao criar a prova (PC):** o app sugere uma chave aleatória fácil de digitar
+   (ex.: `K7QM-2XPA-9TRD`). Você pode trocar por uma sua. Ela é mostrada na tela da prova
+   e numa página "só do professor" no PDF. Nunca vai nos cadernos dos alunos.
+2. **Todas as folhas da prova** (todas as versões, todos os alunos) são cifradas com essa
+   mesma chave.
+3. **Na primeira folha corrigida (celular):** o app lê o `provaId` do QR, vê que não
+   conhece a prova e pede a chave **uma única vez**.
+4. **Todas as folhas seguintes** da mesma prova são decifradas direto, sem pedir nada. O
+   app guarda a chave derivada associada ao `provaId`.
+5. Ao escanear a folha de **outra prova**, o app pede a chave dessa outra prova (uma vez).
+   Dá para ter várias provas ativas ao mesmo tempo.
+
+- Chave errada → a tag do GCM falha → o app diz "chave incorreta" e pede de novo.
 - Um aluno que escaneie o QR com outro app vê só texto sem sentido.
-- Como o `provaId` fica em claro, o app sabe qual prova é antes de pedir a senha.
+- Como o `provaId` fica em claro, o app sabe qual prova é antes de pedir a chave.
 
 ### Folha de respostas
 
@@ -138,13 +149,12 @@ A especificação completa e normativa está em [`spec/formato-qr.md`](../spec/f
 Turma(id, nome)                  Aluno(id, turma_id, nome, número)
 Questao(id, enunciado, imagem?, tags)
 Alternativa(id, questao_id, texto, correta, posição_fixa)
-Prova(id, provaId, título, data, turma_id?, nº_versões, seed, senha_derivada*)
+Prova(id, provaId, título, data, turma_id?, nº_versões, seed, chave)
 ProvaQuestao(prova_id, questao_id, ordem, peso, embaralhar_alternativas)
 ```
 
-\* Guardar só o necessário para regenerar o PDF. Opcionalmente, pedir a senha de novo a
-cada geração.
-
+- `chave` é a chave da prova, guardada no banco local do PC para você consultá-la e para
+  reimprimir folhas com a mesma chave.
 - `posição_fixa` serve para alternativas como "todas as anteriores", que não podem mudar
   de lugar.
 - A versão `k` de uma prova é sempre gerada pela seed `(seed, k)`. Reimprimir a versão 17
