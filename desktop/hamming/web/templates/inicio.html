@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulo %}Início{% endblock %}
+{% block conteudo %}
+<div class="cabeca">
+  <div>
+    <h1>Olá!</h1>
+    <p>Monte o banco de questões, cadastre as turmas e gere provas com uma versão para cada aluno.</p>
+  </div>
+  <a class="botao" href="/provas/nova">+ Nova prova</a>
+</div>
+
+<div class="grade">
+  <a class="cartao" href="/provas" style="text-decoration:none"><div class="numero">{{ contagem.provas }}</div><div class="rotulo">provas</div></a>
+  <a class="cartao" href="/questoes" style="text-decoration:none"><div class="numero">{{ contagem.questoes }}</div><div class="rotulo">questões no banco</div></a>
+  <a class="cartao" href="/turmas" style="text-decoration:none"><div class="numero">{{ contagem.turmas }}</div><div class="rotulo">turmas</div></a>
+  <a class="cartao" href="/turmas" style="text-decoration:none"><div class="numero">{{ contagem.alunos }}</div><div class="rotulo">alunos</div></a>
+</div>
+
+{% if contagem.questoes == 0 %}
+<div class="cartao">
+  <h2 style="margin-top:0">Primeiros passos</h2>
+  <ol>
+    <li><a href="/questoes/nova">Cadastre suas questões</a> (com imagens e fórmulas, se quiser).</li>
+    <li><a href="/turmas">Crie uma turma</a> e cole a lista de alunos (opcional).</li>
+    <li><a href="/provas/nova">Monte a prova</a>, gere o PDF e imprima.</li>
+    <li>No celular, abra o app Hamming, digite a chave da prova e corrija as folhas.</li>
+  </ol>
+</div>
+{% endif %}
+
+{% if recentes %}
+<h2>Provas recentes</h2>
+<div class="cartao">
+  <table>
+    {% for p in recentes %}
+    <tr><td><a href="/provas/{{ p.id }}">{{ p.titulo }}</a></td><td class="rotulo">{{ p.data.strftime('%d/%m/%Y') if p.data else '' }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

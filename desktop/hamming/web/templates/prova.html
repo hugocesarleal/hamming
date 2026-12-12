@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block titulo %}{{ p.titulo }}{% endblock %}
+{% block conteudo %}
+<div class="cabeca">
+  <div>
+    <p><a href="/provas">← Provas</a></p>
+    <h1>{{ p.titulo }}</h1>
+    <p>{{ [p.disciplina, p.professor, p.data.strftime('%d/%m/%Y') if p.data else '']|select|join(' · ') }}</p>
+  </div>
+  <div class="acoes">
+    <a class="botao secundario" href="/provas/{{ p.id }}/editar">Editar</a>
+    <form class="inline" method="post" action="/provas/{{ p.id }}/excluir" onsubmit="return confirm('Excluir esta prova? As folhas já impressas continuam corrigíveis no celular.')">
+      <button class="perigo">Excluir</button>
+    </form>
+  </div>
+</div>
+
+{% if problema %}<div class="aviso erro">{{ problema }} <a href="/provas/{{ p.id }}/editar">Editar a prova</a></div>{% endif %}
+
+<div class="grade" style="grid-template-columns: 1.4fr 1fr; align-items:start">
+  <div class="cartao">
+    <h2 style="margin-top:0">Gerar PDF para imprimir</h2>
+    <form method="get" action="/provas/{{ p.id }}/pdf">
+      <div class="rotulo">Como a prova vai ser impressa?</div>
+      <div class="opcoes-impressao">
+        <label class="opcao"><input type="radio" name="modo" value="pb" {{ 'checked' if modo_padrao == 'pb' }}>
+          <span><strong>Preto e branco</strong><span class="dica">O Hamming converte as imagens: fotos com contraste ajustado e cores diferentes em cinzas diferentes. Melhor que deixar a impressora converter.</span></span></label>
+        <label class="opcao"><input type="radio" name="modo" value="cor" {{ 'checked' if modo_padrao == 'cor' }}>
+          <span><strong>Colorido</strong><span class="dica">Imagens e destaques nas cores originais.</span></span></label>
+      </div>
+      <label class="check" style="margin-bottom:1rem"><input type="checkbox" name="frente_verso" value="1" {{ 'checked' if frente_verso_padrao }}> Impressão frente e verso <span class="dica">(cada prova começa em folha nova)</span></label>
+      <div class="acoes">
+        <button type="submit" {{ 'disabled' if problema }}>Baixar PDF dos alunos</button>
+        <span class="dica">{{ folhas|length }} prova(s): caderno + folha de respostas de cada aluno</span>
+      </div>
+    </form>
+  </div>
+
+  <div class="cartao">
+    <h2 style="margin-top:0">Chave da prova</h2>
+    <div class="chave">{{ p.chave }}</div>
+    <p class="dica">Digite no app do celular ao corrigir a primeira folha. Não mostre aos alunos.</p>
+    <a class="botao secundario" href="/provas/{{ p.id }}/professor.pdf">PDF do professor (chave + gabaritos)</a>
+  </div>
+</div>
+
+<div class="cartao">
+  <h2 style="margin-top:0">Questões ({{ itens|length }})</h2>
+  <table>
+    <thead><tr><th>#</th><th>Enunciado</th><th>Peso</th><th></th></tr></thead>
+    {% for pq, q in itens %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td><a href="/questoes/{{ q.id }}">{{ q.enunciado|truncate(160) }}</a></td>
+      <td>{{ '%g' % pq.peso }}</td>
+      <td>{% if pq.fixa %}<span class="etiqueta">fixa</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% if folhas %}
+<div class="cartao">
+  <details>
+    <summary>Ver o gabarito de cada versão ({{ folhas|length }})</summary>
+    <table style="margin-top:.75rem">
+      <thead><tr><th>Versão</th><th>Aluno</th><th>Gabarito</th></tr></thead>
+      {% for f in folhas %}
+      <tr><td>{{ f.versao }}</td><td>{{ f.aluno.nome if f.aluno else '—' }}</td><td class="gabarito">{{ f.gabarito }}</td></tr>
+      {% endfor %}
+    </table>
+  </details>
+</div>
+{% endif %}
+{% endblock %}

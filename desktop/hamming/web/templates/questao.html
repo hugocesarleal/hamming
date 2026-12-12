@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Questão #' ~ q.id if q and q.id else 'Nova questão' }}{% endblock %}
+{% block conteudo %}
+<div class="cabeca">
+  <div>
+    <p><a href="/questoes">← Banco de questões</a></p>
+    <h1>{{ 'Questão #' ~ q.id if q and q.id else 'Nova questão' }}</h1>
+  </div>
+  {% if q and q.id %}
+  <form method="post" action="/questoes/{{ q.id }}/excluir" onsubmit="return confirm('Excluir esta questão?')">
+    <button class="perigo">Excluir</button>
+  </form>
+  {% endif %}
+</div>
+
+<form class="cartao" method="post" enctype="multipart/form-data" action="{{ '/questoes/' ~ q.id if q and q.id else '/questoes/nova' }}">
+  <div class="campo">
+    <label for="enunciado">Enunciado</label>
+    <textarea id="enunciado" name="enunciado" rows="5" required>{{ q.enunciado if q else '' }}</textarea>
+  </div>
+
+  <div class="campo">
+    <label class="check"><input type="checkbox" name="markup" {{ 'checked' if q and q.markup }}> Usar formatação Typst</label>
+    <div class="dica">Permite fórmulas como <code>$x^2 + 1$</code>, <code>*negrito*</code>, <code>_itálico_</code> e <code>`código`</code> no enunciado e nas alternativas.</div>
+  </div>
+
+  <div class="campo">
+    <label for="imagem">Imagem <span class="dica">· opcional; aparece abaixo do enunciado</span></label>
+    {% if q and q.imagem %}
+      <img class="miniatura" src="/imagens/{{ q.imagem }}" alt="Imagem atual da questão">
+      <label class="check" style="margin-top:.4rem"><input type="checkbox" name="remover_imagem"> Remover imagem</label>
+    {% endif %}
+    <input id="imagem" type="file" name="imagem" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp">
+  </div>
+
+  <h2>Alternativas</h2>
+  <p class="dica" style="margin-top:-.5rem">Deixe em branco as que não usar (mínimo 2). Marque a correta. “Fixa” mantém a alternativa no lugar, útil para “todas as anteriores”.</p>
+  <div class="alternativas">
+    {% for l in linhas %}
+    <div class="alternativa">
+      <span class="letra">{{ letras(6)[loop.index0] }}</span>
+      <input type="text" name="alt_{{ loop.index0 }}" value="{{ l.texto }}" aria-label="Alternativa {{ letras(6)[loop.index0] }}">
+      <label class="correta-op"><input type="radio" name="correta" value="{{ loop.index0 }}" {{ 'checked' if l.correta }}> correta</label>
+      <label class="correta-op"><input type="checkbox" name="fixa_{{ loop.index0 }}" {{ 'checked' if l.fixa }}> fixa</label>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="linha" style="margin-top:1.25rem">
+    <div class="campo">
+      <label for="tags">Etiquetas <span class="dica">· separadas por vírgula</span></label>
+      <input id="tags" type="text" name="tags" value="{{ q.tags if q else '' }}" placeholder="algoritmos, bimestre 1">
+    </div>
+    <div class="campo" style="align-self:end">
+      <label class="check"><input type="checkbox" name="embaralhar" {{ 'checked' if not q or q.embaralhar_alternativas }}> Embaralhar alternativas</label>
+    </div>
+  </div>
+
+  <div class="acoes">
+    <button type="submit">Salvar questão</button>
+    <a class="botao secundario" href="/questoes">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,99 @@
+/* Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. */
+:root {
+  --tinta: #1F4E8C;
+  --tinta-escura: #173B6A;
+  --tinta-clara: #E8EEF6;
+  --coral: #E0602F;
+  --coral-claro: #FDECE4;
+  --texto: #1B1F24;
+  --suave: #5B6470;
+  --borda: #D9DEE5;
+  --fundo: #F5F7FA;
+  --branco: #FFFFFF;
+  --ok: #1E7B4C;
+  --ok-claro: #E4F4EA;
+  --raio: 10px;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+a { color: var(--tinta); }
+h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.15rem; margin: 1.5rem 0 .75rem; }
+p { line-height: 1.5; }
+
+.topo { background: var(--branco); border-bottom: 1px solid var(--borda); }
+.topo .dentro { max-width: 1100px; margin: 0 auto; padding: .6rem 1.25rem; display: flex; align-items: center; gap: 1.5rem; }
+.marca { display: flex; align-items: center; gap: .55rem; text-decoration: none; color: var(--tinta); font-weight: 600; font-size: 1.25rem; letter-spacing: -.3px; }
+.marca img { width: 32px; height: 32px; }
+nav { display: flex; gap: .25rem; }
+nav a { text-decoration: none; color: var(--suave); padding: .45rem .8rem; border-radius: 8px; font-weight: 500; }
+nav a:hover { background: var(--tinta-clara); color: var(--tinta); }
+nav a.ativo { background: var(--tinta-clara); color: var(--tinta); }
+
+main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+.rodape { text-align: center; color: var(--suave); font-size: .8rem; padding: 1rem; }
+
+.cabeca { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.cabeca p { margin: .2rem 0 0; color: var(--suave); }
+
+.cartao { background: var(--branco); border: 1px solid var(--borda); border-radius: var(--raio); padding: 1.25rem; margin-bottom: 1rem; }
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+.numero { font-size: 2rem; font-weight: 600; color: var(--tinta); }
+.rotulo { color: var(--suave); font-size: .9rem; }
+
+.botao, button { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--tinta); background: var(--tinta); color: var(--branco); padding: .55rem 1rem; border-radius: 8px; font: inherit; font-weight: 500; cursor: pointer; text-decoration: none; }
+.botao:hover, button:hover { background: var(--tinta-escura); }
+.botao.secundario, button.secundario { background: var(--branco); color: var(--tinta); }
+.botao.secundario:hover, button.secundario:hover { background: var(--tinta-clara); }
+.botao.perigo, button.perigo { background: var(--branco); color: #B3261E; border-color: #E5B4B0; }
+.botao.perigo:hover, button.perigo:hover { background: #FBEDEC; }
+.botao.pequeno, button.pequeno { padding: .3rem .6rem; font-size: .85rem; }
+.acoes { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+form.inline { display: inline; }
+
+label { display: block; font-weight: 500; margin-bottom: .3rem; }
+.dica { color: var(--suave); font-size: .85rem; font-weight: 400; }
+input[type=text], input[type=number], input[type=date], select, textarea {
+  width: 100%; padding: .55rem .7rem; border: 1px solid var(--borda); border-radius: 8px; font: inherit; background: var(--branco); color: var(--texto);
+}
+textarea { min-height: 6rem; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--tinta); outline-offset: 0; border-color: var(--tinta); }
+.campo { margin-bottom: 1rem; }
+.linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+.check { display: flex; align-items: center; gap: .5rem; font-weight: 400; }
+.check input { width: 1.05rem; height: 1.05rem; }
+
+.aviso { padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
+.aviso.ok { background: var(--ok-claro); color: var(--ok); }
+.aviso.erro { background: var(--coral-claro); color: #9A3412; }
+.aviso.info { background: var(--tinta-clara); color: var(--tinta-escura); }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--borda); vertical-align: top; }
+th { color: var(--suave); font-weight: 500; font-size: .85rem; }
+tr:last-child td { border-bottom: none; }
+.mono { font-family: "Cascadia Mono", Consolas, monospace; letter-spacing: .5px; }
+.etiqueta { display: inline-block; background: var(--tinta-clara); color: var(--tinta); border-radius: 999px; padding: .1rem .55rem; font-size: .78rem; margin: .1rem .15rem 0 0; }
+.vazio { text-align: center; color: var(--suave); padding: 2rem 1rem; }
+
+.alternativas { display: grid; gap: .5rem; }
+.alternativa { display: grid; grid-template-columns: 2.2rem 1fr auto auto; gap: .5rem; align-items: center; }
+.letra { font-weight: 600; color: var(--tinta); text-align: center; }
+.correta-op { display: flex; align-items: center; gap: .3rem; font-size: .85rem; color: var(--suave); white-space: nowrap; }
+
+.lista-questoes .item { display: grid; grid-template-columns: auto 1fr 5.5rem 5rem; gap: .75rem; align-items: start; padding: .7rem .25rem; border-bottom: 1px solid var(--borda); }
+.lista-questoes .item.escolhida { background: var(--tinta-clara); border-radius: 8px; }
+.lista-questoes .enunciado { white-space: pre-line; }
+.lista-questoes input[type=number] { padding: .3rem .4rem; }
+.miniatura { max-width: 160px; max-height: 100px; border: 1px solid var(--borda); border-radius: 6px; display: block; margin-top: .4rem; }
+
+.chave { font-family: "Cascadia Mono", Consolas, monospace; font-size: 1.6rem; font-weight: 600; letter-spacing: 2px; color: var(--tinta); }
+.opcoes-impressao { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .75rem; margin: .75rem 0 1rem; }
+.opcao { border: 2px solid var(--borda); border-radius: var(--raio); padding: .9rem 1rem; cursor: pointer; display: flex; gap: .7rem; align-items: flex-start; font-weight: 400; }
+.opcao:has(input:checked) { border-color: var(--tinta); background: var(--tinta-clara); }
+.opcao strong { display: block; margin-bottom: .2rem; }
+.gabarito { font-family: "Cascadia Mono", Consolas, monospace; letter-spacing: 1px; }
+details summary { cursor: pointer; color: var(--tinta); font-weight: 500; }

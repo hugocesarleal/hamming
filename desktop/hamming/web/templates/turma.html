@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}{{ turma.nome }}{% endblock %}
+{% block conteudo %}
+<div class="cabeca">
+  <div>
+    <p><a href="/turmas">← Turmas</a></p>
+    <h1>{{ turma.nome }}</h1>
+    <p>{{ alunos|length }} aluno(s)</p>
+  </div>
+  <form method="post" action="/turmas/{{ turma.id }}/excluir" onsubmit="return confirm('Excluir a turma {{ turma.nome }} e todos os alunos?')">
+    <button class="perigo">Excluir turma</button>
+  </form>
+</div>
+
+<div class="grade" style="grid-template-columns: 1fr 1.3fr; align-items:start">
+  <div class="cartao">
+    <h2 style="margin-top:0">Adicionar alunos</h2>
+    <form method="post" action="/turmas/{{ turma.id }}/alunos">
+      <div class="campo">
+        <label for="alunos">Um aluno por linha <span class="dica">· pode colar da planilha; “12 - Nome” usa o número da chamada</span></label>
+        <textarea id="alunos" name="alunos" rows="10" placeholder="1 - Ana Souza&#10;2 - Bruno Lima&#10;Carla Dias"></textarea>
+      </div>
+      <button type="submit">Adicionar</button>
+    </form>
+    <hr style="border:none;border-top:1px solid var(--borda);margin:1.25rem 0">
+    <form method="post" action="/turmas/{{ turma.id }}/renomear" class="acoes">
+      <input type="text" name="nome" value="{{ turma.nome }}" style="flex:1">
+      <button class="secundario">Renomear</button>
+    </form>
+  </div>
+
+  <div class="cartao">
+    {% if alunos %}
+    <table>
+      <thead><tr><th>Nº</th><th>Nome</th><th></th></tr></thead>
+      {% for a in alunos %}
+      <tr>
+        <td>{{ a.numero or '' }}</td>
+        <td>{{ a.nome }}</td>
+        <td style="text-align:right">
+          <form class="inline" method="post" action="/turmas/{{ turma.id }}/alunos/{{ a.id }}/excluir">
+            <button class="perigo pequeno" aria-label="Remover {{ a.nome }}">Remover</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="vazio">Cole a lista de alunos ao lado.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

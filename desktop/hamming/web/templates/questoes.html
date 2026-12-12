@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Questões{% endblock %}
+{% block conteudo %}
+<div class="cabeca">
+  <div>
+    <h1>Banco de questões</h1>
+    <p>{{ questoes|length }} questão(ões){% if busca or tag %} encontradas{% endif %}</p>
+  </div>
+  <a class="botao" href="/questoes/nova">+ Nova questão</a>
+</div>
+
+<form class="cartao acoes" method="get" action="/questoes">
+  <input type="text" name="busca" value="{{ busca }}" placeholder="Buscar no enunciado" style="flex:2;min-width:200px">
+  <select name="tag" style="flex:1;min-width:160px">
+    <option value="">Todas as etiquetas</option>
+    {% for t in tags %}<option value="{{ t }}" {{ 'selected' if t == tag }}>{{ t }}</option>{% endfor %}
+  </select>
+  <button class="secundario">Filtrar</button>
+</form>
+
+<div class="cartao">
+  {% if questoes %}
+  <table>
+    <thead><tr><th style="width:3rem">#</th><th>Enunciado</th><th style="width:7rem">Alternativas</th></tr></thead>
+    {% for q in questoes %}
+    <tr>
+      <td class="rotulo">{{ q.id }}</td>
+      <td>
+        <a href="/questoes/{{ q.id }}">{{ q.enunciado|truncate(140) }}</a>
+        {% if q.imagem %}<span class="etiqueta">imagem</span>{% endif %}
+        {% if q.markup %}<span class="etiqueta">Typst</span>{% endif %}
+        {% for t in q.tags.split(',') if t.strip() %}<span class="etiqueta">{{ t.strip() }}</span>{% endfor %}
+      </td>
+      <td>{{ alts[q.id]|length }} ·
+        {% for a in alts[q.id] %}{% if a.correta %}<span title="{{ a.texto }}">certa: {{ letras(6)[loop.index0] }}</span>{% endif %}{% endfor %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div class="vazio">Nenhuma questão {% if busca or tag %}com esse filtro{% else %}cadastrada ainda. <a href="/questoes/nova">Cadastre a primeira</a>.{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

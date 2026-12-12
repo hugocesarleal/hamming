@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar prova' if p else 'Nova prova' }}{% endblock %}
+{% macro v(nome, padrao='') %}{{ campos[nome] if nome in campos else padrao }}{% endmacro %}
+{% block conteudo %}
+<div class="cabeca">
+  <div>
+    <p><a href="{{ '/provas/' ~ p.id if p else '/provas' }}">← Voltar</a></p>
+    <h1>{{ 'Editar prova' if p else 'Nova prova' }}</h1>
+    {% if p %}<p>Se você já imprimiu esta prova, mudar as questões ou a chave invalida as folhas impressas.</p>{% endif %}
+  </div>
+</div>
+
+<form method="post" action="{{ '/provas/' ~ p.id ~ '/editar' if p else '/provas/nova' }}">
+  <div class="cartao">
+    <div class="campo">
+      <label for="titulo">Título</label>
+      <input id="titulo" type="text" name="titulo" required value="{{ v('titulo', p.titulo if p else '') }}" placeholder="Avaliação 1 — Algoritmos">
+    </div>
+    <div class="linha">
+      <div class="campo"><label for="disciplina">Disciplina</label><input id="disciplina" type="text" name="disciplina" value="{{ v('disciplina', p.disciplina if p else '') }}"></div>
+      <div class="campo"><label for="professor">Professor(a)</label><input id="professor" type="text" name="professor" value="{{ v('professor', p.professor if p else professor_padrao) }}"></div>
+      <div class="campo"><label for="data">Data</label><input id="data" type="date" name="data" value="{{ v('data', p.data.isoformat() if p and p.data else '') }}"></div>
+    </div>
+    <div class="campo">
+      <label for="instrucoes">Instruções no cabeçalho <span class="dica">· opcional</span></label>
+      <textarea id="instrucoes" name="instrucoes" rows="2">{{ v('instrucoes', p.instrucoes if p else '') }}</textarea>
+    </div>
+  </div>
+
+  <div class="cartao">
+    <h2 style="margin-top:0">Alunos</h2>
+    <div class="linha">
+      <div class="campo">
+        <label for="turma_id">Turma <span class="dica">· gera uma prova com o nome de cada aluno</span></label>
+        {% set turma_atual = (campos['turma_id'] if 'turma_id' in campos else (p.turma_id|string if p and p.turma_id else '')) %}
+        <select id="turma_id" name="turma_id">
+          <option value="">Sem turma (folhas sem nome)</option>
+          {% for t in turmas %}<option value="{{ t.id }}" {{ 'selected' if turma_atual == t.id|string }}>{{ t.nome }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="versoes">Quantidade de provas <span class="dica">· usado quando não há turma</span></label>
+        <input id="versoes" type="number" min="1" max="500" name="versoes" value="{{ v('versoes', p.versoes if p else 30) }}">
+      </div>
+      <div class="campo">
+        <label for="nota_maxima">Nota máxima</label>
+        <input id="nota_maxima" type="text" inputmode="decimal" name="nota_maxima" value="{{ v('nota_maxima', ('%g' % p.nota_maxima) if p else '10') }}">
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" name="embaralhar_questoes" {{ 'checked' if (campos.get('embaralhar_questoes') == 'on') or (not campos and (not p or p.embaralhar_questoes)) }}> Embaralhar a ordem das questões</label>
+  </div>
+
+  <div class="cartao">
+    <h2 style="margin-top:0">Chave da prova</h2>
+    <p class="dica" style="margin-top:-.4rem">Você digita esta chave no celular uma única vez, na primeira folha que corrigir. Ela protege o gabarito dentro do QR Code.</p>
+    <input class="mono" type="text" name="chave" required value="{{ v('chave', p.chave if p else chave_sugerida) }}" style="max-width:320px;font-size:1.2rem">
+  </div>
+
+  <div class="cartao">
+    <div class="cabeca" style="margin-bottom:.5rem">
+      <div><h2 style="margin:0">Questões</h2><p class="dica" id="contador"></p></div>
+      <input type="text" id="filtro" placeholder="Filtrar questões" style="max-width:260px">
+    </div>
+    {% if questoes %}
+    <div class="lista-questoes" id="lista">
+      <div class="item" style="font-size:.85rem;color:var(--suave)"><span></span><span>Enunciado</span><span>Posição</span><span>Peso</span></div>
+      {% for q in questoes %}
+      {% set sel = selecao.get(q.id) %}
+      <div class="item {{ 'escolhida' if sel }}" data-texto="{{ (q.enunciado ~ ' ' ~ q.tags)|lower }}">
+        <input type="checkbox" name="q_{{ q.id }}" id="q_{{ q.id }}" {{ 'checked' if sel }} aria-label="Incluir questão {{ q.id }}">
+        <label for="q_{{ q.id }}" style="font-weight:400">
+          <span class="enunciado">{{ q.enunciado|truncate(220) }}</span>
+          <span class="rotulo"> · {{ alts[q.id]|length }} alternativas</span>
+          {% for t in q.tags.split(',') if t.strip() %}<span class="etiqueta">{{ t.strip() }}</span>{% endfor %}
+          {% if sel %}<label class="check" style="margin-top:.3rem;font-size:.85rem"><input type="checkbox" name="fixa_{{ q.id }}" {{ 'checked' if sel.fixa }}> manter esta questão fixa na posição</label>{% endif %}
+        </label>
+        <input type="number" name="pos_{{ q.id }}" min="1" value="{{ sel.ordem + 1 if sel else '' }}" aria-label="Posição da questão {{ q.id }}">
+        <input type="text" inputmode="decimal" name="peso_{{ q.id }}" value="{{ '%g' % sel.peso if sel else '1' }}" aria-label="Peso da questão {{ q.id }}">
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="vazio">O banco de questões está vazio. <a href="/questoes/nova">Cadastre questões</a> primeiro.</div>
+    {% endif %}
+  </div>
+
+  <div class="acoes">
+    <button type="submit">Salvar prova</button>
+    <a class="botao secundario" href="{{ '/provas/' ~ p.id if p else '/provas' }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  const lista = document.getElementById('lista');
+  const contador = document.getElementById('contador');
+  function atualizar() {
+    if (!lista) return;
+    const marcadas = lista.querySelectorAll('input[type=checkbox][name^="q_"]:checked');
+    contador.textContent = marcadas.length + ' questão(ões) escolhida(s)';
+    lista.querySelectorAll('.item[data-texto]').forEach(item => {
+      const cb = item.querySelector('input[name^="q_"]');
+      item.classList.toggle('escolhida', cb.checked);
+    });
+  }
+  if (lista) {
+    lista.addEventListener('change', e => {
+      if (e.target.name && e.target.name.startsWith('q_')) {
+        const item = e.target.closest('.item');
+        const pos = item.querySelector('input[name^="pos_"]');
+        if (e.target.checked && !pos.value) {
+          const usadas = [...lista.querySelectorAll('input[name^="pos_"]')].map(i => +i.value || 0);
+          pos.value = Math.max(0, ...usadas) + 1;
+        }
+        if (!e.target.checked) pos.value = '';
+      }
+      atualizar();
+    });
+    document.getElementById('filtro').addEventListener('input', e => {
+      const t = e.target.value.toLowerCase();
+      lista.querySelectorAll('.item[data-texto]').forEach(item => {
+        item.style.display = item.dataset.texto.includes(t) ? '' : 'none';
+      });
+    });
+    atualizar();
+  }
+</script>
+{% endblock %}

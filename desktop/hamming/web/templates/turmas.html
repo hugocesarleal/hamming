@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Turmas{% endblock %}
+{% block conteudo %}
+<div class="cabeca">
+  <div>
+    <h1>Turmas</h1>
+    <p>Com a turma cadastrada, cada folha de respostas já sai com o nome do aluno.</p>
+  </div>
+</div>
+
+<div class="cartao">
+  <form method="post" action="/turmas" class="acoes">
+    <input type="text" name="nome" placeholder="Nome da turma (ex.: 1º A — Manhã)" required style="flex:1;min-width:240px">
+    <button type="submit">+ Criar turma</button>
+  </form>
+</div>
+
+<div class="cartao">
+  {% if turmas %}
+  <table>
+    <thead><tr><th>Turma</th><th>Alunos</th></tr></thead>
+    {% for t in turmas %}
+    <tr><td><a href="/turmas/{{ t.id }}">{{ t.nome }}</a></td><td>{{ qtd[t.id] }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div class="vazio">Nenhuma turma ainda.</div>
+  {% endif %}
+</div>
+{% endblock %}

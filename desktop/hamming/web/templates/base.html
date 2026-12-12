@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Hamming{% endblock %} · Hamming</title>
+  <link rel="icon" href="/static/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+  {% set secao = request.url.path.split('/')[1] %}
+  <header class="topo">
+    <div class="dentro">
+      <a class="marca" href="/"><img src="/static/icone.svg" alt="">hamming</a>
+      <nav>
+        <a href="/provas" class="{{ 'ativo' if secao == 'provas' }}">Provas</a>
+        <a href="/questoes" class="{{ 'ativo' if secao == 'questoes' }}">Questões</a>
+        <a href="/turmas" class="{{ 'ativo' if secao == 'turmas' }}">Turmas</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    {% if msg %}<div class="aviso ok" role="status">{{ msg }}</div>{% endif %}
+    {% if erro %}<div class="aviso erro" role="alert">{{ erro }}</div>{% endif %}
+    {% block conteudo %}{% endblock %}
+  </main>
+  <footer class="rodape">Hamming {{ versao }} · {{ autoria }}</footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

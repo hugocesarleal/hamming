@@ -1,0 +1,120 @@
+# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+"""Fluxo completo pela interface web: turma → questões → prova → PDFs."""
+
+import io
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+from sqlmodel import Session, select
+
+from hamming.db import Aluno, Prova, ProvaQuestao, Questao
+from hamming.web.app import criar_app
+
+
+@pytest.fixture
+def cliente(engine, tmp_path, monkeypatch):
+    monkeypatch.setenv("HAMMING_DADOS", str(tmp_path / "dados"))
+    return TestClient(criar_app(engine))
+
+
+def _questao(cliente, enunciado, correta=1, n=4, **extra):
+    dados = {"enunciado": enunciado, "correta": str(correta), "embaralhar": "on"}
+    for i in range(n):
+        dados[f"alt_{i}"] = f"{enunciado} / alternativa {i}"
+    dados.update(extra)
+    return cliente.post("/questoes/nova", data=dados, follow_redirects=False)
+
+
+def test_paginas_abrem(cliente):
+    for url in ["/", "/turmas", "/questoes", "/questoes/nova", "/provas", "/provas/nova"]:
+        r = cliente.get(url)
+        assert r.status_code == 200, url
+        assert "Gerado por Hamming © Hugo Leal" in r.text
+
+
+def test_turma_com_lista_colada(cliente, engine):
+    r = cliente.post("/turmas", data={"nome": "1º A"}, follow_redirects=False)
+    assert r.status_code == 303
+    url = r.headers["location"].split("?")[0]
+    cliente.post(f"{url}/alunos", data={"alunos": "3 - Carla Dias\nAna Souza\n\n1 - Bruno Lima"})
+    with Session(engine) as s:
+        alunos = {a.nome: a.numero for a in s.exec(select(Aluno)).all()}
+    assert alunos == {"Carla Dias": 3, "Ana Souza": 4, "Bruno Lima": 1}
+    assert "Carla Dias" in cliente.get(url).text
+
+
+def test_questao_validacoes(cliente):
+    r = cliente.post("/questoes/nova", data={"enunciado": "Sem alternativas"})
+    assert "pelo menos 2 alternativas" in r.text
+    r = cliente.post("/questoes/nova", data={"enunciado": "X", "alt_0": "a", "alt_1": "b"})
+    assert "Marque qual alternativa" in r.text
+    r = _questao(cliente, "Fórmula $x^2", markup="on")
+    assert "Erro na formatação Typst" in r.text
+
+
+def test_questao_com_imagem(cliente, engine):
+    buffer = io.BytesIO()
+    Image.new("RGB", (40, 30), "red").save(buffer, format="PNG")
+    r = cliente.post(
+        "/questoes/nova",
+        data={"enunciado": "Veja a figura", "alt_0": "a", "alt_1": "b", "correta": "0"},
+        files={"imagem": ("figura.png", buffer.getvalue(), "image/png")},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    with Session(engine) as s:
+        q = s.exec(select(Questao)).one()
+    assert q.imagem and q.imagem.endswith(".png")
+    assert cliente.get(f"/imagens/{q.imagem}").status_code == 200
+    assert cliente.get("/imagens/..%2Fhamming.db").status_code == 404
+
+
+def test_fluxo_completo_ate_o_pdf(cliente, engine):
+    turma_url = cliente.post("/turmas", data={"nome": "2º B"}, follow_redirects=False).headers["location"].split("?")[0]
+    cliente.post(f"{turma_url}/alunos", data={"alunos": "Ana\nBruno"})
+    for k in range(5):
+        assert _questao(cliente, f"Questão {k}", correta=k % 4).status_code == 303
+    with Session(engine) as s:
+        ids = [q.id for q in s.exec(select(Questao)).all()]
+    tid = turma_url.rsplit("/", 1)[1]
+    form = {"titulo": "Prova 1", "chave": "ABCD-EFGH-JKLM", "turma_id": tid, "nota_maxima": "10",
+            "versoes": "1", "embaralhar_questoes": "on", "data": "2027-03-15"}
+    for pos, qid in enumerate(reversed(ids), start=1):
+        form[f"q_{qid}"] = "on"
+        form[f"pos_{qid}"] = str(pos)
+        form[f"peso_{qid}"] = "2" if pos == 1 else "1"
+    r = cliente.post("/provas/nova", data=form, follow_redirects=False)
+    assert r.status_code == 303, r.text
+    url = r.headers["location"].split("?")[0]
+    pagina = cliente.get(url).text
+    assert "ABCD-EFGH-JKLM" in pagina and "Preto e branco" in pagina
+
+    with Session(engine) as s:
+        prova = s.exec(select(Prova)).one()
+        ordem = [pq.questao_id for pq in s.exec(select(ProvaQuestao).order_by(ProvaQuestao.ordem)).all()]
+    assert ordem == list(reversed(ids))
+    assert prova.alternativas == 4
+
+    pdf = cliente.get(f"{url}/pdf", params={"modo": "pb", "frente_verso": 1})
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    assert "-pb.pdf" in pdf.headers["content-disposition"]
+    # a escolha fica como padrão da próxima vez
+    assert 'value="pb" checked' in cliente.get(url).text
+
+    prof = cliente.get(f"{url}/professor.pdf")
+    assert prof.status_code == 200 and prof.content.startswith(b"%PDF")
+
+
+def test_prova_sem_questoes_mostra_erro(cliente):
+    r = cliente.post("/provas/nova", data={"titulo": "Vazia", "chave": "X", "versoes": "3"})
+    assert "Escolha pelo menos uma questão" in r.text
+
+
+def test_questao_em_prova_nao_pode_ser_excluida(cliente, engine):
+    _questao(cliente, "Usada")
+    with Session(engine) as s:
+        qid = s.exec(select(Questao)).one().id
+    cliente.post("/provas/nova", data={"titulo": "P", "chave": "K", "versoes": "1", f"q_{qid}": "on"})
+    r = cliente.post(f"/questoes/{qid}/excluir", follow_redirects=False)
+    assert "erro=" in r.headers["location"]
