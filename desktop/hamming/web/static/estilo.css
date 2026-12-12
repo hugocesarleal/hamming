@@ -97,3 +97,10 @@ tr:last-child td { border-bottom: none; }
 .opcao strong { display: block; margin-bottom: .2rem; }
 .gabarito { font-family: "Cascadia Mono", Consolas, monospace; letter-spacing: 1px; }
 details summary { cursor: pointer; color: var(--tinta); font-weight: 500; }
+.duas-colunas { display: grid; grid-template-columns: var(--colunas, 1fr 1fr); gap: 1rem; align-items: start; }
+.chave { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .duas-colunas { grid-template-columns: 1fr; }
+  .topo .dentro { gap: .75rem; }
+  .lista-questoes .item { grid-template-columns: auto 1fr 4rem 3.5rem; gap: .5rem; }
+}

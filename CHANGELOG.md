@@ -6,14 +6,31 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+## [0.2.0] — 2026-12-12
+
+Fase 2: o app do PC.
+
 ### Adicionado
+- App local (`python -m hamming`), aberto no navegador e ouvindo só em `127.0.0.1`.
+- Turmas com lista de alunos colada da planilha.
+- Banco de questões: até 6 alternativas, alternativas fixas, imagem, etiquetas e
+  formatação Typst opcional (fórmulas), validada ao salvar.
+- Montagem da prova: questões com posição e peso, turma ou número de versões, chave
+  sugerida, nota máxima e embaralhamento.
+- PDF dos alunos com Typst: caderno com a versão de cada aluno e a folha de respostas
+  no layout v1 (marcadores, QR, nome, bolhas e o rodapé de autoria).
+- Exportação em **preto e branco** (o Hamming trata as imagens: fotos com contraste e
+  nitidez ajustados, cores diferentes em cinzas diferentes nos diagramas) ou
+  **colorida**. O app lembra a última escolha.
+- Impressão frente e verso: cada prova começa em folha nova.
+- PDF do professor com a chave e o gabarito de cada versão.
+- Testes que medem os marcadores no PDF renderizado e leem o QR impresso no pior caso
+  (75 questões, nome longo) a 150 dpi.
 - Nome **Hamming** e logotipo (`docs/marca/`).
 - Aviso obrigatório "Gerado por Hamming © Hugo Leal" no rodapé de toda folha de
   respostas (região "rodapé" no layout v1).
 - Linha de autoria em texto aberto no QR ("Gerado por Hamming © Hugo Leal"), também
   autenticada na cifra (AAD).
-- Planejamento da exportação do PDF em preto e branco ou colorido, com tratamento de
-  imagens no modo P&B.
 - `LICENSE` (todos os direitos reservados), README e esquema de releases.
 
 ### Alterado
@@ -34,5 +51,6 @@ Fase 1: especificação e núcleo Python.
 - Correção com pesos, questões anuladas e anulação depois da impressão.
 - Vetores de teste em `spec/vetores/` para o app Android.
 
-[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.1.0...HEAD
+[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/hugocesarleal/hamming/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/hugocesarleal/hamming/releases/tag/v0.1.0

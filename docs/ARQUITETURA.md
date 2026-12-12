@@ -47,7 +47,7 @@ Copyright © 2026 Hugo Leal. Todos os direitos reservados (ver `LICENSE`).
 | Função | Biblioteca |
 |---|---|
 | Servidor web local | FastAPI + Uvicorn (abre o navegador sozinho ao iniciar) |
-| Interface | Jinja2 + HTMX (sem build de front-end) |
+| Interface | Jinja2 + HTML e JavaScript puros (sem build de front-end nem bibliotecas baixadas) |
 | Banco de dados | SQLite (via SQLModel) — um arquivo `.db` |
 | PDF | Typst (pacote `typst` do pip, sem binário externo) |
 | QR Code | `segno` (gera SVG, que vai direto para o Typst) |

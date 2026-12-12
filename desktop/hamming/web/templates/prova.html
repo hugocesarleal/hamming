@@ -17,7 +17,7 @@
 
 {% if problema %}<div class="aviso erro">{{ problema }} <a href="/provas/{{ p.id }}/editar">Editar a prova</a></div>{% endif %}
 
-<div class="grade" style="grid-template-columns: 1.4fr 1fr; align-items:start">
+<div class="duas-colunas" style="--colunas: 1.4fr 1fr">
   <div class="cartao">
     <h2 style="margin-top:0">Gerar PDF para imprimir</h2>
     <form method="get" action="/provas/{{ p.id }}/pdf">
@@ -28,7 +28,7 @@
         <label class="opcao"><input type="radio" name="modo" value="cor" {{ 'checked' if modo_padrao == 'cor' }}>
           <span><strong>Colorido</strong><span class="dica">Imagens e destaques nas cores originais.</span></span></label>
       </div>
-      <label class="check" style="margin-bottom:1rem"><input type="checkbox" name="frente_verso" value="1" {{ 'checked' if frente_verso_padrao }}> Impressão frente e verso <span class="dica">(cada prova começa em folha nova)</span></label>
+      <label class="check" style="margin-bottom:1rem"><input type="checkbox" name="frente_verso" value="1" {{ 'checked' if frente_verso_padrao }}> <span>Impressão frente e verso <span class="dica">(cada prova começa em folha nova)</span></span></label>
       <div class="acoes">
         <button type="submit" {{ 'disabled' if problema }}>Baixar PDF dos alunos</button>
         <span class="dica">{{ folhas|length }} prova(s): caderno + folha de respostas de cada aluno</span>

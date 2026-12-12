@@ -47,7 +47,7 @@ Em desenvolvimento. Veja o [CHANGELOG](CHANGELOG.md).
 | Fase | Entrega | Situação |
 |---|---|---|
 | 1 | Especificação + núcleo Python (QR cifrado, layout, embaralhamento, correção) | ✅ `v0.1.0` |
-| 2 | App do PC: turmas, questões, provas e PDF | ⏳ |
+| 2 | App do PC: turmas, questões, provas e PDF | ✅ `v0.2.0` |
 | 3 | Núcleo Kotlin (mesmos vetores de teste) | — |
 | 4 | Leitura da folha pela câmera (OpenCV) | — |
 | 5 | Telas do app: chaves, correção, notas | — |
@@ -61,6 +61,16 @@ Em desenvolvimento. Veja o [CHANGELOG](CHANGELOG.md).
 | [`spec/`](spec/) | contrato entre PC e celular: [formato do QR](spec/formato-qr.md), [layout da folha](spec/layout-folha.md) e vetores de teste |
 | [`desktop/`](desktop/) | app do PC (Python, FastAPI, Typst) |
 | `android/` | app de correção (Kotlin), ainda não iniciado |
+
+## Usar o app do PC
+
+```powershell
+cd desktop
+.venv\Scripts\python -m hamming
+```
+
+O navegador abre em `http://127.0.0.1:8765`. O app só aceita conexões do próprio PC. Os
+dados ficam em `Documentos\Hamming` (troque com a variável `HAMMING_DADOS`).
 
 ## Desenvolvimento (desktop)
 
