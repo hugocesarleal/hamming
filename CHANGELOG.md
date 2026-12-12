@@ -18,6 +18,10 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
     abertas.
 
 ### Alterado
+- Fontes (IBM Plex Sans, IBM Plex Mono e Source Serif 4, licença OFL) embutidas no app: a
+  interface não depende mais da internet nem do Google Fonts.
+- Logo, ícones e destaques do PDF migram do azul-tinta para a paleta lousa, giz e
+  terracota. O logotipo passa a usar Source Serif 4.
 - Contrato: campos opcionais `r`, `u` e `d` no QR e regra de correção por linha
   (`spec/formato-qr.md`, `spec/layout-folha.md`). Provas só de múltipla escolha geram o
   mesmo QR de antes. Novos vetores em `spec/vetores/`.
