@@ -28,3 +28,6 @@ Thumbs.db
 
 # Contexto local do Claude (memória e decisões; não versionar)
 .claude/
+
+# Kit de teste de impressão (gerado localmente)
+kit-teste/

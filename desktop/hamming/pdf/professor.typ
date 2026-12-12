@@ -50,7 +50,7 @@
 == Gabarito por versão
 #v(4pt)
 #table(
-  columns: (auto, 1fr, auto, auto),
+  columns: (auto, auto, 1fr, 28%),
   stroke: 0.4pt + luma(170),
   inset: 5pt,
   table.header([*Versão*], [*Aluno*], [*Gabarito* (número da questão no caderno e resposta)], [*Questões originais*]),
