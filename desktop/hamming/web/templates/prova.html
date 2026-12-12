@@ -1,75 +1,101 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icone, trilha %}
 {% block titulo %}{{ p.titulo }}{% endblock %}
 {% block conteudo %}
-<div class="cabeca">
+<div class="cabecalho">
   <div>
-    <p><a href="/provas">← Provas</a></p>
+    {{ trilha([('Provas', '/provas')]) }}
     <h1>{{ p.titulo }}</h1>
-    <p>{{ [p.disciplina, p.professor, p.data.strftime('%d/%m/%Y') if p.data else '']|select|join(' · ') }}</p>
+    <p class="meta">
+      {% if p.disciplina %}<span>{{ p.disciplina }}</span>{% endif %}
+      {% if p.professor %}<span>{{ p.professor }}</span>{% endif %}
+      {% if p.data %}<span class="num">{{ p.data.strftime('%d/%m/%Y') }}</span>{% endif %}
+      <span>{{ itens|length }} {{ 'questão' if itens|length == 1 else 'questões' }}</span>
+      <span>{% if turma %}{{ turma.nome }} · {{ alunos|length }} alunos{% else %}{{ p.versoes }} folhas sem nome{% endif %}</span>
+    </p>
   </div>
-  <div class="acoes">
-    <a class="botao secundario" href="/provas/{{ p.id }}/editar">Editar</a>
-    <form class="inline" method="post" action="/provas/{{ p.id }}/excluir" onsubmit="return confirm('Excluir esta prova? As folhas já impressas continuam corrigíveis no celular.')">
-      <button class="perigo">Excluir</button>
+  <div class="linha-acoes">
+    <a class="btn btn-sec" href="/provas/{{ p.id }}/editar">{{ icone('editar', 16) }}Editar</a>
+    <form method="post" action="/provas/{{ p.id }}/excluir" data-titulo="Excluir esta prova?" data-confirmar="As folhas já impressas continuam podendo ser corrigidas no celular, com a mesma chave.">
+      <button class="btn btn-perigo">{{ icone('lixo', 16) }}Excluir</button>
     </form>
   </div>
 </div>
 
-{% if problema %}<div class="aviso erro">{{ problema }} <a href="/provas/{{ p.id }}/editar">Editar a prova</a></div>{% endif %}
+{% if problema %}
+<div class="avisos"><div class="aviso aviso-erro" role="alert">{{ icone('alerta') }}<p>{{ problema }} <a href="/provas/{{ p.id }}/editar">Editar a prova</a></p></div></div>
+{% endif %}
 
-<div class="duas-colunas" style="--colunas: 1.4fr 1fr">
-  <div class="cartao">
-    <h2 style="margin-top:0">Gerar PDF para imprimir</h2>
+<div class="grade-2" style="margin-bottom:20px">
+  <section class="cartao">
+    <div class="cartao-cab"><div><h2>Imprimir</h2><p class="ajuda">Um caderno e uma folha de respostas por aluno, num PDF só.</p></div></div>
     <form method="get" action="/provas/{{ p.id }}/pdf">
-      <div class="rotulo">Como a prova vai ser impressa?</div>
-      <div class="opcoes-impressao">
-        <label class="opcao"><input type="radio" name="modo" value="pb" {{ 'checked' if modo_padrao == 'pb' }}>
-          <span><strong>Preto e branco</strong><span class="dica">O Hamming converte as imagens: fotos com contraste ajustado e cores diferentes em cinzas diferentes. Melhor que deixar a impressora converter.</span></span></label>
-        <label class="opcao"><input type="radio" name="modo" value="cor" {{ 'checked' if modo_padrao == 'cor' }}>
-          <span><strong>Colorido</strong><span class="dica">Imagens e destaques nas cores originais.</span></span></label>
+      <div class="corpo pilha" style="gap:16px">
+        <fieldset style="border:0;margin:0;padding:0">
+          <legend class="rotulo" style="margin-bottom:10px">Como a prova vai ser impressa?</legend>
+          <div class="escolhas">
+            <label class="escolha"><input type="radio" name="modo" value="pb" {{ 'checked' if modo_padrao == 'pb' }}>
+              <span><strong>Preto e branco</strong><span class="ajuda">O Hamming converte as imagens: contraste ajustado e cores diferentes em cinzas diferentes.</span></span></label>
+            <label class="escolha"><input type="radio" name="modo" value="cor" {{ 'checked' if modo_padrao == 'cor' }}>
+              <span><strong>Colorido</strong><span class="ajuda">Imagens e destaques nas cores originais.</span></span></label>
+          </div>
+        </fieldset>
+        <label class="marcar"><input type="checkbox" name="frente_verso" value="1" {{ 'checked' if frente_verso_padrao }}><span>Impressão frente e verso <span class="ajuda">· cada aluno começa numa folha nova</span></span></label>
       </div>
-      <label class="check" style="margin-bottom:1rem"><input type="checkbox" name="frente_verso" value="1" {{ 'checked' if frente_verso_padrao }}> <span>Impressão frente e verso <span class="dica">(cada prova começa em folha nova)</span></span></label>
-      <div class="acoes">
-        <button type="submit" {{ 'disabled' if problema }}>Baixar PDF dos alunos</button>
-        <span class="dica">{{ folhas|length }} prova(s): caderno + folha de respostas de cada aluno</span>
+      <div class="cartao-rodape">
+        <button type="submit" class="btn btn-g" {{ 'disabled' if problema }}>{{ icone('baixar') }}Baixar PDF dos alunos</button>
+        <span class="ajuda">{{ folhas|length }} {{ 'versão' if folhas|length == 1 else 'versões' }}</span>
       </div>
     </form>
-  </div>
+  </section>
 
-  <div class="cartao">
-    <h2 style="margin-top:0">Chave da prova</h2>
-    <div class="chave">{{ p.chave }}</div>
-    <p class="dica">Digite no app do celular ao corrigir a primeira folha. Não mostre aos alunos.</p>
-    <a class="botao secundario" href="/provas/{{ p.id }}/professor.pdf">PDF do professor (chave + gabaritos)</a>
-  </div>
+  <section class="cartao">
+    <div class="cartao-cab"><div><h2>Chave da prova</h2><p class="ajuda">Guarde-a. Não mostre aos alunos.</p></div></div>
+    <div class="corpo pilha" style="gap:14px">
+      <div class="chave" aria-label="Chave da prova">{{ p.chave }}</div>
+      <p class="ajuda">{{ icone('celular', 16) }} No app Hamming do celular, digite esta chave ao corrigir a primeira folha. Nas seguintes, ele já se lembra.</p>
+    </div>
+    <div class="cartao-rodape">
+      <a class="btn btn-sec" href="/provas/{{ p.id }}/professor.pdf">{{ icone('chave', 16) }}PDF do professor</a>
+      <span class="ajuda">chave e gabaritos</span>
+    </div>
+  </section>
 </div>
 
-<div class="cartao">
-  <h2 style="margin-top:0">Questões ({{ itens|length }})</h2>
-  <table>
-    <thead><tr><th>#</th><th>Enunciado</th><th>Peso</th><th></th></tr></thead>
+<section class="cartao" style="margin-bottom:20px">
+  <div class="cartao-cab"><h2>Questões</h2><a class="btn btn-fantasma btn-p" href="/provas/{{ p.id }}/editar">{{ icone('editar', 16) }}Alterar</a></div>
+  <div class="rolar">
+  <table class="tabela">
+    <thead><tr><th>#</th><th>Enunciado</th><th class="direita">Peso</th></tr></thead>
+    <tbody>
     {% for pq, q in itens %}
-    <tr>
-      <td>{{ loop.index }}</td>
-      <td><a href="/questoes/{{ q.id }}">{{ q.enunciado|truncate(160) }}</a></td>
-      <td>{{ '%g' % pq.peso }}</td>
-      <td>{% if pq.fixa %}<span class="etiqueta">fixa</span>{% endif %}</td>
-    </tr>
+      <tr>
+        <td class="num">{{ loop.index }}</td>
+        <td><a class="principal" href="/questoes/{{ q.id }}">{{ q.enunciado|truncate(150) }}</a>
+          {% if pq.fixa %} <span class="etiqueta etiqueta-neutra">{{ icone('cadeado', 12) }}posição fixa</span>{% endif %}</td>
+        <td class="direita num">{{ '%g' % pq.peso }}</td>
+      </tr>
     {% endfor %}
+    </tbody>
   </table>
-</div>
+  </div>
+</section>
 
 {% if folhas %}
-<div class="cartao">
-  <details>
-    <summary>Ver o gabarito de cada versão ({{ folhas|length }})</summary>
-    <table style="margin-top:.75rem">
+<section class="cartao">
+  <details class="dobra">
+    <summary class="cartao-cab" style="border-bottom:0">Gabarito de cada versão <span class="ajuda" style="font-weight:400">({{ folhas|length }})</span> {{ icone('baixo', 16) }}</summary>
+    <div class="rolar" style="border-top:1px solid var(--linha)">
+    <table class="tabela">
       <thead><tr><th>Versão</th><th>Aluno</th><th>Gabarito</th></tr></thead>
+      <tbody>
       {% for f in folhas %}
-      <tr><td>{{ f.versao }}</td><td>{{ f.aluno.nome if f.aluno else '—' }}</td><td class="gabarito">{{ f.gabarito }}</td></tr>
+        <tr><td class="num">{{ f.versao }}</td><td>{{ f.aluno.nome if f.aluno else '—' }}</td><td class="gabarito">{{ f.gabarito }}</td></tr>
       {% endfor %}
+      </tbody>
     </table>
+    </div>
   </details>
-</div>
+</section>
 {% endif %}
 {% endblock %}

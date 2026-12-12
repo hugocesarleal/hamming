@@ -1,64 +1,146 @@
 {% extends "base.html" %}
-{% block titulo %}{{ 'Questão #' ~ q.id if q and q.id else 'Nova questão' }}{% endblock %}
+{% from "_ui.html" import icone, trilha %}
+{% set editando = q and q.id %}
+{% block titulo %}{{ 'Questão #' ~ q.id if editando else 'Nova questão' }}{% endblock %}
 {% block conteudo %}
-<div class="cabeca">
+<div class="cabecalho">
   <div>
-    <p><a href="/questoes">← Banco de questões</a></p>
-    <h1>{{ 'Questão #' ~ q.id if q and q.id else 'Nova questão' }}</h1>
+    {{ trilha([('Questões', '/questoes')]) }}
+    <h1>{{ 'Questão #' ~ q.id if editando else 'Nova questão' }}</h1>
   </div>
-  {% if q and q.id %}
-  <form method="post" action="/questoes/{{ q.id }}/excluir" onsubmit="return confirm('Excluir esta questão?')">
-    <button class="perigo">Excluir</button>
+  {% if editando %}
+  <form method="post" action="/questoes/{{ q.id }}/excluir" data-titulo="Excluir esta questão?" data-confirmar="Ela sai do banco. Questões usadas em provas não podem ser excluídas.">
+    <button class="btn btn-perigo">{{ icone('lixo', 16) }}Excluir</button>
   </form>
   {% endif %}
 </div>
 
-<form class="cartao" method="post" enctype="multipart/form-data" action="{{ '/questoes/' ~ q.id if q and q.id else '/questoes/nova' }}">
-  <div class="campo">
-    <label for="enunciado">Enunciado</label>
-    <textarea id="enunciado" name="enunciado" rows="5" required>{{ q.enunciado if q else '' }}</textarea>
+<form method="post" enctype="multipart/form-data" action="{{ '/questoes/' ~ q.id if editando else '/questoes/nova' }}" id="form-questao">
+<div class="grade-lateral">
+  <div class="pilha">
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Enunciado</h2></div>
+      <div class="corpo campos">
+        <div class="campo">
+          <label for="enunciado" class="so-leitor">Enunciado</label>
+          <textarea id="enunciado" name="enunciado" rows="5" required placeholder="Escreva a pergunta…">{{ q.enunciado if q else '' }}</textarea>
+          <label class="marcar"><input type="checkbox" name="markup" id="markup" {{ 'checked' if q and q.markup }}><span>Usar fórmulas e formatação <span class="ajuda">(Typst)</span></span></label>
+          <details class="ajuda" style="margin-top:2px"><summary style="cursor:pointer">Como escrever fórmulas</summary>
+            <p style="margin-top:6px">Fórmula: <code>$x^2 + 1$</code> · negrito: <code>*texto*</code> · itálico: <code>_texto_</code> · código: <code>`print()`</code>. Vale também nas alternativas.</p>
+          </details>
+        </div>
+        <div class="campo">
+          <span class="rotulo">Imagem <span class="opcional">· opcional, aparece abaixo do enunciado</span></span>
+          <div class="zona-imagem">
+            <img id="imagem-previa" src="{{ '/imagens/' ~ q.imagem if q and q.imagem else '' }}" alt="Imagem da questão" class="{{ '' if q and q.imagem else 'oculto' }}">
+            <div class="pilha" style="gap:8px">
+              <label class="btn btn-sec btn-p" style="align-self:flex-start">{{ icone('imagem', 16) }}<span id="imagem-rotulo">{{ 'Trocar imagem' if q and q.imagem else 'Escolher imagem' }}</span>
+                <input type="file" name="imagem" id="imagem" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" class="so-leitor"></label>
+              <span class="ajuda">PNG ou JPG. No modo preto e branco o Hamming converte a imagem.</span>
+              {% if q and q.imagem %}<label class="marcar ajuda"><input type="checkbox" name="remover_imagem" id="remover_imagem">Remover a imagem</label>{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cartao">
+      <div class="cartao-cab"><div><h2>Alternativas</h2><p class="ajuda">Clique na letra para marcar a correta. Deixe em branco as que não usar.</p></div></div>
+      <div class="corpo">
+        <div class="alternativas" id="alternativas">
+          {% for l in linhas %}
+          {% set letra = letras(6)[loop.index0] %}
+          <div class="alt {{ 'oculto' if loop.index0 >= 5 and not l.texto }}" data-alt="{{ loop.index0 }}">
+            <label class="alt-bolha" title="Marcar {{ letra }} como correta"><input type="radio" name="correta" value="{{ loop.index0 }}" {{ 'checked' if l.correta }} aria-label="{{ letra }} é a correta"><span>{{ letra }}</span></label>
+            <input type="text" name="alt_{{ loop.index0 }}" value="{{ l.texto }}" aria-label="Texto da alternativa {{ letra }}" placeholder="Alternativa {{ letra }}">
+            <label class="alt-fixa" title="Manter esta alternativa sempre nesta posição"><input type="checkbox" name="fixa_{{ loop.index0 }}" {{ 'checked' if l.fixa }}>{{ icone('cadeado', 14) }}fixa</label>
+          </div>
+          {% endfor %}
+        </div>
+        <button type="button" class="btn btn-fantasma btn-p {{ 'oculto' if linhas|length <= 5 or linhas[5].texto }}" id="mais-alternativa" style="margin-top:10px">{{ icone('mais', 16) }}Alternativa F</button>
+        <p class="ajuda" style="margin-top:12px">{{ icone('cadeado', 14) }} <b>Fixa</b> mantém a alternativa no lugar quando as outras são embaralhadas. Útil para “Todas as anteriores”.</p>
+      </div>
+    </section>
   </div>
 
-  <div class="campo">
-    <label class="check"><input type="checkbox" name="markup" {{ 'checked' if q and q.markup }}> Usar formatação Typst</label>
-    <div class="dica">Permite fórmulas como <code>$x^2 + 1$</code>, <code>*negrito*</code>, <code>_itálico_</code> e <code>`código`</code> no enunciado e nas alternativas.</div>
-  </div>
-
-  <div class="campo">
-    <label for="imagem">Imagem <span class="dica">· opcional; aparece abaixo do enunciado</span></label>
-    {% if q and q.imagem %}
-      <img class="miniatura" src="/imagens/{{ q.imagem }}" alt="Imagem atual da questão">
-      <label class="check" style="margin-top:.4rem"><input type="checkbox" name="remover_imagem"> Remover imagem</label>
-    {% endif %}
-    <input id="imagem" type="file" name="imagem" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp">
-  </div>
-
-  <h2>Alternativas</h2>
-  <p class="dica" style="margin-top:-.5rem">Deixe em branco as que não usar (mínimo 2). Marque a correta. “Fixa” mantém a alternativa no lugar, útil para “todas as anteriores”.</p>
-  <div class="alternativas">
-    {% for l in linhas %}
-    <div class="alternativa">
-      <span class="letra">{{ letras(6)[loop.index0] }}</span>
-      <input type="text" name="alt_{{ loop.index0 }}" value="{{ l.texto }}" aria-label="Alternativa {{ letras(6)[loop.index0] }}">
-      <label class="correta-op"><input type="radio" name="correta" value="{{ loop.index0 }}" {{ 'checked' if l.correta }}> correta</label>
-      <label class="correta-op"><input type="checkbox" name="fixa_{{ loop.index0 }}" {{ 'checked' if l.fixa }}> fixa</label>
-    </div>
-    {% endfor %}
-  </div>
-
-  <div class="linha" style="margin-top:1.25rem">
-    <div class="campo">
-      <label for="tags">Etiquetas <span class="dica">· separadas por vírgula</span></label>
-      <input id="tags" type="text" name="tags" value="{{ q.tags if q else '' }}" placeholder="algoritmos, bimestre 1">
-    </div>
-    <div class="campo" style="align-self:end">
-      <label class="check"><input type="checkbox" name="embaralhar" {{ 'checked' if not q or q.embaralhar_alternativas }}> Embaralhar alternativas</label>
-    </div>
-  </div>
-
-  <div class="acoes">
-    <button type="submit">Salvar questão</button>
-    <a class="botao secundario" href="/questoes">Cancelar</a>
-  </div>
+  <aside class="pilha fixo-topo">
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Ajustes</h2></div>
+      <div class="corpo campos">
+        <div class="campo">
+          <label for="tags">Etiquetas</label>
+          <input id="tags" type="text" name="tags" value="{{ q.tags if q else '' }}" placeholder="algoritmos, bimestre 1">
+          <span class="ajuda">Separadas por vírgula. Servem para filtrar o banco.</span>
+        </div>
+        <label class="marcar"><input type="checkbox" name="embaralhar" {{ 'checked' if not q or q.embaralhar_alternativas }}>{{ icone('embaralhar', 16) }}Embaralhar alternativas</label>
+      </div>
+      <div class="cartao-rodape">
+        <button type="submit" class="btn">{{ icone('check', 16) }}Salvar questão</button>
+        <a class="btn btn-fantasma" href="/questoes">Cancelar</a>
+      </div>
+    </section>
+    <section class="cartao">
+      <div class="cartao-cab"><div><h2>Prévia</h2><p class="ajuda">Como fica no caderno (sem embaralhar).</p></div></div>
+      <div class="corpo previa" id="previa" aria-live="polite"></div>
+    </section>
+  </aside>
+</div>
 </form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const form = document.getElementById('form-questao');
+  const previa = document.getElementById('previa');
+  const img = document.getElementById('imagem-previa');
+  const arquivo = document.getElementById('imagem');
+  const remover = document.getElementById('remover_imagem');
+  const letras = 'ABCDEF';
+
+  function desenhar() {
+    previa.textContent = '';
+    const enun = document.createElement('div');
+    enun.className = 'enun';
+    enun.textContent = form.enunciado.value.trim() || 'O enunciado aparece aqui.';
+    if (!form.enunciado.value.trim()) enun.classList.add('suave');
+    previa.appendChild(enun);
+    if (!img.classList.contains('oculto') && !(remover && remover.checked)) {
+      const copia = document.createElement('img');
+      copia.src = img.src; copia.alt = '';
+      previa.appendChild(copia);
+    }
+    const ol = document.createElement('ol');
+    let n = 0;
+    for (let i = 0; i < 6; i++) {
+      const v = form['alt_' + i].value.trim();
+      if (!v) continue;
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = '(' + letras[n++] + ')';
+      li.appendChild(b);
+      li.appendChild(document.createTextNode(' ' + v));
+      ol.appendChild(li);
+    }
+    previa.appendChild(ol);
+  }
+
+  arquivo.addEventListener('change', () => {
+    const f = arquivo.files[0];
+    if (!f) return;
+    img.src = URL.createObjectURL(f);
+    img.classList.remove('oculto');
+    document.getElementById('imagem-rotulo').textContent = 'Trocar imagem';
+    if (remover) remover.checked = false;
+    img.onload = desenhar;
+  });
+  document.getElementById('mais-alternativa').addEventListener('click', (e) => {
+    document.querySelector('[data-alt="5"]').classList.remove('oculto');
+    e.currentTarget.classList.add('oculto');
+    form.alt_5.focus();
+  });
+  form.addEventListener('input', desenhar);
+  form.addEventListener('change', desenhar);
+  desenhar();
+})();
+</script>
 {% endblock %}

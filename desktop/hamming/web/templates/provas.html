@@ -1,25 +1,37 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icone, vazio %}
 {% block titulo %}Provas{% endblock %}
+{% block acao_barra %}{% endblock %}
 {% block conteudo %}
-<div class="cabeca">
-  <div><h1>Provas</h1></div>
-  <a class="botao" href="/provas/nova">+ Nova prova</a>
+<div class="cabecalho">
+  <div>
+    <h1>Provas</h1>
+    <p class="meta">{{ provas|length }} {{ 'prova' if provas|length == 1 else 'provas' }}</p>
+  </div>
+  <a class="btn" href="/provas/nova">{{ icone('mais', 16) }}Nova prova</a>
 </div>
-<div class="cartao">
+
+<section class="cartao">
   {% if provas %}
-  <table>
-    <thead><tr><th>Título</th><th>Turma / versões</th><th>Questões</th><th>Data</th></tr></thead>
-    {% for p in provas %}
-    <tr>
-      <td><a href="/provas/{{ p.id }}">{{ p.titulo }}</a>{% if p.disciplina %}<div class="rotulo">{{ p.disciplina }}</div>{% endif %}</td>
-      <td>{{ turmas[p.turma_id].nome if p.turma_id in turmas else p.versoes ~ ' versões (sem nome)' }}</td>
-      <td>{{ qtd[p.id] }}</td>
-      <td>{{ p.data.strftime('%d/%m/%Y') if p.data else '' }}</td>
-    </tr>
-    {% endfor %}
+  <div class="rolar">
+  <table class="tabela">
+    <thead><tr><th>Prova</th><th>Para quem</th><th class="direita">Questões</th><th class="direita">Data</th></tr></thead>
+    <tbody>
+      {% for p in provas %}
+      <tr>
+        <td><a class="principal" href="/provas/{{ p.id }}">{{ p.titulo }}</a>{% if p.disciplina %}<div class="pequeno suave">{{ p.disciplina }}</div>{% endif %}</td>
+        <td>{% if p.turma_id in turmas %}{{ icone('pessoas', 16) }} {{ turmas[p.turma_id].nome }}{% else %}<span class="suave">{{ p.versoes }} folhas sem nome</span>{% endif %}</td>
+        <td class="direita num">{{ qtd[p.id] }}</td>
+        <td class="direita num">{{ p.data.strftime('%d/%m/%Y') if p.data else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
   </table>
+  </div>
   {% else %}
-  <div class="vazio">Nenhuma prova ainda. <a href="/provas/nova">Crie a primeira</a>.</div>
+    {% call vazio('Nenhuma prova ainda', 'Escolha questões do banco, defina a turma e gere o PDF. Cada aluno recebe uma versão embaralhada.') %}
+      <a class="btn" href="/provas/nova">{{ icone('mais', 16) }}Criar a primeira prova</a>
+    {% endcall %}
   {% endif %}
-</div>
+</section>
 {% endblock %}

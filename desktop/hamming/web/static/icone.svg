@@ -1,14 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Hamming">
-  <title>Hamming</title>
-  <rect width="512" height="512" rx="112" fill="#1F4E8C"/>
-  <g>
-    <circle cx="100" cy="204" r="38" fill="#FFFFFF"/>
-    <circle cx="204" cy="204" r="31" fill="none" stroke="#FFFFFF" stroke-width="14"/>
-    <circle cx="308" cy="204" r="38" fill="#FFFFFF"/>
-    <circle cx="412" cy="204" r="38" fill="#FFFFFF"/>
-    <circle cx="100" cy="308" r="38" fill="#FFFFFF"/>
-    <circle cx="204" cy="308" r="38" fill="#FF7A45"/>
-    <circle cx="308" cy="308" r="38" fill="#FFFFFF"/>
-    <circle cx="412" cy="308" r="31" fill="none" stroke="#FF7A45" stroke-width="14"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1E3A2F"/><g transform="translate(12 19.5)"><circle cx="5" cy="6" r="4.3" fill="#FFF3C4"/><circle cx="15" cy="6" r="3.6" fill="none" stroke="#FFF3C4" stroke-width="1.5"/><circle cx="25" cy="6" r="4.3" fill="#FFF3C4"/><circle cx="35" cy="6" r="4.3" fill="#FFF3C4"/><circle cx="5" cy="19" r="4.3" fill="#FFF3C4"/><circle cx="15" cy="19" r="4.3" fill="#F2B49B"/><circle cx="25" cy="19" r="4.3" fill="#FFF3C4"/><circle cx="35" cy="19" r="3.6" fill="none" stroke="#F2B49B" stroke-width="1.5"/></g></svg>

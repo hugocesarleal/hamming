@@ -1,0 +1,57 @@
+{# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. #}
+{% set ICONES = {
+  'mais': '<path d="M12 5v14M5 12h14"/>',
+  'editar': '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+  'lixo': '<path d="M4 7h16M10 11v6M14 11v6M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  'baixar': '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  'chave': '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
+  'doc': '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+  'pessoas': '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.7a3.5 3.5 0 010 6.6M18 14.3c2 .8 3 2.8 3 5.7"/>',
+  'livro': '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/>',
+  'cima': '<path d="M6 15l6-6 6 6"/>',
+  'baixo': '<path d="M6 9l6 6 6-6"/>',
+  'x': '<path d="M6 6l12 12M18 6L6 18"/>',
+  'busca': '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  'check': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  'imagem': '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+  'impressora': '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><path d="M7 14h10v7H7z"/>',
+  'voltar': '<path d="M15 6l-6 6 6 6"/>',
+  'seta': '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  'alerta': '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
+  'cadeado': '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  'embaralhar': '<path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3"/>',
+  'atualizar': '<path d="M20 11a8 8 0 00-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0014.5 4.5L20 16M20 20v-4h-4"/>',
+  'celular': '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>'
+} %}
+
+{% macro icone(nome, tam=18) -%}
+<svg class="icone" width="{{ tam }}" height="{{ tam }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ICONES[nome]|safe }}</svg>
+{%- endmacro %}
+
+{# Símbolo do Hamming: gabarito 1011 em cima, aluno 1110 embaixo, diferenças destacadas. #}
+{% macro logo(cor='#FFF3C4', diferenca='#F2B49B', tam=30) -%}
+<svg width="{{ tam }}" height="{{ (tam * 0.62)|round|int }}" viewBox="0 0 40 25" aria-hidden="true">
+  <circle cx="5" cy="6" r="4.3" fill="{{ cor }}"/><circle cx="15" cy="6" r="3.6" fill="none" stroke="{{ cor }}" stroke-width="1.5"/>
+  <circle cx="25" cy="6" r="4.3" fill="{{ cor }}"/><circle cx="35" cy="6" r="4.3" fill="{{ cor }}"/>
+  <circle cx="5" cy="19" r="4.3" fill="{{ cor }}"/><circle cx="15" cy="19" r="4.3" fill="{{ diferenca }}"/>
+  <circle cx="25" cy="19" r="4.3" fill="{{ cor }}"/><circle cx="35" cy="19" r="3.6" fill="none" stroke="{{ diferenca }}" stroke-width="1.5"/>
+</svg>
+{%- endmacro %}
+
+{% macro vazio(titulo, texto) -%}
+<div class="vazio">
+  <div class="bolhas-deco" aria-hidden="true"><span class="c"></span><span></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="t"></span><span class="c"></span><span></span></div>
+  <h3>{{ titulo }}</h3>
+  <p>{{ texto }}</p>
+  {{ caller() if caller }}
+</div>
+{%- endmacro %}
+
+{% macro trilha(itens) -%}
+<nav class="trilha" aria-label="Você está em">
+  {% for rotulo, url in itens %}
+    {% if not loop.first %}<span aria-hidden="true">/</span>{% endif %}
+    <a href="{{ url }}">{{ rotulo }}</a>
+  {% endfor %}
+</nav>
+{%- endmacro %}

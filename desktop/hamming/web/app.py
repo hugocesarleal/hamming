@@ -276,15 +276,21 @@ def criar_app(engine=None) -> FastAPI:
 
     def _form_prova(request: Request, s: Session, p: Prova | None, selecao: dict, erro: str | None = None, campos=None):
         todas = s.exec(select(Questao).order_by(Questao.id.desc())).all()
+        por_id = {q.id: q for q in todas}
+        ordenadas = sorted(selecao.values(), key=lambda pq: pq.ordem)
+        turmas_ = s.exec(select(Turma).order_by(Turma.nome)).all()
         return pagina(
             request,
             "prova_form.html",
             p=p,
             campos=campos or {},
-            turmas=s.exec(select(Turma).order_by(Turma.nome)).all(),
+            turmas=turmas_,
+            qtd_alunos={t.id: len(alunos_de(s, t.id)) for t in turmas_},
             questoes=todas,
             alts={q.id: alternativas_de(s, q.id) for q in todas},
-            selecao=selecao,
+            tags=sorted({t.strip() for q in todas for t in q.tags.split(",") if t.strip()}),
+            selecionadas=[(pq, por_id[pq.questao_id]) for pq in ordenadas if pq.questao_id in por_id],
+            capacidades={a: L.capacidade(a) for a in range(2, MAX_ALTERNATIVAS + 1)},
             erro=erro,
             chave_sugerida=sugerir_senha(),
             professor_padrao=preferencia(s, "professor", ""),
@@ -304,15 +310,28 @@ def criar_app(engine=None) -> FastAPI:
         form = await request.form()
         titulo = str(form.get("titulo", "")).strip()
         escolhidas = [int(k[2:]) for k in form.keys() if re.fullmatch(r"q_\d+", k)]
+
+        def numero(campo: str, padrao: float) -> float:
+            try:
+                return float(str(form.get(campo) or padrao).replace(",", "."))
+            except ValueError:
+                return float("nan")
+
+        def posicao(qid: int) -> float:
+            valor = numero(f"pos_{qid}", float("inf"))
+            return float("inf") if valor != valor else valor
+
+        chegada = {q: i for i, q in enumerate(escolhidas)}
+        escolhidas.sort(key=lambda q: (posicao(q), chegada[q]))
         selecao = {
             qid: ProvaQuestao(
                 prova_id=0,
                 questao_id=qid,
-                ordem=0,
-                peso=float(str(form.get(f"peso_{qid}") or "1").replace(",", ".")),
+                ordem=ordem,
+                peso=numero(f"peso_{qid}", 1),
                 fixa=form.get(f"fixa_{qid}") == "on",
             )
-            for qid in escolhidas
+            for ordem, qid in enumerate(escolhidas)
         }
         campos = dict(form)
         try:
@@ -322,6 +341,8 @@ def criar_app(engine=None) -> FastAPI:
         except ValueError:
             return _form_prova(request, s, p, selecao, "Confira a nota máxima, a data e o número de versões.", campos)
         turma_id = int(form["turma_id"]) if form.get("turma_id") else None
+        if form.get("destino") == "avulsas":
+            turma_id = None
         chave = str(form.get("chave", "")).strip()
 
         problema = None
@@ -333,7 +354,9 @@ def criar_app(engine=None) -> FastAPI:
             problema = "A prova precisa de uma chave."
         elif nota_maxima <= 0 or versoes < 1 or versoes > 500:
             problema = "Nota máxima deve ser maior que zero e versões entre 1 e 500."
-        elif any(sel.peso <= 0 for sel in selecao.values()):
+        elif form.get("destino") == "turma" and turma_id is None:
+            problema = "Escolha a turma, ou marque “Folhas sem nome”."
+        elif any(not (sel.peso > 0) for sel in selecao.values()):
             problema = "Os pesos devem ser maiores que zero."
         else:
             alternativas = alternativas_necessarias(s, escolhidas)
@@ -364,16 +387,9 @@ def criar_app(engine=None) -> FastAPI:
         s.commit()
         for antiga in s.exec(select(ProvaQuestao).where(ProvaQuestao.prova_id == p.id)).all():
             s.delete(antiga)
-        def posicao(qid: int) -> float:
-            try:
-                return float(str(form.get(f"pos_{qid}") or "").replace(",", "."))
-            except ValueError:
-                return float("inf")
-
-        ordenadas = sorted(escolhidas, key=lambda q: (posicao(q), escolhidas.index(q)))
-        for ordem, qid in enumerate(ordenadas):
+        for qid in escolhidas:
             sel = selecao[qid]
-            sel.prova_id, sel.ordem = p.id, ordem
+            sel.prova_id = p.id
             s.add(sel)
         s.commit()
         if dados["professor"]:

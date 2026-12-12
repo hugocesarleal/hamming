@@ -1,41 +1,66 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icone, vazio %}
 {% block titulo %}Início{% endblock %}
 {% block conteudo %}
-<div class="cabeca">
+<div class="cabecalho">
   <div>
-    <h1>Olá!</h1>
-    <p>Monte o banco de questões, cadastre as turmas e gere provas com uma versão para cada aluno.</p>
+    <h1>Suas provas</h1>
+    <p class="meta">Monte o banco de questões, gere uma versão embaralhada para cada aluno e corrija pelo celular.</p>
   </div>
-  <a class="botao" href="/provas/nova">+ Nova prova</a>
 </div>
 
-<div class="grade">
-  <a class="cartao" href="/provas" style="text-decoration:none"><div class="numero">{{ contagem.provas }}</div><div class="rotulo">provas</div></a>
-  <a class="cartao" href="/questoes" style="text-decoration:none"><div class="numero">{{ contagem.questoes }}</div><div class="rotulo">questões no banco</div></a>
-  <a class="cartao" href="/turmas" style="text-decoration:none"><div class="numero">{{ contagem.turmas }}</div><div class="rotulo">turmas</div></a>
-  <a class="cartao" href="/turmas" style="text-decoration:none"><div class="numero">{{ contagem.alunos }}</div><div class="rotulo">alunos</div></a>
+<div class="numeros">
+  <a href="/provas"><strong>{{ contagem.provas }}</strong><span>provas</span></a>
+  <a href="/questoes"><strong>{{ contagem.questoes }}</strong><span>questões no banco</span></a>
+  <a href="/turmas"><strong>{{ contagem.turmas }}</strong><span>turmas</span></a>
+  <a href="/turmas"><strong>{{ contagem.alunos }}</strong><span>alunos</span></a>
 </div>
 
-{% if contagem.questoes == 0 %}
-<div class="cartao">
-  <h2 style="margin-top:0">Primeiros passos</h2>
-  <ol>
-    <li><a href="/questoes/nova">Cadastre suas questões</a> (com imagens e fórmulas, se quiser).</li>
-    <li><a href="/turmas">Crie uma turma</a> e cole a lista de alunos (opcional).</li>
-    <li><a href="/provas/nova">Monte a prova</a>, gere o PDF e imprima.</li>
-    <li>No celular, abra o app Hamming, digite a chave da prova e corrija as folhas.</li>
-  </ol>
-</div>
-{% endif %}
+<div class="grade-2">
+  <section class="cartao">
+    <div class="cartao-cab">
+      <h2>Provas recentes</h2>
+      {% if recentes %}<a class="btn btn-fantasma btn-p" href="/provas">Ver todas {{ icone('seta', 16) }}</a>{% endif %}
+    </div>
+    {% if recentes %}
+    <table class="tabela">
+      <tbody>
+        {% for p in recentes %}
+        <tr>
+          <td><a class="principal" href="/provas/{{ p.id }}">{{ p.titulo }}</a>{% if p.disciplina %}<div class="pequeno suave">{{ p.disciplina }}</div>{% endif %}</td>
+          <td class="direita num">{{ p.data.strftime('%d/%m/%Y') if p.data else '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      {% call vazio('Nenhuma prova ainda', 'Depois de cadastrar algumas questões, monte a primeira prova. Cada aluno recebe uma versão diferente.') %}
+        <a class="btn" href="/provas/nova">{{ icone('mais', 16) }}Criar prova</a>
+      {% endcall %}
+    {% endif %}
+  </section>
 
-{% if recentes %}
-<h2>Provas recentes</h2>
-<div class="cartao">
-  <table>
-    {% for p in recentes %}
-    <tr><td><a href="/provas/{{ p.id }}">{{ p.titulo }}</a></td><td class="rotulo">{{ p.data.strftime('%d/%m/%Y') if p.data else '' }}</td></tr>
-    {% endfor %}
-  </table>
+  <section class="cartao">
+    <div class="cartao-cab"><h2>Como funciona</h2></div>
+    <ol class="passos">
+      <li class="{{ 'feito' if contagem.questoes }}">
+        <span class="marcador">{% if contagem.questoes %}{{ icone('check', 15) }}{% else %}1{% endif %}</span>
+        <div class="texto"><strong>Cadastre as questões</strong><span class="ajuda">Com imagens e fórmulas, se quiser. Elas ficam no banco para outras provas.</span>
+          {% if not contagem.questoes %}<div style="margin-top:8px"><a class="btn btn-sec btn-p" href="/questoes/nova">Nova questão</a></div>{% endif %}</div>
+      </li>
+      <li class="{{ 'feito' if contagem.alunos }}">
+        <span class="marcador">{% if contagem.alunos %}{{ icone('check', 15) }}{% else %}2{% endif %}</span>
+        <div class="texto"><strong>Cadastre a turma</strong><span class="ajuda">Opcional. Com a turma, cada folha já sai com o nome do aluno.</span></div>
+      </li>
+      <li class="{{ 'feito' if contagem.provas }}">
+        <span class="marcador">{% if contagem.provas %}{{ icone('check', 15) }}{% else %}3{% endif %}</span>
+        <div class="texto"><strong>Monte a prova e imprima</strong><span class="ajuda">O PDF traz o caderno e a folha de respostas com QR Code de cada aluno.</span></div>
+      </li>
+      <li>
+        <span class="marcador">4</span>
+        <div class="texto"><strong>Corrija com o celular</strong><span class="ajuda">No app Hamming, digite a chave da prova uma vez e fotografe as folhas.</span></div>
+      </li>
+    </ol>
+  </section>
 </div>
-{% endif %}
 {% endblock %}

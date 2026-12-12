@@ -1,44 +1,52 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icone, vazio %}
 {% block titulo %}Questões{% endblock %}
 {% block conteudo %}
-<div class="cabeca">
+<div class="cabecalho">
   <div>
     <h1>Banco de questões</h1>
-    <p>{{ questoes|length }} questão(ões){% if busca or tag %} encontradas{% endif %}</p>
+    <p class="meta">{{ questoes|length }} {{ 'questão' if questoes|length == 1 else 'questões' }}{% if busca or tag %} encontradas{% endif %}</p>
   </div>
-  <a class="botao" href="/questoes/nova">+ Nova questão</a>
+  <a class="btn" href="/questoes/nova">{{ icone('mais', 16) }}Nova questão</a>
 </div>
 
-<form class="cartao acoes" method="get" action="/questoes">
-  <input type="text" name="busca" value="{{ busca }}" placeholder="Buscar no enunciado" style="flex:2;min-width:200px">
-  <select name="tag" style="flex:1;min-width:160px">
-    <option value="">Todas as etiquetas</option>
-    {% for t in tags %}<option value="{{ t }}" {{ 'selected' if t == tag }}>{{ t }}</option>{% endfor %}
-  </select>
-  <button class="secundario">Filtrar</button>
-</form>
+<section class="cartao">
+  <form class="filtros" method="get" action="/questoes" role="search">
+    <label class="so-leitor" for="busca">Buscar no enunciado</label>
+    <input id="busca" type="search" name="busca" value="{{ busca }}" placeholder="Buscar no enunciado">
+    <label class="so-leitor" for="tag">Etiqueta</label>
+    <select id="tag" name="tag" onchange="this.form.submit()">
+      <option value="">Todas as etiquetas</option>
+      {% for t in tags %}<option value="{{ t }}" {{ 'selected' if t == tag }}>{{ t }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sec">{{ icone('busca', 16) }}Buscar</button>
+    {% if busca or tag %}<a class="btn btn-fantasma" href="/questoes">Limpar</a>{% endif %}
+  </form>
 
-<div class="cartao">
   {% if questoes %}
-  <table>
-    <thead><tr><th style="width:3rem">#</th><th>Enunciado</th><th style="width:7rem">Alternativas</th></tr></thead>
     {% for q in questoes %}
-    <tr>
-      <td class="rotulo">{{ q.id }}</td>
-      <td>
-        <a href="/questoes/{{ q.id }}">{{ q.enunciado|truncate(140) }}</a>
-        {% if q.imagem %}<span class="etiqueta">imagem</span>{% endif %}
-        {% if q.markup %}<span class="etiqueta">Typst</span>{% endif %}
-        {% for t in q.tags.split(',') if t.strip() %}<span class="etiqueta">{{ t.strip() }}</span>{% endfor %}
-      </td>
-      <td>{{ alts[q.id]|length }} ·
-        {% for a in alts[q.id] %}{% if a.correta %}<span title="{{ a.texto }}">certa: {{ letras(6)[loop.index0] }}</span>{% endif %}{% endfor %}
-      </td>
-    </tr>
+    {% set lista = alts[q.id] %}
+    <a class="questao-linha" href="/questoes/{{ q.id }}">
+      <div>
+        <div class="enunciado">{{ q.enunciado }}</div>
+        <div class="meta">
+          <span class="num">#{{ q.id }}</span>
+          <span>{{ lista|length }} alternativas</span>
+          {% for a in lista %}{% if a.correta %}<span title="Alternativa correta: {{ a.texto }}" style="display:inline-flex;align-items:center;gap:6px">certa <span class="bolha bolha-cheia">{{ letras(6)[loop.index0] }}</span></span>{% endif %}{% endfor %}
+          {% if q.imagem %}<span class="etiqueta etiqueta-neutra">{{ icone('imagem', 12) }}imagem</span>{% endif %}
+          {% if q.markup %}<span class="etiqueta etiqueta-neutra">fórmulas</span>{% endif %}
+          {% if q.tags %}<span class="etiquetas">{% for t in q.tags.split(',') if t.strip() %}<span class="etiqueta">{{ t.strip() }}</span>{% endfor %}</span>{% endif %}
+        </div>
+      </div>
+      <span class="suave">{{ icone('seta', 18) }}</span>
+    </a>
     {% endfor %}
-  </table>
+  {% elif busca or tag %}
+    {% call vazio('Nada encontrado', 'Nenhuma questão corresponde a esse filtro.') %}<a class="btn btn-sec" href="/questoes">Limpar filtro</a>{% endcall %}
   {% else %}
-  <div class="vazio">Nenhuma questão {% if busca or tag %}com esse filtro{% else %}cadastrada ainda. <a href="/questoes/nova">Cadastre a primeira</a>.{% endif %}</div>
+    {% call vazio('O banco está vazio', 'As questões ficam guardadas aqui e podem ser usadas em quantas provas você quiser.') %}
+      <a class="btn" href="/questoes/nova">{{ icone('mais', 16) }}Cadastrar a primeira</a>
+    {% endcall %}
   {% endif %}
-</div>
+</section>
 {% endblock %}
