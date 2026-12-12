@@ -120,3 +120,9 @@ as fotos sintéticas de `spec/amostras/`, geradas por `desktop/tests/gerar_amost
    como duvidosas, para o professor conferir.
 
 QRs densos (provas com muitas linhas) têm módulos de ~0,35 mm: pedem foto nítida e de perto.
+
+**Câmera ao vivo** (`LeituraContinua`): cada quadro passa pelos passos acima, com o QR lido
+só do jeito mais barato; depois que o QR de uma folha é lido, os quadros seguintes reusam o
+texto e escolhem a orientação pela textura da região do QR (sem ZXing). A folha só conta
+como lida quando 3 quadros seguidos dão as mesmas respostas. Depois de "Próxima folha", a
+mesma folha é ignorada até sair do quadro.

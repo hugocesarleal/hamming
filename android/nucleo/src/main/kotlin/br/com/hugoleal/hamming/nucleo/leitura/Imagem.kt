@@ -26,6 +26,36 @@ class ImagemCinza(val largura: Int, val altura: Int, val pixels: ByteArray) {
         return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
     }
 
+    /** Gira no sentido horário por 0, 90, 180 ou 270 graus (como o `rotationDegrees` da câmera). */
+    fun girar(graus: Int): ImagemCinza {
+        val l = largura
+        val a = altura
+        return when (((graus % 360) + 360) % 360) {
+            0 -> this
+            180 -> ImagemCinza(l, a, ByteArray(l * a) { pixels[l * a - 1 - it] })
+            90 -> {
+                // novo (x', y') = (a - 1 - y, x); largura nova = a
+                val saida = ByteArray(l * a)
+                for (y in 0 until a) {
+                    val base = y * l
+                    val xn = a - 1 - y
+                    for (x in 0 until l) saida[x * a + xn] = pixels[base + x]
+                }
+                ImagemCinza(a, l, saida)
+            }
+            270 -> {
+                // novo (x', y') = (y, l - 1 - x)
+                val saida = ByteArray(l * a)
+                for (y in 0 until a) {
+                    val base = y * l
+                    for (x in 0 until l) saida[(l - 1 - x) * a + y] = pixels[base + x]
+                }
+                ImagemCinza(a, l, saida)
+            }
+            else -> throw IllegalArgumentException("giro de $graus graus")
+        }
+    }
+
     /** Reduz pela média de blocos `fator × fator`. */
     fun reduzir(fator: Int): ImagemCinza {
         if (fator <= 1) return this
@@ -45,6 +75,24 @@ class ImagemCinza(val largura: Int, val altura: Int, val pixels: ByteArray) {
     }
 
     companion object {
+        /**
+         * A partir do plano Y de um quadro YUV da câmera, que pode ter bytes de sobra no fim
+         * de cada linha (`rowStride`) ou entre pixels (`pixelStride`).
+         */
+        fun doPlanoY(buffer: java.nio.ByteBuffer, largura: Int, altura: Int, rowStride: Int, pixelStride: Int = 1): ImagemCinza {
+            val saida = ByteArray(largura * altura)
+            val b = buffer.duplicate()
+            if (pixelStride == 1) {
+                for (y in 0 until altura) {
+                    b.position(y * rowStride)
+                    b.get(saida, y * largura, largura)
+                }
+            } else {
+                for (y in 0 until altura) for (x in 0 until largura) saida[y * largura + x] = b.get(y * rowStride + x * pixelStride)
+            }
+            return ImagemCinza(largura, altura, saida)
+        }
+
         /** A partir de pixels ARGB (ex.: `Bitmap.getPixels`), com o peso de luminância BT.601. */
         fun deArgb(largura: Int, altura: Int, argb: IntArray): ImagemCinza {
             val saida = ByteArray(largura * altura)
