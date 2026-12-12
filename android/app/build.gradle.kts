@@ -14,12 +14,13 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.3.0"
+        versionName = "0.4.0-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Os vetores do contrato entram como assets só do teste instrumentado.
+    // Os vetores do contrato e as fotos de teste entram como assets só do teste instrumentado.
     sourceSets["androidTest"].assets.srcDir(rootProject.file("../spec/vetores"))
+    sourceSets["androidTest"].assets.srcDir(rootProject.file("../spec/amostras"))
 
     buildTypes {
         release {
