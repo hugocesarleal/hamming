@@ -24,3 +24,6 @@ android/.idea/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Contexto local do Claude (memória e decisões; não versionar)
+.claude/
