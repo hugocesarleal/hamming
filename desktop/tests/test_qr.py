@@ -1,6 +1,7 @@
+# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
 import pytest
 
-from gerador_provas.core.qr import (
+from hamming.core.qr import (
     ChaveIncorreta,
     DadosFolha,
     FormatoInvalido,
@@ -81,7 +82,7 @@ def test_dados_invalidos(kwargs):
 
 
 def test_sugerir_senha():
-    from gerador_provas.core.qr import ALFABETO_SUGESTAO, sugerir_senha
+    from hamming.core.qr import ALFABETO_SUGESTAO, sugerir_senha
 
     s = sugerir_senha()
     grupos = s.split("-")

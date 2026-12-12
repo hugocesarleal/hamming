@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
 """Gera os vetores de teste de spec/vetores/ a partir da implementação Python.
 
 Uso (dentro de desktop/):  python tests/gerar_vetores.py
@@ -15,9 +16,9 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 
-from gerador_provas.core import layout as L  # noqa: E402
-from gerador_provas.core.correcao import corrigir  # noqa: E402
-from gerador_provas.core.qr import DadosFolha, codificar, derivar_chave  # noqa: E402
+from hamming.core import layout as L  # noqa: E402
+from hamming.core.correcao import corrigir  # noqa: E402
+from hamming.core.qr import DadosFolha, codificar, derivar_chave  # noqa: E402
 
 PASTA_VETORES = RAIZ.parent / "spec" / "vetores"
 
@@ -108,6 +109,7 @@ def vetores_layout() -> dict:
             "nome": L.REGIAO_NOME.para_json(),
             "info": L.REGIAO_INFO.para_json(),
             "grade": L.REGIAO_GRADE.para_json(),
+            "rodape": L.REGIAO_RODAPE.para_json(),
         },
         "capacidade": {str(a): L.capacidade(a) for a in range(2, 7)},
         "validos": [L.layout(q, a).para_json() for q, a in validos],

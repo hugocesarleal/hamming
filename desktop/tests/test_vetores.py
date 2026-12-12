@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
 """Garante que o código Python continua batendo com os vetores salvos em spec/vetores/.
 
 Se este teste falhar, ou o código quebrou o contrato com o app Android, ou a spec mudou
@@ -9,9 +10,9 @@ import json
 import pytest
 
 import gerar_vetores as gv
-from gerador_provas.core import layout as L
-from gerador_provas.core.correcao import corrigir
-from gerador_provas.core.qr import (
+from hamming.core import layout as L
+from hamming.core.correcao import corrigir
+from hamming.core.qr import (
     ChaveIncorreta,
     DadosFolha,
     FormatoInvalido,

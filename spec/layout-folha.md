@@ -32,6 +32,22 @@ de cabeça para baixo.
 | Nome (recorte para a folha sem nome) | 50 | 8 | 122 | 14 |
 | Informações (turma, prova, versão) | 50 | 26 | 122 | 18 |
 | Grade de respostas | 8 | 56 | 164 | 203 |
+| Rodapé (aviso de autoria) | 90 | 261 | 80 | 4 |
+
+### Rodapé obrigatório
+
+Toda folha de respostas gerada traz, no canto inferior direito, o texto
+
+```
+Gerado por Hamming © Hugo Leal
+```
+
+- alinhado à direita em x = 170, centralizado verticalmente na região do rodapé;
+- fonte sem serifa, ~6 pt, cinza escuro (`#555555`, ou preto no modo preto e branco);
+- fica 6 mm à esquerda do marcador inferior direito, para não atrapalhar a detecção dele;
+- não é configurável e não pode ser removido (ver `LICENSE`).
+
+O leitor ignora essa região.
 
 ## Grade de bolhas — `layout(q, a)`
 

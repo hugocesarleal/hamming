@@ -1,6 +1,7 @@
+# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
 import pytest
 
-from gerador_provas.core import layout as L
+from hamming.core import layout as L
 
 
 @pytest.mark.parametrize("a,esperado", [(2, 125), (3, 100), (4, 75), (5, 75), (6, 50)])
@@ -41,3 +42,16 @@ def test_marcadores_dentro_da_pagina_a4():
         px, py = L.para_pagina(x, y)
         assert 5 <= px - meio and px + meio <= 205
         assert 5 <= py - meio and py + meio <= 292
+
+
+def test_rodape_entre_grade_e_marcadores():
+    from hamming.core.marca import RODAPE_FOLHA
+
+    rod, grade = L.REGIAO_RODAPE, L.REGIAO_GRADE
+    assert rod.y >= grade.y + grade.altura
+    assert rod.y + rod.altura <= L.QUADRO_ALTURA + L.MARCADOR_LADO / 2
+    # termina antes do marcador inferior direito, com folga
+    assert rod.x + rod.largura <= L.QUADRO_LARGURA - L.MARCADOR_LADO / 2 - 5
+    # cabe o texto em 6 pt (~0,55 × 2,1 mm por caractere)
+    assert len(RODAPE_FOLHA) * 0.55 * L.RODAPE_TAMANHO_PT * 0.3528 < rod.largura
+    assert RODAPE_FOLHA == "Gerado por Hamming © Hugo Leal"

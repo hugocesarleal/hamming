@@ -34,6 +34,12 @@
       "y": 56.0,
       "largura": 164.0,
       "altura": 203.0
+    },
+    "rodape": {
+      "x": 90.0,
+      "y": 261.0,
+      "largura": 80.0,
+      "altura": 4.0
     }
   },
   "capacidade": {

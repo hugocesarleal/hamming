@@ -1,0 +1,13 @@
+# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+"""Identidade do software: nome, autoria e o aviso impresso nas folhas de respostas."""
+
+NOME = "Hamming"
+AUTOR = "Hugo Leal"
+ANO_COPYRIGHT = 2026
+
+COR_TINTA = "#1F4E8C"
+COR_DIFERENCA = "#E0602F"
+
+#: Impresso pequeno no canto inferior direito de **toda** folha de respostas gerada
+#: (ver spec/layout-folha.md, região "rodapé"). Não é configurável.
+RODAPE_FOLHA = f"Gerado por {NOME} © {AUTOR}"

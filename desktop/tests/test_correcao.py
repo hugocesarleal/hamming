@@ -1,7 +1,8 @@
+# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
 import pytest
 
-from gerador_provas.core.correcao import Situacao as S, corrigir
-from gerador_provas.core.qr import DadosFolha
+from hamming.core.correcao import Situacao as S, corrigir
+from hamming.core.qr import DadosFolha
 
 
 def test_situacoes_e_nota():

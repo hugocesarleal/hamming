@@ -1,6 +1,7 @@
+# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
 import pytest
 
-from gerador_provas.core.embaralhamento import (
+from hamming.core.embaralhamento import (
     AlternativaBase as A,
     QuestaoBase as Q,
     gerar_versao,

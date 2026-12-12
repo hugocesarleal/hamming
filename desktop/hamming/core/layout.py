@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
 """Posições da folha de respostas, em mm, no referencial dos marcadores.
 
 Implementa spec/layout-folha.md. O app Android calcula exatamente o mesmo.
@@ -41,6 +42,10 @@ REGIAO_QR = Retangulo(8.0, 8.0, 36.0, 36.0)
 REGIAO_NOME = Retangulo(50.0, 8.0, 122.0, 14.0)
 REGIAO_INFO = Retangulo(50.0, 26.0, 122.0, 18.0)
 REGIAO_GRADE = Retangulo(GRADE_X, GRADE_Y, GRADE_L, GRADE_A)
+#: Aviso "Gerado por Hamming © ..." (marca.RODAPE_FOLHA), alinhado à direita, em ~6 pt.
+#: Fica entre o fim da grade e a linha dos marcadores de baixo, a 6 mm do marcador.
+REGIAO_RODAPE = Retangulo(90.0, 261.0, 80.0, 4.0)
+RODAPE_TAMANHO_PT = 6.0
 
 MARCADORES = (
     (0.0, 0.0),
