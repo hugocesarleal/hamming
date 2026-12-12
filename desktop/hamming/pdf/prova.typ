@@ -51,7 +51,48 @@
   }
 ]
 
-#let questao(q) = block(breakable: false, width: 100%, above: 14pt)[
+#let dica(texto) = text(8.5pt, fill: suave, font: sans, style: "italic")[#texto]
+#let rotulo(t) = text(weight: "bold", font: sans)[#t]
+
+#let corpo-questao(q) = {
+  if q.tipo == "multipla" {
+    grid(
+      columns: (7mm, 1fr),
+      row-gutter: 7pt,
+      ..q.alternativas.map(a => (rotulo[(#a.letra)], conteudo(a.texto, q.markup))).flatten(),
+    )
+  } else if q.tipo == "vf" {
+    dica[Marque *V* (verdadeiro) ou *F* (falso) na folha de respostas.]
+  } else if q.tipo == "associacao" {
+    dica[Associe cada item da esquerda a um da direita: na folha, marque em cada item (a, b, …) o número correspondente.]
+    v(4pt)
+    grid(
+      columns: (1fr, 1fr),
+      column-gutter: 12pt,
+      grid(columns: (7mm, 1fr), row-gutter: 7pt,
+        ..q.itens.map(i => (rotulo[(#i.letra)], conteudo(i.texto, q.markup))).flatten()),
+      grid(columns: (7mm, 1fr), row-gutter: 7pt,
+        ..q.opcoes.map(o => (rotulo[#o.numero.], conteudo(o.texto, q.markup))).flatten()),
+    )
+  } else if q.tipo == "ordenacao" {
+    dica[Coloque em ordem: na folha, marque em cada item (a, b, …) a sua posição na sequência (1 = primeiro).]
+    v(4pt)
+    grid(
+      columns: (7mm, 1fr),
+      row-gutter: 7pt,
+      ..q.itens.map(i => (rotulo[(#i.letra)], conteudo(i.texto, q.markup))).flatten(),
+    )
+  } else {
+    dica[Questão aberta: responda aqui no caderno.]
+    for _ in range(q.linhas_resposta) {
+      v(7.5mm, weak: false)
+      line(length: 100%, stroke: 0.4pt + luma(150))
+    }
+    if q.linhas_resposta == 0 { v(30mm) }
+  }
+}
+
+#let questao(q) = block(breakable: q.tipo == "aberta" and q.linhas_resposta > 12, width: 100%, above: 14pt)[
   #grid(
     columns: (7mm, 1fr),
     text(weight: "bold", fill: destaque, font: sans)[#q.numero.],
@@ -62,13 +103,7 @@
         align(center, image(q.imagem.arquivo, width: q.imagem.largura * 1mm))
       }
       #v(6pt)
-      #grid(
-        columns: (7mm, 1fr),
-        row-gutter: 7pt,
-        ..q.alternativas
-          .map(a => (text(weight: "bold", font: sans)[(#a.letra)], conteudo(a.texto, q.markup)))
-          .flatten(),
-      )
+      #corpo-questao(q)
     ],
   )
 ]
@@ -107,19 +142,21 @@
   ])
   // instruções
   #posicionar(L.instrucoes.x, L.instrucoes.y, box(width: em-mm(L.instrucoes.l))[
-    #text(7.5pt, fill: suave)[Preencha completamente *uma* bolinha por questão, com caneta azul ou preta. Não rasure e não escreva perto dos quadrados pretos.]
+    #text(7.5pt, fill: suave)[Preencha completamente *uma* bolinha por linha, com caneta azul ou preta. Não rasure e não escreva perto dos quadrados pretos.#if f.abertas == 1 [ A questão 1 é aberta: responda no caderno.] else if f.abertas > 1 [ As questões 1 a #f.abertas são abertas: responda no caderno.]]
   ])
   // grade de bolhas
   #let r = L.raio
-  #for b in L.bolhas {
-    posicionar(b.at(0) - r, b.at(1) - r, circle(radius: em-mm(r), inset: 0pt, stroke: 0.5pt + luma(80))[
-      #set align(center + horizon)
-      #text(6pt, fill: luma(150))[#b.at(2)]
-    ])
-  }
-  #for t in L.rotulos {
+  #for (i, linha) in f.linhas.enumerate() {
+    for (j, rot) in linha.bolhas.enumerate() {
+      let b = L.bolhas.at(i).at(j)
+      posicionar(b.at(0) - r, b.at(1) - r, circle(radius: em-mm(r), inset: 0pt, stroke: 0.5pt + luma(80))[
+        #set align(center + horizon)
+        #text(6pt, fill: luma(150))[#rot]
+      ])
+    }
+    let t = L.rotulos.at(i)
     posicionar(t.at(0), t.at(1) - 2.5, box(width: em-mm(L.rotulo - 2), height: 5mm,
-      align(right + horizon, text(9pt, weight: "bold")[#t.at(2)])))
+      align(right + horizon, text(if linha.rotulo.len() > 2 { 8pt } else { 9pt }, weight: "bold")[#linha.rotulo])))
   }
   // autoria obrigatória (spec/layout-folha.md, região "rodapé")
   #posicionar(L.rodape.x, L.rodape.y, box(width: em-mm(L.rodape.l), height: em-mm(L.rodape.a),

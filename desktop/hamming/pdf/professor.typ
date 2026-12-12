@@ -31,6 +31,21 @@
   #align(center, text(8pt, fill: luma(110))[identificador da prova: #d.prova_id · nota máxima: #d.nota_maxima])
 ]
 
+#if d.abertas.len() > 0 [
+  #v(12pt)
+  == Questões abertas
+  As questões abertas vêm primeiro em todos os cadernos, sempre com estes números. Corrija no
+  caderno e lance a nota de cada uma no celular, depois de ler a folha de respostas.
+  #v(4pt)
+  #table(
+    columns: (auto, 1fr, auto),
+    stroke: 0.4pt + luma(170),
+    inset: 5pt,
+    table.header([*Nº*], [*Enunciado*], [*Peso*]),
+    ..d.abertas.map(a => ([#a.numero], [#a.enunciado], [#a.peso])).flatten(),
+  )
+]
+
 #v(12pt)
 == Gabarito por versão
 #v(4pt)
@@ -38,11 +53,11 @@
   columns: (auto, 1fr, auto, auto),
   stroke: 0.4pt + luma(170),
   inset: 5pt,
-  table.header([*Versão*], [*Aluno*], [*Gabarito*], [*Questões originais*]),
+  table.header([*Versão*], [*Aluno*], [*Gabarito* (número da questão no caderno e resposta)], [*Questões originais*]),
   ..d.versoes.map(v => (
     [#v.versao],
     [#v.aluno],
-    text(font: mono)[#v.gabarito],
+    text(font: mono)[#v.gabarito.map(g => box[#text(fill: luma(120))[#g.at(0))]#h(2pt)*#g.at(1).replace(" ", "")*]).join(h(9pt))],
     text(8pt, font: mono)[#v.ordem.join(" ")],
   )).flatten(),
 )

@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import event
+from sqlalchemy import event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlmodel import Field, Session, SQLModel, create_engine, select
 
@@ -38,6 +38,10 @@ class Questao(SQLModel, table=True):
     imagem: str | None = None  # nome do arquivo em pasta_imagens()
     embaralhar_alternativas: bool = True
     tags: str = ""  # separadas por vírgula
+    #: multipla, vf, associacao, ordenacao ou aberta (ver core/embaralhamento.py)
+    tipo: str = "multipla"
+    #: questão aberta: linhas para a resposta no caderno (0 = sem linhas)
+    linhas_resposta: int = 8
     criada_em: datetime = Field(default_factory=_agora)
 
 
@@ -48,6 +52,10 @@ class Alternativa(SQLModel, table=True):
     texto: str
     correta: bool = False
     fixa: bool = False
+    #: associação: 0 = coluna A (itens), 1 = coluna B (opções)
+    coluna: int = 0
+    #: associação: ``ordem`` da opção da coluna B que forma par com este item
+    par: int | None = None
 
 
 class Prova(SQLModel, table=True):
@@ -98,7 +106,26 @@ def criar_engine(caminho: Path | str):
         kwargs["poolclass"] = StaticPool
     engine = create_engine(url, **kwargs)
     SQLModel.metadata.create_all(engine)
+    _migrar(engine)
     return engine
+
+
+def _migrar(engine) -> None:
+    """Acrescenta colunas novas a bancos criados por versões anteriores (só ADD COLUMN)."""
+    inspetor = inspect(engine)
+    with engine.begin() as conexao:
+        for tabela in SQLModel.metadata.sorted_tables:
+            existentes = {c["name"] for c in inspetor.get_columns(tabela.name)}
+            for coluna in tabela.columns:
+                if coluna.name in existentes:
+                    continue
+                tipo = coluna.type.compile(engine.dialect)
+                padrao = coluna.default.arg if coluna.default is not None and not callable(coluna.default.arg) else None
+                sql = f'ALTER TABLE "{tabela.name}" ADD COLUMN "{coluna.name}" {tipo}'
+                if padrao is not None:
+                    valor = int(padrao) if isinstance(padrao, bool) else padrao
+                    sql += f" NOT NULL DEFAULT {valor!r}" if not isinstance(valor, str) else f" NOT NULL DEFAULT '{valor}'"
+                conexao.execute(text(sql))
 
 
 def sessoes(engine) -> Iterator[Session]:
@@ -121,7 +148,9 @@ def salvar_preferencia(sessao: Session, chave: str, valor: str) -> None:
 def alternativas_de(sessao: Session, questao_id: int) -> list[Alternativa]:
     return list(
         sessao.exec(
-            select(Alternativa).where(Alternativa.questao_id == questao_id).order_by(Alternativa.ordem)
+            select(Alternativa)
+            .where(Alternativa.questao_id == questao_id)
+            .order_by(Alternativa.coluna, Alternativa.ordem)
         )
     )
 

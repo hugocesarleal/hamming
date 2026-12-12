@@ -17,9 +17,9 @@ from sqlmodel import Session
 from ..config import pasta_imagens
 from ..core import layout as L
 from ..core.marca import ATRIBUICAO, COR_TINTA
-from ..core.qr import letras
+from ..core.qr import letras, rotulos_do_tipo
 from ..db import Prova
-from ..servicos import Folha, montar_folhas
+from ..servicos import Folha, gabarito_legivel, montar_folhas
 from . import imagens
 
 Modo = Literal["cor", "pb"]
@@ -44,7 +44,6 @@ def _ret(r: L.Retangulo) -> dict:
 def dados_layout(questoes: int, alternativas: int) -> dict:
     """Posições da folha em mm na página A4, a partir do contrato (core/layout.py)."""
     lay = L.layout(questoes, alternativas)
-    ab = letras(alternativas)
     x_instr, y_instr = L.para_pagina(L.REGIAO_GRADE.x, 47.0)
     return {
         "marcador": L.MARCADOR_LADO,
@@ -56,8 +55,12 @@ def dados_layout(questoes: int, alternativas: int) -> dict:
         "instrucoes": {"x": x_instr, "y": y_instr, "l": L.REGIAO_GRADE.largura},
         "raio": L.DIAMETRO / 2,
         "rotulo": L.ROTULO,
-        "bolhas": [[*L.para_pagina(b.x, b.y), ab[b.alternativa]] for b in lay.bolhas],
-        "rotulos": [[*L.para_pagina(r.x, r.y), r.questao] for r in lay.rotulos],
+        # bolhas[i][j] = centro da bolha j da linha i; rotulos[i] = onde vai o rótulo da linha i
+        "bolhas": [
+            [list(L.para_pagina(b.x, b.y)) for b in lay.bolhas if b.questao == i]
+            for i in range(1, questoes + 1)
+        ],
+        "rotulos": [list(L.para_pagina(r.x, r.y)) for r in lay.rotulos],
     }
 
 
@@ -87,24 +90,41 @@ def _dados_documento(prova: Prova, folhas: list[Folha], pasta: Path, modo: Modo,
     for f in folhas:
         qr = f"qr-{f.versao}.svg"
         _salvar_qr(f.texto_qr, pasta / qr)
-        ab = letras(prova.alternativas)
+        ab = letras(6)
+        rotulos_linhas = [r for qi in f.fechadas for r in qi.linhas]
         lista.append(
             {
                 "versao": f.versao,
                 "aluno": f.aluno.nome if f.aluno else None,
                 "turma": f.turma.nome if f.turma else None,
                 "qr": qr,
+                "abertas": len(f.abertas),
                 "questoes": [
                     {
                         "numero": qi.numero,
+                        "tipo": qi.tipo,
                         "enunciado": qi.questao.enunciado,
                         "markup": qi.questao.markup,
                         "imagem": _imagem(qi.questao.imagem, pasta, modo, cache),
+                        "linhas_resposta": qi.questao.linhas_resposta,
                         "alternativas": [
                             {"letra": ab[j], "texto": a.texto} for j, a in enumerate(qi.alternativas)
                         ],
+                        "itens": [
+                            {"letra": ab[j].lower(), "texto": a.texto} for j, a in enumerate(qi.itens)
+                        ],
+                        "opcoes": [
+                            {"numero": j + 1, "texto": a.texto} for j, a in enumerate(qi.opcoes)
+                        ],
                     }
                     for qi in f.questoes
+                ],
+                "linhas": [
+                    {
+                        "rotulo": rotulos_linhas[i],
+                        "bolhas": list(rotulos_do_tipo(f.dados.tipo_da_linha(i), f.dados.alternativas)),
+                    }
+                    for i in range(f.dados.questoes)
                 ],
             }
         )
@@ -117,7 +137,7 @@ def _dados_documento(prova: Prova, folhas: list[Folha], pasta: Path, modo: Modo,
         "autoria": ATRIBUICAO,
         "frente_verso": frente_verso,
         "cores": {"destaque": COR_TINTA if modo == "cor" else "#000000", "suave": "#555555"},
-        "layout": dados_layout(len(folhas[0].questoes), prova.alternativas),
+        "layout": dados_layout(folhas[0].dados.questoes, prova.alternativas),
         "folhas": lista,
     }
 
@@ -153,11 +173,15 @@ def gerar_pdf_professor(sessao: Session, prova: Prova) -> bytes:
         "autoria": ATRIBUICAO,
         "destaque": COR_TINTA,
         "nota_maxima": f"{prova.nota_maxima:g}",
+        "abertas": [
+            {"numero": qi.numero, "peso": f"{qi.peso:g}", "enunciado": qi.questao.enunciado[:90]}
+            for qi in folhas[0].abertas
+        ],
         "versoes": [
             {
                 "versao": f.versao,
                 "aluno": f.aluno.nome if f.aluno else "",
-                "gabarito": f.gabarito,
+                "gabarito": [[str(n), r] for n, r in gabarito_legivel(f)],
                 "ordem": [str(o) for o in f.dados.ordem_original],
             }
             for f in folhas
