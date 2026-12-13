@@ -6,6 +6,10 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+### Alterado
+- Celular: exportar o histórico pede só a pasta onde salvar; o arquivo é criado com a data e
+  a hora no nome, e a pasta escolhida fica lembrada para a próxima vez.
+
 ## [0.8.0] — 2026-12-13
 
 ### Adicionado

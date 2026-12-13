@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
 package br.com.hugoleal.hamming
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -330,15 +334,21 @@ private fun ExportarImportar(temRegistros: Boolean) {
     val contexto = LocalContext.current
     val escopo = rememberCoroutineScope()
     var aviso by avisoDoArquivo  // fora do componente: a tela troca de "vazia" para a lista ao importar
-    val exportar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    // Escolhe só a pasta; o nome do arquivo é do app. A pasta fica lembrada para a próxima vez.
+    val exportar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { pasta ->
+        if (pasta == null) return@rememberLauncherForActivityResult
         val texto = Historico.exportar()
+        val nome = "hamming-historico-${ARQUIVO_HORA.format(Date())}.json"
         escopo.launch {
             aviso = withContext(Dispatchers.IO) {
                 runCatching {
-                    contexto.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(texto.toByteArray()) }
-                    "Histórico exportado. O arquivo contém gabaritos e códigos das provas: armazene-o em local seguro."
-                }.getOrElse { "Não foi possível salvar o arquivo." }
+                    lembrarPasta(contexto, pasta)
+                    val raiz = DocumentsContract.buildDocumentUriUsingTree(pasta, DocumentsContract.getTreeDocumentId(pasta))
+                    val arquivo = DocumentsContract.createDocument(contexto.contentResolver, raiz, "application/json", nome)!!
+                    contexto.contentResolver.openOutputStream(arquivo, "wt")!!.use { it.write(texto.toByteArray()) }
+                    "Histórico salvo em ${nomeDaPasta(pasta)} ($nome). O arquivo contém gabaritos e códigos " +
+                        "das provas: armazene-o em local seguro."
+                }.getOrElse { "Não foi possível salvar o arquivo nessa pasta. Escolha outra." }
             }
         }
     }
@@ -361,7 +371,7 @@ private fun ExportarImportar(temRegistros: Boolean) {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (temRegistros) {
-            IconButton(onClick = { exportar.launch("hamming-historico-${ARQUIVO.format(Date())}.json") }) {
+            IconButton(onClick = { exportar.launch(pastaLembrada(contexto)) }) {
                 Icon(Icones.exportar, contentDescription = "Exportar o histórico", tint = Cores.verdeEscuro)
             }
             IconButton(onClick = { importar.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
@@ -384,4 +394,23 @@ private fun ExportarImportar(temRegistros: Boolean) {
 
 private val avisoDoArquivo = mutableStateOf<String?>(null)
 
-private val ARQUIVO = SimpleDateFormat("yyyy-MM-dd", Locale("pt", "BR"))
+private val ARQUIVO_HORA = SimpleDateFormat("yyyy-MM-dd-HHmm", Locale("pt", "BR"))
+
+private const val PREF_PASTA = "pasta_exportacao"
+
+private fun lembrarPasta(contexto: Context, pasta: Uri) {
+    runCatching {
+        contexto.contentResolver.takePersistableUriPermission(
+            pasta, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        )
+    }
+    contexto.getSharedPreferences("hamming", Context.MODE_PRIVATE).edit().putString(PREF_PASTA, pasta.toString()).apply()
+}
+
+/** A última pasta usada, para o seletor já abrir nela (ou null). */
+private fun pastaLembrada(contexto: Context): Uri? =
+    contexto.getSharedPreferences("hamming", Context.MODE_PRIVATE).getString(PREF_PASTA, null)?.let(Uri::parse)
+
+/** "Documents/Hamming" a partir de "primary:Documents/Hamming". */
+private fun nomeDaPasta(pasta: Uri): String =
+    DocumentsContract.getTreeDocumentId(pasta).substringAfter(':').ifEmpty { "pasta escolhida" }
