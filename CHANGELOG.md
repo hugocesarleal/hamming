@@ -6,6 +6,8 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+## [0.10.1] — 2026-12-13
+
 ### Alterado
 - O Hamming passa a ser software livre, sob a GNU General Public License versão 3
   (`LICENSE`), com termos adicionais em `NOTICE`: o aviso "Gerado por Hamming © Hugo Leal"
@@ -317,7 +319,8 @@ Fase 1: especificação e núcleo Python.
 - Correção com pesos, questões anuladas e anulação depois da impressão.
 - Vetores de teste em `spec/vetores/` para o app Android.
 
-[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.10.0...HEAD
+[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/hugocesarleal/hamming/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/hugocesarleal/hamming/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/hugocesarleal/hamming/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/hugocesarleal/hamming/compare/v0.8.0...v0.8.1
