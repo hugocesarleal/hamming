@@ -6,6 +6,50 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+## [0.4.0] — 2026-12-13
+
+Fase 4: correção pelo celular, testada com provas impressas num celular de verdade.
+
+### Adicionado
+- **Leitor da folha no celular**, em Kotlin puro com ZXing. Ele acha os 4 marcadores,
+  descobre a orientação pelo QR, corrige a perspectiva e mede cada bolha em relação ao
+  papel. Foi conferido com fotos sintéticas (`spec/amostras/`): foto inclinada, de cabeça
+  para baixo, de longe, a lápis, com dupla marcação e com 75 linhas.
+- **Correção pela câmera ao vivo.** A câmera mostra o contorno do gabarito e dá a nota
+  quando 3 quadros seguidos concordam. Também corrige por foto da galeria.
+- **App do celular:**
+  - menu Corrigir · Histórico · Foto;
+  - histórico das correções agrupado por prova, com média, foto com as bolhas lidas e
+    tabela linha a linha (dá para renomear a prova e apagar uma correção);
+  - **nota das questões abertas** lançada no celular (0, ¼, ½, ¾ ou inteira), que entra
+    na nota final e na média.
+- **Código da prova** com 12 letras e números (por exemplo, `K7QM-2XPA-9TRD`), digitado
+  em caixinhas no celular e guardado nele depois da primeira vez.
+- **Fórmulas em LaTeX** nas questões, entre `\( \)` ou `\[ \]`. O editor tem botão de
+  inserir fórmula com atalhos e prévia ao vivo, e o PDF as desenha com o pacote mitex,
+  incluído para funcionar sem internet.
+- **Busca** de provas, questões, turmas e alunos, sem diferença entre maiúsculas e
+  acentos.
+- **Backup do banco de questões** num repositório privado do GitHub: "fazer backup" e
+  "trazer do GitHub", sem duplicar questões.
+- **`Iniciar Hamming.bat`**: abre o programa com dois cliques e oferece criar o atalho na
+  área de trabalho, com o ícone do Hamming, sempre que ele não existir. O botão
+  "Encerrar o Hamming" fica no rodapé.
+
+### Alterado
+- **Layout da folha, versão 2** (`spec/layout-folha.md`): o gabarito virou um bloco no alto
+  da 1ª página do caderno, com cabeçalho, quadro de nota e as questões em duas colunas
+  separadas por uma linha. O QR tem 38 mm e fica centralizado. A versão 1 foi trocada
+  antes de qualquer uso real e não é mais lida.
+- Textos do PC revisados ("código da prova"). O programa mostra só o copyright; "Gerado
+  por Hamming © Hugo Leal" continua na prova.
+
+### Corrigido
+- Rodapé e divisória das colunas em todas as páginas com questões, inclusive a última do
+  caderno e a 1ª do segundo aluno em diante.
+- Números decimais nas fórmulas (`0,5`) sem o espaço depois da vírgula.
+- Coluna do aluno espremida na tabela de gabaritos do PDF do professor.
+
 ## [0.3.0] — 2026-12-12
 
 Fase 3: núcleo Kotlin do app Android, mais novos tipos de questão e a nova identidade visual.

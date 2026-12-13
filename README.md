@@ -53,9 +53,9 @@ Em desenvolvimento. Veja o [CHANGELOG](CHANGELOG.md).
 |---|---|---|
 | 1 | Especificação + núcleo Python (QR cifrado, layout, embaralhamento, correção) | ✅ `v0.1.0` |
 | 2 | App do PC: turmas, questões, provas e PDF | ✅ `v0.2.0` |
-| 3 | Núcleo Kotlin (mesmos vetores de teste) | — |
-| 4 | Leitura da folha pela câmera (OpenCV) | — |
-| 5 | Telas do app: chaves, correção, notas | — |
+| 3 | Núcleo Kotlin (mesmos vetores de teste) | ✅ `v0.3.0` |
+| 4 | Leitura da folha pela câmera e pela galeria (Kotlin + ZXing) | ✅ `v0.4.0` |
+| 5 | Telas do app: chaves, correção, notas | em parte (correção, histórico, nota das abertas) |
 | 6 | Anulação, pesos e estatísticas por questão | — |
 
 ## Estrutura
