@@ -65,10 +65,16 @@
 
 // Cabeçalho da 1ª página, no formato de prova impressa: campos com linha para preencher e
 // um quadro para a nota. Ocupa a faixa de cima, até a moldura do bloco de respostas.
-#let campo(rotulo, valor, largura: 1fr) = box(width: largura)[#rotulo #if valor != none and valor != "" [#h(2pt)*#valor*] else { box(width: 1fr, baseline: 1pt, line(length: 100%, stroke: 0.5pt)) }]
+// Campo preenchido: só o texto. Em branco: uma linha para escrever, de comprimento `vazio`
+// (none = até o fim da linha).
+#let campo(rotulo, valor, vazio: none) = if valor != none and valor != "" {
+  box[#rotulo #h(2pt)*#valor*]
+} else if vazio == none {
+  box(width: 100%)[#rotulo #box(width: 1fr, baseline: 1pt, line(length: 100%, stroke: 0.5pt))]
+} else {
+  box[#rotulo #box(width: vazio, baseline: 1pt, line(length: 100%, stroke: 0.5pt))]
+}
 
-// Título do cabeçalho sempre numa linha (letra menor se for comprido): assim o campo
-// "Aluno:" fica sempre no mesmo lugar, onde o celular recorta o nome (L.CAMPO_NOME).
 #let titulo-uma-linha(titulo) = box(width: 100%, layout(espaco => {
   let estilo(tam) = text(tam, weight: "bold", fill: destaque, upper(titulo))
   let largura = measure(estilo(11.5pt)).width
@@ -90,26 +96,46 @@
   block(width: 100%, height: (L.moldura.y - CAB-TOPO - 2) * 1mm, spacing: 0pt, {
   set par(justify: false, leading: 0.5em)
   set text(10pt, font: serif)
-  let altura(v) = if preenchido(v) { LINHA-PREENCHIDA } else { LINHA-EM-BRANCO }
-  let linhas = (
-    (LINHA-TITULO, titulo-uma-linha(d.titulo)),
-    (altura(d.professor), campo("Professor:", d.professor)),
-    (altura(d.disciplina), campo("Disciplina:", d.disciplina)),
-    (altura(f.aluno), campo("Aluno:", f.aluno)),
-    (LINHA-EM-BRANCO, [
-      #campo("Turma:", f.turma, largura: 45%) #h(1fr) #box[Versão: *#f.versao*] #h(1fr)
-      #box[Data: #if d.data != "" [*#d.data*] else [\_\_\_/\_\_\_/\_\_\_\_\_\_]]
-    ]),
-  )
-  let total = linhas.map(l => l.at(0)).sum()
-  align(bottom, grid(
-    columns: (1fr, 38mm),
-    column-gutter: 6mm,
-    stack(..linhas.map(l => linha-cab(l.at(0), l.at(1)))),
-    // quadro da nota com a mesma altura das linhas ao lado
-    block(width: 100%, height: total * 1mm, stroke: 0.8pt + black, inset: 4pt,
-      align(center + top, text(11pt, weight: "bold")[Nota])),
-  ))
+  let NOTA = 38mm
+  let VAO = 6mm
+  layout(espaco => {
+    let largura = espaco.width - NOTA - VAO
+    // Itens lado a lado, se couberem na largura; senão, um por linha.
+    let juntar(itens) = {
+      let soma = itens.map(x => measure(x.at(1)).width).sum() + 8mm * (itens.len() - 1)
+      if soma <= largura { (itens,) } else { itens.map(x => (x,)) }
+    }
+    let item(v, corpo) = (preenchido(v), corpo)
+    let professor = item(d.professor, campo("Professor:", d.professor, vazio: 45mm))
+    let disciplina = item(d.disciplina, campo("Disciplina:", d.disciplina, vazio: 40mm))
+    let turma = item(f.turma, campo("Turma:", f.turma, vazio: 35mm))
+    let versao = item(true, box[Versão: *#f.versao*])
+    let data = item(d.data != "", box[Data: #if d.data != "" [*#d.data*] else [\_\_\_/\_\_\_/\_\_\_\_\_\_]])
+    let linhas = juntar((professor, disciplina))
+    if preenchido(f.aluno) {
+      // nome já impresso: a turma vem na mesma linha, se couber
+      let aluno = item(f.aluno, campo("Aluno:", f.aluno))
+      let l = juntar((aluno, turma))
+      linhas += if l.len() == 1 { l + ((versao, data),) } else { l.slice(0, 1) + ((turma, versao, data),) }
+    } else {
+      // nome em branco: linha inteira, sempre no mesmo lugar (o celular recorta dali)
+      linhas += (((false, campo("Aluno:", none)),), (turma, versao, data))
+    }
+    let altura(l) = if l.all(x => x.at(0)) { LINHA-PREENCHIDA } else { LINHA-EM-BRANCO }
+    let alturas = linhas.enumerate().map(((k, l)) => if k == linhas.len() - 1 { LINHA-EM-BRANCO } else { altura(l) })
+    let total = LINHA-TITULO + alturas.sum()
+    block(height: espaco.height, width: 100%, spacing: 0pt, align(bottom, grid(
+      columns: (1fr, NOTA),
+      column-gutter: VAO,
+      stack(
+        linha-cab(LINHA-TITULO, titulo-uma-linha(d.titulo)),
+        ..linhas.zip(alturas).map(((l, a)) => linha-cab(a, l.map(x => x.at(1)).join(h(8mm)))),
+      ),
+      // quadro da nota com a mesma altura das linhas ao lado
+      block(width: 100%, height: total * 1mm, stroke: 0.8pt + black, inset: 4pt,
+        align(center + top, text(11pt, weight: "bold")[Nota])),
+    )))
+  })
 }))
 
 #let dica(texto) = text(8.5pt, fill: suave, font: sans, style: "italic")[#texto]
