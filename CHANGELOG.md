@@ -6,6 +6,8 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+## [0.10.0] — 2026-12-13
+
 ### Adicionado
 - Correção pelo PC a partir das fotos das folhas, para quem não usa o app Android (iPhone,
   por exemplo): na página da prova, **Corrigir pelas fotos** recebe várias fotos de uma vez
@@ -308,7 +310,8 @@ Fase 1: especificação e núcleo Python.
 - Correção com pesos, questões anuladas e anulação depois da impressão.
 - Vetores de teste em `spec/vetores/` para o app Android.
 
-[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.9.0...HEAD
+[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/hugocesarleal/hamming/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/hugocesarleal/hamming/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/hugocesarleal/hamming/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/hugocesarleal/hamming/compare/v0.7.2...v0.8.0
