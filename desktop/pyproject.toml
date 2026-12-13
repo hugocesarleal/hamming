@@ -13,10 +13,13 @@ dependencies = [
     "typst>=0.13",
     "segno>=1.6",
     "pillow>=11",
+    "numpy>=2",
+    "zxing-cpp>=2.2",
+    "pillow-heif>=0.18",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "httpx>=0.27", "pypdfium2>=4", "zxing-cpp>=2"]
+dev = ["pytest>=8", "httpx>=0.27", "pypdfium2>=4"]
 
 [build-system]
 requires = ["setuptools>=68"]

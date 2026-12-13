@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icone, trilha %}
+{% block titulo %}Correção · {{ p.titulo }}{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div>
+    {{ trilha([('Provas', '/provas'), (p.titulo, '/provas/' ~ p.id)]) }}
+    <h1>Correção</h1>
+    <p class="meta">
+      <span>{{ notas|length }} {{ 'folha corrigida' if notas|length == 1 else 'folhas corrigidas' }}</span>
+      {% if media is not none %}<span>média <strong class="num">{{ media|nota }}</strong></span>{% endif %}
+      {% if anuladas %}<span>{{ anuladas|length }} {{ 'questão anulada' if anuladas|length == 1 else 'questões anuladas' }}</span>{% endif %}
+    </p>
+  </div>
+  {% if notas %}<div class="linha-acoes"><a class="btn btn-sec" href="/provas/{{ p.id }}/notas.csv">{{ icone('baixar', 16) }}Baixar planilha</a></div>{% endif %}
+</div>
+
+<section class="cartao" style="margin-bottom:20px">
+  <div class="cartao-cab"><div><h2>Enviar fotos das folhas</h2>
+    <p class="ajuda">Para corrigir pelo computador as fotos tiradas com qualquer celular, inclusive iPhone.</p></div></div>
+  <div class="corpo pilha" style="gap:14px">
+    <label class="soltar-fotos" id="soltar-fotos">
+      <input type="file" id="fotos" multiple accept="image/*,.heic,.heif" class="so-leitor">
+      {{ icone('camera', 28) }}
+      <strong>Escolher fotos</strong>
+      <span class="ajuda">ou arraste as fotos para cá · JPEG, PNG ou HEIC</span>
+    </label>
+    <p class="ajuda">Fotografe a folha inteira ou só o quadro de respostas, com os quatro quadrados pretos aparecendo, de cima e com boa luz. Fotos de outras provas vão para a prova certa pelo QR Code. Fotografar de novo a mesma folha substitui a correção anterior.</p>
+    <ol class="envios" id="envios" hidden></ol>
+  </div>
+</section>
+
+{% if notas %}
+<section class="cartao" style="margin-bottom:20px">
+  <div class="cartao-cab"><h2>Notas</h2><span class="ajuda">em ordem alfabética</span></div>
+  <div class="rolar">
+  <table class="tabela">
+    <thead><tr><th>Aluno</th><th>Versão</th><th class="direita">Nota</th><th class="direita">Acertos</th><th>Avisos</th></tr></thead>
+    <tbody>
+    {% for n in notas %}
+      {% set c = n.correcao %}
+      <tr>
+        <td>{% if c.aluno %}<a class="principal" href="/correcoes/{{ c.id }}">{{ c.aluno }}</a>
+            {% else %}<a class="principal" href="/correcoes/{{ c.id }}">Sem nome</a>{% if c.tem_nome %}<img class="nome-manuscrito" src="/correcoes/{{ c.id }}/nome.png" alt="Nome escrito na folha">{% endif %}{% endif %}</td>
+        <td class="num">{{ n.dados.versao }}</td>
+        <td class="direita"><strong class="num nota-valor">{{ n.resultado.nota|nota }}</strong></td>
+        <td class="direita num">{{ n.resultado.acertos }}/{{ n.dados.questoes }}</td>
+        <td><span class="avisos-linha">
+          {% if n.conferir %}<span class="selo selo-conferir">Conferir {{ n.conferir }} {{ 'linha' if n.conferir == 1 else 'linhas' }}</span>{% endif %}
+          {% if n.resultado.abertas_pendentes %}<span class="selo selo-info">Abertas sem nota</span>{% endif %}
+          {% if n.repetido %}<span class="selo selo-erro">Nome repetido</span>{% endif %}
+          {% if not c.aluno %}<span class="selo selo-info">Digite o nome</span>{% endif %}
+        </span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% if fechadas %}
+<section class="cartao">
+  <form method="post" action="/provas/{{ p.id }}/anuladas">
+  <div class="cartao-cab"><div><h2>Questões</h2>
+    <p class="ajuda">Acerto de cada questão nas folhas corrigidas. Uma questão anulada vale como certa para todos.</p></div></div>
+  <div class="rolar">
+  <table class="tabela">
+    <thead><tr><th>#</th><th>Enunciado</th><th>Acerto</th><th class="direita">Anular</th></tr></thead>
+    <tbody>
+    {% set por_numero = {} %}{% for e in estatisticas %}{% set _ = por_numero.update({e.numero: e}) %}{% endfor %}
+    {% for numero in fechadas %}
+      {% set e = por_numero.get(numero) %}
+      <tr class="{{ 'linha-anulada' if numero in anuladas }}">
+        <td class="num">{{ numero }}</td>
+        <td><a class="principal" href="/questoes/{{ questoes[numero].id }}">{{ questoes[numero].enunciado|sem_formatacao|truncate(110) }}</a></td>
+        <td style="min-width:170px">{% if numero in anuladas %}<span class="suave">anulada</span>
+          {% elif e %}<span class="barra-acerto" title="{{ e.folhas }} folhas"><span style="width:{{ (e.acertos * 100)|round }}%"></span></span> <span class="num">{{ (e.acertos * 100)|round|int }}%</span>
+          {% else %}<span class="suave">—</span>{% endif %}</td>
+        <td class="direita"><input type="checkbox" name="anulada" value="{{ numero }}" aria-label="Anular a questão {{ numero }}" {{ 'checked' if numero in anuladas }}></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="cartao-rodape"><button class="btn btn-sec">{{ icone('check', 16) }}Salvar anulações</button><span class="ajuda">As notas são recalculadas na hora.</span></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const entrada = document.getElementById("fotos");
+  const area = document.getElementById("soltar-fotos");
+  const lista = document.getElementById("envios");
+  const prova = {{ p.id }};
+  let ocupado = false;
+
+  function item(nome) {
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="envio-nome"></span><span class="envio-estado suave">Aguardando</span>';
+    li.querySelector(".envio-nome").textContent = nome;
+    lista.hidden = false;
+    lista.appendChild(li);
+    return li;
+  }
+
+  async function enviar(arquivos) {
+    if (ocupado || !arquivos.length) return;
+    ocupado = true;
+    const itens = arquivos.map(a => [a, item(a.name)]);
+    let destaProva = 0;
+    for (const [arquivo, li] of itens) {
+      const estado = li.querySelector(".envio-estado");
+      estado.textContent = "Corrigindo…";
+      li.className = "envio-andamento";
+      try {
+        const r = await fetch("/correcao/foto", { method: "POST", body: arquivo, headers: { "Content-Type": "application/octet-stream" } });
+        const j = await r.json();
+        if (j.ok) {
+          li.className = "envio-ok";
+          const partes = [(j.aluno || "Sem nome") + ": nota " + j.nota];
+          if (j.conferir) partes.push("conferir " + j.conferir + (j.conferir == 1 ? " linha" : " linhas"));
+          if (j.substituiu) partes.push("substituiu a correção anterior");
+          if (j.prova !== prova) partes.push("folha da prova “" + j.titulo + "”");
+          else destaProva++;
+          estado.textContent = partes.join(" · ");
+          estado.classList.remove("suave");
+        } else {
+          li.className = "envio-erro";
+          estado.textContent = j.erro;
+          estado.classList.remove("suave");
+        }
+      } catch (e) {
+        li.className = "envio-erro";
+        estado.textContent = "Não foi possível enviar a foto.";
+      }
+    }
+    ocupado = false;
+    entrada.value = "";
+    if (destaProva) {
+      const li = document.createElement("li");
+      li.className = "envio-fim";
+      li.innerHTML = '<a class="btn btn-p" href="/provas/' + prova + '/correcao">Ver as notas</a>';
+      lista.appendChild(li);
+    }
+  }
+
+  entrada.addEventListener("change", () => enviar([...entrada.files]));
+  ["dragenter", "dragover"].forEach(t => area.addEventListener(t, e => { e.preventDefault(); area.classList.add("arrastando"); }));
+  ["dragleave", "drop"].forEach(t => area.addEventListener(t, e => { e.preventDefault(); area.classList.remove("arrastando"); }));
+  area.addEventListener("drop", e => enviar([...e.dataTransfer.files]));
+})();
+</script>
+{% endblock %}

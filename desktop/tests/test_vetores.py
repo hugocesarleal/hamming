@@ -74,6 +74,18 @@ def test_vetores_de_layout():
             L.layout(caso["questoes"], caso["alternativas"])
 
 
+def test_vetores_do_layout_2():
+    """Folhas impressas antes do layout 3 (QR GP2/GP1) continuam sendo corrigidas."""
+    v = carregar("layout-v2.json")
+    for esperado in v["validos"]:
+        assert L.layout(esperado["questoes"], esperado["alternativas"], versao=2).para_json() == esperado
+    for caso in v["invalidos"]:
+        with pytest.raises(ValueError):
+            L.layout(caso["questoes"], caso["alternativas"], versao=2)
+    for a, n in v["capacidade"].items():
+        assert L.capacidade(int(a), versao=2) == n
+
+
 def test_vetores_de_correcao():
     for caso in carregar("correcao.json"):
         r = corrigir(

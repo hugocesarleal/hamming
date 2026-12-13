@@ -74,6 +74,25 @@ class Prova(SQLModel, table=True):
     nota_maxima: float = 10.0
     embaralhar_questoes: bool = True
     tags: str = ""  # etiquetas, separadas por vírgula (como nas questões)
+    #: questões anuladas depois da impressão: números originais (abertas primeiro), por vírgula
+    anuladas: str = ""
+    criada_em: datetime = Field(default_factory=_agora)
+
+
+class Correcao(SQLModel, table=True):
+    """Folha de respostas corrigida no PC a partir de uma foto."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    prova_id: int = Field(foreign_key="prova.id", index=True, ondelete="CASCADE")
+    texto_qr: str = Field(index=True)  # identifica a folha (cada folha tem o seu)
+    aluno: str = ""
+    lidas: str  # respostas como lidas na foto: letra, "-" (branco) ou "*" (várias)
+    respostas: str  # as que valem, depois da conferência do professor
+    duvidosas: str = ""  # linhas (0-based) para conferir, por vírgula
+    notas_abertas: str = ""  # JSON: fração (0 a 1) de cada questão aberta; vazio = pendente
+    foto: str = ""  # arquivo em pasta_correcoes()
+    cantos: str = ""  # JSON: centros dos marcadores na foto salva e altura do bloco
+    tem_nome: bool = False  # recorte do campo "Aluno:" salvo junto da foto
     criada_em: datetime = Field(default_factory=_agora)
 
 

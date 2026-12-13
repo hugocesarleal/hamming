@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icone, trilha %}
+{% block titulo %}{{ c.aluno or 'Folha sem nome' }} · {{ p.titulo }}{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div>
+    {{ trilha([('Provas', '/provas'), (p.titulo, '/provas/' ~ p.id), ('Correção', '/provas/' ~ p.id ~ '/correcao')]) }}
+    <h1>{{ c.aluno or 'Folha sem nome' }}</h1>
+    <p class="meta">
+      <span>Versão <span class="num">{{ dados.versao }}</span></span>
+      {% if dados.turma %}<span>{{ dados.turma }}</span>{% endif %}
+      <span>{{ resultado.acertos }} de {{ dados.questoes }} linhas certas</span>
+      <span class="suave">folha {{ posicao[0] }} de {{ posicao[1] }}</span>
+    </p>
+  </div>
+  <div class="linha-acoes">
+    <div class="nota-grande" aria-label="Nota"><span class="num">{{ resultado.nota|nota }}</span><span class="ajuda">de {{ '%g' % dados.nota_maxima }}{% if resultado.abertas_pendentes %} · abertas sem nota{% endif %}</span></div>
+  </div>
+</div>
+
+<div class="navegar-folhas">
+  {% if anterior %}<a class="btn btn-sec btn-p" href="/correcoes/{{ anterior }}">{{ icone('voltar', 16) }}Anterior</a>{% else %}<span></span>{% endif %}
+  {% if proxima %}<a class="btn btn-sec btn-p" href="/correcoes/{{ proxima }}">Próxima{{ icone('seta', 16) }}</a>{% endif %}
+</div>
+
+<div class="grade-correcao">
+  <section class="cartao foto-correcao">
+    <a href="/correcoes/{{ c.id }}/foto.jpg" target="_blank" rel="noopener" title="Abrir em tamanho real"><img src="/correcoes/{{ c.id }}/foto.jpg" alt="Quadro de respostas fotografado, com a leitura marcada"></a>
+    <p class="ajuda legenda-foto"><span class="ponto ponto-certa"></span>certa <span class="ponto ponto-errada"></span>errada <span class="ponto ponto-conferir"></span>conferir · contorno fino: resposta certa · <a href="/correcoes/{{ c.id }}/foto.jpg?inteira=1" target="_blank" rel="noopener">foto inteira</a></p>
+  </section>
+
+  <form method="post" action="/correcoes/{{ c.id }}" class="cartao">
+    <div class="corpo pilha" style="gap:16px">
+      <div class="campo">
+        <label class="rotulo" for="aluno">Aluno</label>
+        {% if c.tem_nome %}<img class="nome-manuscrito nome-grande" src="/correcoes/{{ c.id }}/nome.png" alt="Nome escrito na folha">{% endif %}
+        <input id="aluno" name="aluno" value="{{ c.aluno }}" placeholder="Nome do aluno" autocomplete="off">
+      </div>
+      {% if abertas %}
+      <fieldset class="campo" style="border:0;margin:0;padding:0">
+        <legend class="rotulo" style="margin-bottom:8px">Questões abertas</legend>
+        <div class="abertas-notas">
+        {% for numero, peso, valor in abertas %}
+          <label>Questão {{ numero }} <span class="ajuda">(vale {{ '%g' % peso }})</span>
+            <input name="a{{ loop.index0 }}" inputmode="decimal" value="{{ ('%g' % valor)|replace('.', ',') if valor is not none else '' }}" placeholder="0 a {{ '%g' % peso }}"></label>
+        {% endfor %}
+        </div>
+      </fieldset>
+      {% endif %}
+    </div>
+    {% set conferir = linhas|selectattr('duvidosa')|list %}
+    {% if conferir %}<div class="aviso aviso-info" style="margin:0 24px 16px">{{ icone('alerta') }}<p>{{ conferir|length }} {{ 'linha marcada' if conferir|length == 1 else 'linhas marcadas' }} para conferir: marca fraca, rasurada ou com X. Compare com a foto e corrija a resposta, se precisar.</p></div>{% endif %}
+    <div class="rolar">
+    <table class="tabela tabela-respostas">
+      <thead><tr><th>Questão</th><th>Gabarito</th><th>Resposta</th><th></th></tr></thead>
+      <tbody>
+      {% for l in linhas %}
+        <tr class="situacao-{{ l.situacao.value }}{{ ' linha-conferir' if l.duvidosa }}">
+          <td class="num">{{ l.rotulo }}</td>
+          <td>{{ 'anulada' if l.gabarito == 'X' else l.legivel(l.gabarito) }}</td>
+          <td><select name="r{{ l.indice }}" aria-label="Resposta da questão {{ l.rotulo }}">
+            {% for op in l.opcoes %}<option value="{{ 'ABCDEF'[loop.index0] }}" {{ 'selected' if l.resposta == 'ABCDEF'[loop.index0] }}>{{ op }}</option>{% endfor %}
+            <option value="-" {{ 'selected' if l.resposta == '-' }}>em branco</option>
+            <option value="*" {{ 'selected' if l.resposta == '*' }}>várias</option>
+          </select>{% if l.resposta != l.lida %} <span class="ajuda">lida: {{ l.legivel(l.lida) }}</span>{% endif %}</td>
+          <td class="situacao">{{ {'certa': 'certa', 'errada': 'errada', 'branco': 'em branco', 'multipla': 'várias marcadas', 'anulada': 'anulada'}[l.situacao.value] }}{% if l.duvidosa %} · conferir{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="cartao-rodape">
+      <button class="btn">{{ icone('check', 16) }}Salvar</button>
+      {% if proxima %}<button class="btn btn-sec" name="seguir" value="{{ proxima }}">Salvar e ir para a próxima{{ icone('seta', 16) }}</button>{% endif %}
+    </div>
+  </form>
+</div>
+
+<form method="post" action="/correcoes/{{ c.id }}/excluir" data-titulo="Excluir esta correção?" data-confirmar="A foto e a nota desta folha serão apagadas. A folha pode ser fotografada e enviada de novo." style="margin-top:20px">
+  <button class="btn btn-perigo btn-p">{{ icone('lixo', 16) }}Excluir correção</button>
+</form>
+{% endblock %}

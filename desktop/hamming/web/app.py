@@ -12,7 +12,8 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, func, select
@@ -22,9 +23,11 @@ from ..config import caminho_banco, pasta_imagens
 from ..core import layout as L
 from ..core.marca import ATRIBUICAO, COPYRIGHT, NOME
 from ..core.qr import formatar_chave, letras, sugerir_senha
+from .. import correcoes as C
 from ..db import (
     Aluno,
     Alternativa,
+    Correcao,
     Prova,
     ProvaQuestao,
     Questao,
@@ -55,6 +58,11 @@ def _ir(url: str, msg: str | None = None, erro: bool = False) -> RedirectRespons
     if msg:
         url += ("&" if "?" in url else "?") + ("erro=" if erro else "msg=") + quote(msg)
     return RedirectResponse(url, status_code=303)
+
+
+def _nota(valor: float) -> str:
+    """Nota com uma casa decimal e vírgula: 7,5."""
+    return f"{valor:.1f}".replace(".", ",")
 
 
 def _nome_arquivo(texto: str) -> str:
@@ -117,6 +125,7 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
     modelos = Jinja2Templates(directory=AQUI / "templates")
     modelos.env.filters['sem_formatacao'] = sem_formatacao
     modelos.env.filters['notas_html'] = notas_html
+    modelos.env.filters['nota'] = _nota
     cores_da_pagina: ContextVar[dict[str, str]] = ContextVar("cores_da_pagina", default={})
     modelos.env.globals.update(
         cor_etiqueta=lambda nome: cores_da_pagina.get().get(normalizar(nome), E_tags.COR_PADRAO),
@@ -814,7 +823,7 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
     def duplicar_prova(pid: int, s: Session = Depends(sessao)):
         """Cópia da prova com as mesmas questões, mas código, embaralhamento e QR novos."""
         p = obter(s, Prova, pid)
-        campos = p.model_dump(exclude={"id", "prova_id", "seed", "chave", "criada_em"})
+        campos = p.model_dump(exclude={"id", "prova_id", "seed", "chave", "criada_em", "anuladas"})
         campos["titulo"] = f"{p.titulo} (cópia)"
         nova = nova_prova(**campos)
         s.add(nova)
@@ -829,6 +838,9 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
         p = obter(s, Prova, pid)
         for pq in s.exec(select(ProvaQuestao).where(ProvaQuestao.prova_id == pid)).all():
             s.delete(pq)
+        for c in s.exec(select(Correcao).where(Correcao.prova_id == pid)).all():
+            C.apagar_arquivos(c)
+            s.delete(c)
         s.delete(p)
         s.commit()
         return _ir("/provas", f"Prova “{p.titulo}” excluída.")
@@ -862,6 +874,160 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
             media_type="application/pdf",
             headers={"Content-Disposition": f'attachment; filename="{_nome_arquivo(p.titulo)}-PROFESSOR.pdf"'},
         )
+
+    # ---- correção pelas fotos (celulares sem o app do Hamming, como o iPhone) ----
+
+    def _itens_numerados(s: Session, pid: int) -> dict[int, Questao]:
+        """Número original (abertas primeiro, como no QR) → questão."""
+        itens = questoes_da_prova(s, pid)
+        itens = [x for x in itens if x[1].tipo == "aberta"] + [x for x in itens if x[1].tipo != "aberta"]
+        return {n: q for n, (_, q) in enumerate(itens, start=1)}
+
+    @app.get("/provas/{pid}/correcao", response_class=HTMLResponse)
+    def correcao_da_prova(pid: int, request: Request, s: Session = Depends(sessao)):
+        p = obter(s, Prova, pid)
+        notas = C.notas_da_prova(s, p)
+        anuladas = C.anuladas_da_prova(p)
+        numeradas = _itens_numerados(s, pid)
+        return pagina(
+            request,
+            "correcao.html",
+            p=p,
+            notas=notas,
+            estatisticas=C.estatisticas(notas, anuladas),
+            questoes=numeradas,
+            fechadas=[n for n, q in numeradas.items() if q.tipo != "aberta"],
+            anuladas=anuladas,
+            media=sum(n.resultado.nota for n in notas) / len(notas) if notas else None,
+        )
+
+    @app.post("/correcao/foto")
+    async def enviar_foto(request: Request, s: Session = Depends(sessao)):
+        conteudo = await request.body()
+        if not conteudo:
+            return JSONResponse({"ok": False, "erro": "Arquivo vazio."})
+        if len(conteudo) > 60 * 1024 * 1024:
+            return JSONResponse({"ok": False, "erro": "Arquivo grande demais (máximo 60 MB)."})
+        try:
+            r = await run_in_threadpool(C.corrigir_foto, s, conteudo)
+        except C.ErroCorrecao as e:
+            return JSONResponse({"ok": False, "erro": str(e)})
+        return JSONResponse({
+            "ok": True,
+            "id": r.correcao.id,
+            "prova": r.prova.id,
+            "titulo": r.prova.titulo,
+            "aluno": r.correcao.aluno,
+            "nota": _nota(r.resultado.nota),
+            "conferir": len(C.duvidosas(r.correcao)),
+            "abertas": r.resultado.abertas_pendentes,
+            "substituiu": r.substituiu,
+        })
+
+    @app.get("/correcoes/{cid}", response_class=HTMLResponse)
+    def ver_correcao(cid: int, request: Request, s: Session = Depends(sessao)):
+        c = obter(s, Correcao, cid)
+        p = obter(s, Prova, c.prova_id)
+        dados = C.dados_da_folha(p, c)
+        resultado = C.avaliar(p, c, dados)
+        ordem = [n.correcao.id for n in C.notas_da_prova(s, p)]
+        i = ordem.index(cid)
+        fracoes = C.notas_abertas(c)
+        abertas = [
+            (k + 1, peso, None if fracoes is None else round(fracoes[k] * peso, 2))
+            for k, peso in enumerate(dados.abertas or ())
+        ]
+        return pagina(
+            request,
+            "correcao_folha.html",
+            p=p,
+            c=c,
+            dados=dados,
+            resultado=resultado,
+            linhas=C.linhas_da_folha(c, dados, resultado),
+            abertas=abertas,
+            anterior=ordem[i - 1] if i > 0 else None,
+            proxima=ordem[i + 1] if i + 1 < len(ordem) else None,
+            posicao=(i + 1, len(ordem)),
+        )
+
+    @app.post("/correcoes/{cid}")
+    async def salvar_correcao(cid: int, request: Request, s: Session = Depends(sessao)):
+        c = obter(s, Correcao, cid)
+        p = obter(s, Prova, c.prova_id)
+        dados = C.dados_da_folha(p, c)
+        form = await request.form()
+        c.aluno = str(form.get("aluno", c.aluno)).strip()[:120]
+        respostas = list(c.respostas)
+        for i in range(dados.questoes):
+            valor = str(form.get(f"r{i}", respostas[i]))
+            if valor in set(letras(dados.bolhas_na_linha(i))) | {"-", "*"}:
+                respostas[i] = valor
+        c.respostas = "".join(respostas)
+        pesos = dados.abertas or ()
+        if pesos:
+            valores = [str(form.get(f"a{k}", "")).strip().replace(",", ".") for k in range(len(pesos))]
+            if all(v == "" for v in valores):
+                c.notas_abertas = ""
+            else:
+                try:
+                    pontos = [float(v) if v else 0.0 for v in valores]
+                except ValueError:
+                    return _ir(f"/correcoes/{cid}", "Digite as notas das questões abertas como números.", erro=True)
+                if any(not 0 <= v <= peso for v, peso in zip(pontos, pesos)):
+                    return _ir(f"/correcoes/{cid}", "A nota de cada questão aberta vai de 0 até o valor da questão.", erro=True)
+                c.notas_abertas = json.dumps([v / peso if peso else 0.0 for v, peso in zip(pontos, pesos)])
+        s.add(c)
+        s.commit()
+        destino = str(form.get("seguir", ""))
+        if destino.isdigit():
+            return _ir(f"/correcoes/{destino}", "Correção salva.")
+        return _ir(f"/correcoes/{cid}", "Correção salva.")
+
+    @app.post("/correcoes/{cid}/excluir")
+    def excluir_correcao(cid: int, s: Session = Depends(sessao)):
+        c = obter(s, Correcao, cid)
+        C.apagar_arquivos(c)
+        s.delete(c)
+        s.commit()
+        return _ir(f"/provas/{c.prova_id}/correcao", "Correção excluída.")
+
+    @app.get("/correcoes/{cid}/foto.jpg")
+    def foto_da_correcao(cid: int, inteira: int = 0, s: Session = Depends(sessao)):
+        c = obter(s, Correcao, cid)
+        p = obter(s, Prova, c.prova_id)
+        dados = C.dados_da_folha(p, c)
+        try:
+            conteudo = C.foto_marcada(c, dados, C.avaliar(p, c, dados), inteira=bool(inteira))
+        except FileNotFoundError:
+            raise HTTPException(404, "Foto não encontrada") from None
+        return Response(conteudo, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+    @app.get("/correcoes/{cid}/nome.png")
+    def nome_da_correcao(cid: int, s: Session = Depends(sessao)):
+        caminho = C.caminho_nome(obter(s, Correcao, cid))
+        if not caminho.is_file():
+            raise HTTPException(404, "Sem recorte do nome")
+        return FileResponse(caminho, media_type="image/png")
+
+    @app.get("/provas/{pid}/notas.csv")
+    def notas_csv(pid: int, s: Session = Depends(sessao)):
+        p = obter(s, Prova, pid)
+        return Response(
+            C.planilha(p, C.notas_da_prova(s, p)).encode("utf-8"),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{_nome_arquivo(p.titulo)}-notas.csv"'},
+        )
+
+    @app.post("/provas/{pid}/anuladas")
+    async def salvar_anuladas(pid: int, request: Request, s: Session = Depends(sessao)):
+        p = obter(s, Prova, pid)
+        form = await request.form()
+        validas = set(_itens_numerados(s, pid))
+        p.anuladas = ",".join(str(n) for n in sorted({int(v) for v in form.getlist("anulada") if str(v).isdigit()} & validas))
+        s.add(p)
+        s.commit()
+        return _ir(f"/provas/{pid}/correcao", "Questões anuladas atualizadas: as notas foram recalculadas.")
 
     # ---- versão nova ----
 

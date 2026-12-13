@@ -17,7 +17,7 @@ a = Analysis(
     pathex=[pasta + "/.."],
     datas=dados,
     hiddenimports=ocultos,
-    excludes=["pytest", "tkinter", "zxingcpp", "pypdfium2"],
+    excludes=["pytest", "tkinter", "pypdfium2"],
 )
 pyz = PYZ(a.pure)
 exe = EXE(

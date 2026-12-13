@@ -6,6 +6,15 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+### Adicionado
+- Correção pelo PC a partir das fotos das folhas, para quem não usa o app Android (iPhone,
+  por exemplo): na página da prova, **Corrigir pelas fotos** recebe várias fotos de uma vez
+  (JPEG, PNG ou HEIC), cada uma vai para a prova certa pelo QR Code e a nota sai na hora.
+  Notas em ordem alfabética com avisos (linhas para conferir, abertas sem nota, nome
+  repetido), conferência de cada folha sobre a foto com a leitura marcada, nota das questões
+  abertas, anulação de questões, acerto por questão e planilha CSV. Lê também as folhas do
+  layout anterior (QR `GP2`/`GP1`).
+
 ## [0.9.0] — 2026-12-13
 
 ### Adicionado

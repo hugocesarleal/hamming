@@ -25,6 +25,9 @@ num QR Code impresso na própria folha: nada depende de servidor ou de conexão.
   quando a turma está cadastrada.
 - PDF pronto para impressão, colorido ou em preto e branco, frente e verso, com o mesmo
   número de páginas para todos os alunos.
+- Correção pelas fotos das folhas, tiradas com qualquer celular (inclusive iPhone): notas,
+  conferência linha a linha sobre a foto, questões abertas, anulação, acerto por questão e
+  planilha CSV.
 - Etiquetas, busca em tudo, duplicação de provas e modo escuro.
 - Backup completo em arquivo ou em um repositório privado do GitHub.
 

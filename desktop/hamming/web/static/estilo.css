@@ -492,3 +492,52 @@ button.etiqueta { font-family: inherit; cursor: pointer; }
 .notas-versao p { margin: 0 0 6px; }
 .progresso-download { display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .progresso-download progress { width: 100%; height: 10px; accent-color: var(--verde); }
+
+/* ---------------------------------------------------------------- Correção pelas fotos */
+.soltar-fotos { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 16px; border: 1.5px dashed var(--linha-forte); border-radius: var(--raio); background: var(--papel); color: var(--verde-texto); text-align: center; cursor: pointer; }
+.soltar-fotos:hover, .soltar-fotos.arrastando, .soltar-fotos:focus-within { border-color: var(--verde); background: var(--verde-claro); }
+.soltar-fotos strong { color: var(--tinta); font-size: 15px; }
+.envios { list-style: none; margin: 0; padding: 0; border: 1px solid var(--linha); border-radius: var(--raio); max-height: 340px; overflow-y: auto; }
+.envios li { display: flex; justify-content: space-between; gap: 16px; padding: 9px 14px; border-bottom: 1px solid var(--linha); font-size: 14px; }
+.envios li:last-child { border-bottom: 0; }
+.envio-nome { font-family: var(--mono); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.envio-estado { text-align: right; }
+.envio-ok .envio-estado { color: var(--verde-texto); }
+.envio-erro .envio-estado { color: var(--terracota); }
+.envio-andamento .envio-estado { color: var(--suave); font-style: italic; }
+.envio-fim { justify-content: flex-end; }
+.nome-manuscrito { display: block; height: 22px; max-width: 100%; margin-top: 4px; border: 1px solid var(--linha); border-radius: var(--raio); background: #fff; }
+.nome-grande { height: auto; width: 100%; max-width: 440px; }
+.avisos-linha { display: flex; flex-wrap: wrap; gap: 6px; }
+.selo { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.selo-conferir { background: #FBF0CC; color: #6B5300; }
+.selo-info { background: var(--verde-claro); color: var(--verde-texto-forte); }
+.selo-erro { background: var(--terracota-claro); color: var(--terracota); }
+.nota-valor { font-size: 16px; color: var(--tinta); }
+.barra-acerto { display: inline-block; vertical-align: middle; width: 110px; height: 8px; border-radius: 4px; background: var(--linha); overflow: hidden; }
+.barra-acerto span { display: block; height: 100%; background: var(--verde); }
+.linha-anulada td { color: var(--suave); }
+.nota-grande { display: flex; flex-direction: column; align-items: flex-end; }
+.nota-grande .num { font: 600 44px/1 var(--serifa); color: var(--verde-texto); }
+.navegar-folhas { display: flex; justify-content: space-between; margin-bottom: 14px; }
+.grade-correcao { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.foto-correcao { position: sticky; top: 16px; overflow: hidden; }
+.foto-correcao img { display: block; width: 100%; height: auto; max-height: calc(100vh - 90px); object-fit: contain; background: #fff; }
+.legenda-foto { padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ponto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid; }
+.ponto-certa { border-color: rgb(46, 125, 82); }
+.ponto-errada { border-color: rgb(192, 70, 38); margin-left: 8px; }
+.ponto-conferir { border-color: rgb(214, 160, 0); border-radius: 2px; margin-left: 8px; }
+.abertas-notas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.abertas-notas label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.tabela-respostas td { padding-top: 7px; padding-bottom: 7px; }
+.tabela-respostas select { min-height: 32px; padding: 2px 8px; }
+.situacao-certa .situacao { color: var(--verde-texto); }
+.situacao-errada .situacao, .situacao-multipla .situacao { color: var(--terracota); }
+.situacao-branco .situacao, .situacao-anulada .situacao { color: var(--suave); }
+.linha-conferir td { background: #FBF3D6; }
+.linha-conferir td:first-child { box-shadow: inset 3px 0 0 #D6A000; }
+[data-tema="escuro"] .selo-conferir { background: #3A3216; color: #E8CF7A; }
+[data-tema="escuro"] .linha-conferir td { background: #2A2614; }
+[data-tema="escuro"] .soltar-fotos { background: var(--papel); }
+@media (max-width: 960px) { .grade-correcao { grid-template-columns: 1fr; } .foto-correcao { position: static; } }

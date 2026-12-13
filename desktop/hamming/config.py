@@ -42,3 +42,10 @@ def caminho_banco() -> Path:
 
 def pasta_imagens() -> Path:
     return pasta_dados() / "imagens"
+
+
+def pasta_correcoes() -> Path:
+    """Fotos das folhas corrigidas no PC."""
+    pasta = pasta_dados() / "correcoes"
+    pasta.mkdir(exist_ok=True)
+    return pasta
