@@ -322,3 +322,13 @@ select.par { width: auto; min-width: 84px; font-family: var(--mono); }
 .previa .formula-destacada img { display: inline-block; }
 .formula { font-family: var(--mono); font-size: 13px; }
 .formula-erro { color: var(--terracota); text-decoration: underline wavy; }
+
+/* Busca */
+.busca-barra { position: relative; display: flex; align-items: center; margin-left: auto; }
+.busca-barra svg { position: absolute; left: 10px; color: var(--lousa-texto); pointer-events: none; }
+.busca-barra input { width: 190px; padding: 7px 10px 7px 32px; border-radius: var(--raio); border: 1px solid rgba(255, 243, 196, .22); background: rgba(255, 255, 255, .06); color: var(--giz); font: 14px var(--sans); transition: width .15s, background .15s; }
+.busca-barra input::placeholder { color: var(--lousa-texto); }
+.busca-barra input:focus { outline: none; width: 260px; background: rgba(255, 255, 255, .12); box-shadow: var(--foco); }
+.grupo-busca { padding: 8px 0 4px; }
+.grupo-busca h2 { font-size: 15px; padding: 12px 24px 4px; display: flex; gap: 8px; align-items: baseline; }
+@media (max-width: 760px) { .busca-barra { display: none; } }

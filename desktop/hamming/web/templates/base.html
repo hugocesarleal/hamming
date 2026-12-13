@@ -20,6 +20,10 @@
         <a href="/questoes" {% if secao == 'questoes' %}aria-current="page"{% endif %}>{{ icone('livro', 17) }}Questões</a>
         <a href="/turmas" {% if secao == 'turmas' %}aria-current="page"{% endif %}>{{ icone('pessoas', 17) }}Turmas</a>
       </nav>
+      <form class="busca-barra" method="get" action="/busca" role="search">
+        <label class="so-leitor" for="busca-topo">Buscar em tudo</label>
+        {{ icone('busca', 16) }}<input id="busca-topo" type="search" name="q" placeholder="Buscar" value="{{ q if secao == 'busca' else '' }}">
+      </form>
       {% block acao_barra %}<a class="btn btn-giz btn-p" href="/provas/nova">{{ icone('mais', 16) }}Nova prova</a>{% endblock %}
     </div>
   </header>

@@ -6,12 +6,26 @@
 <div class="cabecalho">
   <div>
     <h1>Provas</h1>
-    <p class="meta">{{ provas|length }} {{ 'prova' if provas|length == 1 else 'provas' }}</p>
+    <p class="meta">{% if busca or turma %}{{ provas|length }} de {{ total }} {{ 'prova' if total == 1 else 'provas' }}{% else %}{{ total }} {{ 'prova' if total == 1 else 'provas' }}{% endif %}</p>
   </div>
   <a class="btn" href="/provas/nova">{{ icone('mais', 16) }}Nova prova</a>
 </div>
 
 <section class="cartao">
+  {% if total %}
+  <form class="filtros" method="get" action="/provas" role="search">
+    <label class="so-leitor" for="busca">Buscar provas</label>
+    <input id="busca" type="search" name="busca" value="{{ busca }}" placeholder="Título, disciplina, turma ou data">
+    <label class="so-leitor" for="turma">Turma</label>
+    <select id="turma" name="turma" onchange="this.form.submit()">
+      <option value="">Todas as turmas</option>
+      {% for t in turmas.values() %}<option value="{{ t.id }}" {{ 'selected' if turma == t.id|string }}>{{ t.nome }}</option>{% endfor %}
+      <option value="sem" {{ 'selected' if turma == 'sem' }}>Folhas sem nome</option>
+    </select>
+    <button class="btn btn-sec">{{ icone('busca', 16) }}Buscar</button>
+    {% if busca or turma %}<a class="btn btn-fantasma" href="/provas">Limpar</a>{% endif %}
+  </form>
+  {% endif %}
   {% if provas %}
   <div class="rolar">
   <table class="tabela">
@@ -28,6 +42,8 @@
     </tbody>
   </table>
   </div>
+  {% elif busca or turma %}
+    {% call vazio('Nada encontrado', 'Nenhuma prova corresponde a esse filtro. Maiúsculas e acentos não fazem diferença.') %}<a class="btn btn-sec" href="/provas">Limpar filtro</a>{% endcall %}
   {% else %}
     {% call vazio('Nenhuma prova ainda', 'Escolha questões do banco, defina a turma e gere o PDF. Cada aluno recebe uma versão embaralhada.') %}
       <a class="btn" href="/provas/nova">{{ icone('mais', 16) }}Criar a primeira prova</a>

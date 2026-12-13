@@ -96,13 +96,13 @@
       {% if questoes %}
       <div class="banco-filtros">
         <label class="so-leitor" for="filtro">Filtrar questões</label>
-        <input id="filtro" type="search" placeholder="Buscar no enunciado">
+        <input id="filtro" type="search" placeholder="Buscar no banco de questões">
         <label class="so-leitor" for="filtro-tag">Etiqueta</label>
         <select id="filtro-tag"><option value="">Todas as etiquetas</option>{% for t in tags %}<option>{{ t }}</option>{% endfor %}</select>
       </div>
       <ul class="seletor-lista banco-rolagem" id="banco">
         {% for q in questoes %}
-        <li class="sel-item banco-item {{ 'na-prova' if q.id in ids_sel }}" data-id="{{ q.id }}" data-linhas="{{ info[q.id].linhas }}" data-bolhas="{{ info[q.id].bolhas }}" data-tipo="{{ info[q.id].tipo }}" data-texto="{{ q.enunciado|lower }}" data-tags="{{ q.tags|lower }}">
+        <li class="sel-item banco-item {{ 'na-prova' if q.id in ids_sel }}" data-id="{{ q.id }}" data-linhas="{{ info[q.id].linhas }}" data-bolhas="{{ info[q.id].bolhas }}" data-tipo="{{ info[q.id].tipo }}" data-texto="{{ normalizar(q.enunciado ~ ' ' ~ q.tags ~ ' #' ~ q.id) }}" data-tags="{{ q.tags|lower }}">
           <div class="texto">
             <div class="enunciado">{{ q.enunciado }}</div>
             <div class="meta"><span class="num">#{{ q.id }}</span><span class="tipo-q tipo-{{ info[q.id].tipo }}">{{ info[q.id].nome }}</span><span>{{ info[q.id].resumo }}</span>
@@ -251,10 +251,12 @@
   });
 
   function filtrar() {
-    const t = document.getElementById('filtro').value.toLowerCase();
+    const norm = (x) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const palavras = norm(document.getElementById('filtro').value).split(/\s+/).filter(Boolean);
     const tag = document.getElementById('filtro-tag').value.toLowerCase();
     itensBanco().forEach((li) => {
-      li.classList.toggle('oculto', !(li.dataset.texto.includes(t) && (!tag || li.dataset.tags.includes(tag))));
+      const ok = palavras.every((p) => li.dataset.texto.includes(p)) && (!tag || li.dataset.tags.split(',').map((x) => x.trim()).includes(tag));
+      li.classList.toggle('oculto', !ok);
     });
   }
   if (banco) {

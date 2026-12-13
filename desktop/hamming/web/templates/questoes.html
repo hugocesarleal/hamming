@@ -5,22 +5,27 @@
 <div class="cabecalho">
   <div>
     <h1>Banco de questões</h1>
-    <p class="meta">{{ questoes|length }} {{ 'questão' if questoes|length == 1 else 'questões' }}{% if busca or tag %} encontradas{% endif %}</p>
+    <p class="meta">{% if busca or tag or tipo %}{{ questoes|length }} de {{ total }} {{ 'questão' if total == 1 else 'questões' }}{% else %}{{ total }} {{ 'questão' if total == 1 else 'questões' }}{% endif %}</p>
   </div>
   <a class="btn" href="/questoes/nova">{{ icone('mais', 16) }}Nova questão</a>
 </div>
 
 <section class="cartao">
   <form class="filtros" method="get" action="/questoes" role="search">
-    <label class="so-leitor" for="busca">Buscar no enunciado</label>
-    <input id="busca" type="search" name="busca" value="{{ busca }}" placeholder="Buscar no enunciado">
+    <label class="so-leitor" for="busca">Buscar questões</label>
+    <input id="busca" type="search" name="busca" value="{{ busca }}" placeholder="Palavras do enunciado, das alternativas ou etiquetas">
     <label class="so-leitor" for="tag">Etiqueta</label>
     <select id="tag" name="tag" onchange="this.form.submit()">
       <option value="">Todas as etiquetas</option>
       {% for t in tags %}<option value="{{ t }}" {{ 'selected' if t == tag }}>{{ t }}</option>{% endfor %}
     </select>
+    <label class="so-leitor" for="tipo">Tipo</label>
+    <select id="tipo" name="tipo" onchange="this.form.submit()">
+      <option value="">Todos os tipos</option>
+      {% for k, nome in tipos.items() %}<option value="{{ k }}" {{ 'selected' if tipo == k }}>{{ nome }}</option>{% endfor %}
+    </select>
     <button class="btn btn-sec">{{ icone('busca', 16) }}Buscar</button>
-    {% if busca or tag %}<a class="btn btn-fantasma" href="/questoes">Limpar</a>{% endif %}
+    {% if busca or tag or tipo %}<a class="btn btn-fantasma" href="/questoes">Limpar</a>{% endif %}
   </form>
 
   {% if questoes %}
@@ -43,8 +48,8 @@
       <span class="suave">{{ icone('seta', 18) }}</span>
     </a>
     {% endfor %}
-  {% elif busca or tag %}
-    {% call vazio('Nada encontrado', 'Nenhuma questão corresponde a esse filtro.') %}<a class="btn btn-sec" href="/questoes">Limpar filtro</a>{% endcall %}
+  {% elif busca or tag or tipo %}
+    {% call vazio('Nada encontrado', 'Nenhuma questão corresponde a esse filtro. Maiúsculas e acentos não fazem diferença.') %}<a class="btn btn-sec" href="/questoes">Limpar filtro</a>{% endcall %}
   {% else %}
     {% call vazio('O banco está vazio', 'As questões ficam guardadas aqui e podem ser usadas em quantas provas você quiser.') %}
       <a class="btn" href="/questoes/nova">{{ icone('mais', 16) }}Cadastrar a primeira</a>

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. #}
+{% from "_ui.html" import icone, vazio %}
+{% block titulo %}Busca{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div>
+    <h1>Busca</h1>
+    <p class="meta">{% if q %}{{ total }} {{ 'resultado' if total == 1 else 'resultados' }} para “{{ q }}”{% else %}Procure provas, questões, turmas e alunos.{% endif %}</p>
+  </div>
+</div>
+
+<section class="cartao">
+  <form class="filtros" method="get" action="/busca" role="search">
+    <label class="so-leitor" for="busca-geral">Buscar</label>
+    <input id="busca-geral" type="search" name="q" value="{{ q }}" placeholder="Título, enunciado, etiqueta, turma ou aluno" autofocus>
+    <button class="btn btn-sec">{{ icone('busca', 16) }}Buscar</button>
+  </form>
+
+  {% if q and not total %}
+    {% call vazio('Nada encontrado', 'Confira a grafia ou tente menos palavras. Maiúsculas e acentos não fazem diferença.') %}{% endcall %}
+  {% endif %}
+
+  {% if achados.provas %}
+  <div class="grupo-busca">
+    <h2>Provas <span class="suave num">{{ achados.provas|length }}</span></h2>
+    {% for p in achados.provas %}
+    <a class="questao-linha" href="/provas/{{ p.id }}">
+      <div><div class="enunciado">{{ p.titulo }}</div>
+        <div class="meta">{% if p.disciplina %}<span>{{ p.disciplina }}</span>{% endif %}{% if p.data %}<span class="num">{{ p.data.strftime('%d/%m/%Y') }}</span>{% endif %}</div></div>
+      <span class="suave">{{ icone('seta', 18) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if achados.questoes %}
+  <div class="grupo-busca">
+    <h2>Questões <span class="suave num">{{ achados.questoes|length }}</span></h2>
+    {% for qq in achados.questoes %}
+    <a class="questao-linha" href="/questoes/{{ qq.id }}">
+      <div><div class="enunciado">{{ qq.enunciado }}</div>
+        <div class="meta"><span class="num">#{{ qq.id }}</span>{% if qq.tags %}<span class="etiquetas">{% for t in qq.tags.split(',') if t.strip() %}<span class="etiqueta">{{ t.strip() }}</span>{% endfor %}</span>{% endif %}</div></div>
+      <span class="suave">{{ icone('seta', 18) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if achados.turmas or achados.alunos %}
+  <div class="grupo-busca">
+    <h2>Turmas e alunos <span class="suave num">{{ achados.turmas|length + achados.alunos|length }}</span></h2>
+    {% for t in achados.turmas %}
+    <a class="questao-linha" href="/turmas/{{ t.id }}"><div><div class="enunciado">{{ icone('pessoas', 16) }} {{ t.nome }}</div></div><span class="suave">{{ icone('seta', 18) }}</span></a>
+    {% endfor %}
+    {% for a, t in achados.alunos %}
+    <a class="questao-linha" href="/turmas/{{ a.turma_id }}"><div><div class="enunciado">{{ a.nome }}</div>
+      <div class="meta">{% if a.numero %}<span class="num">nº {{ a.numero }}</span>{% endif %}{% if t %}<span>{{ t.nome }}</span>{% endif %}</div></div>
+      <span class="suave">{{ icone('seta', 18) }}</span></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -36,6 +36,7 @@ from ..db import (
 )
 from ..pdf import ErroPDF, gerar_pdf_alunos, gerar_pdf_professor, validar_markup
 from ..pdf.formulas import ErroFormula, formula_svg, tem_formula, validar_formulas
+from ..busca import combina, normalizar, termos
 from ..servicos import TIPO_NOME, ErroProva, gabarito_legivel, info_questao, montar_folhas, necessidades_folha, nova_prova
 
 AQUI = Path(__file__).parent
@@ -59,7 +60,7 @@ def criar_app(engine=None) -> FastAPI:
     app = FastAPI(title="Hamming", docs_url=None, redoc_url=None, openapi_url=None)
     app.mount("/static", StaticFiles(directory=AQUI / "static"), name="static")
     modelos = Jinja2Templates(directory=AQUI / "templates")
-    modelos.env.globals.update(versao=__version__, autoria=ATRIBUICAO, copyright=COPYRIGHT, nome=NOME, letras=letras, tem_formula=tem_formula)
+    modelos.env.globals.update(versao=__version__, autoria=ATRIBUICAO, copyright=COPYRIGHT, nome=NOME, letras=letras, tem_formula=tem_formula, normalizar=normalizar)
 
     def sessao():
         with Session(engine) as s:
@@ -157,17 +158,20 @@ def criar_app(engine=None) -> FastAPI:
 
     # ---------------------------------------------------------------- questões
     @app.get("/questoes", response_class=HTMLResponse)
-    def questoes(request: Request, busca: str = "", tag: str = "", s: Session = Depends(sessao)):
-        consulta = select(Questao).order_by(Questao.id.desc())
-        if busca:
-            consulta = consulta.where(Questao.enunciado.contains(busca))
-        if tag:
-            consulta = consulta.where(Questao.tags.contains(tag))
-        lista = s.exec(consulta).all()
-        todas_tags = sorted({t.strip() for q in s.exec(select(Questao)).all() for t in q.tags.split(",") if t.strip()})
-        alts = {q.id: alternativas_de(s, q.id) for q in lista}
+    def questoes(request: Request, busca: str = "", tag: str = "", tipo: str = "", s: Session = Depends(sessao)):
+        todas = s.exec(select(Questao).order_by(Questao.id.desc())).all()
+        todas_tags = sorted({t.strip() for q in todas for t in q.tags.split(",") if t.strip()}, key=normalizar)
+        alts = {q.id: alternativas_de(s, q.id) for q in todas}
+        palavras = termos(busca)
+        lista = [
+            q for q in todas
+            if (not tag or tag in [t.strip() for t in q.tags.split(",")])
+            and (not tipo or q.tipo == tipo)
+            and combina(palavras, q.enunciado, q.tags, f"#{q.id}", *(a.texto for a in alts[q.id]))
+        ]
         info = {q.id: info_questao(q, alts[q.id]) for q in lista}
-        return pagina(request, "questoes.html", questoes=lista, alts=alts, info=info, busca=busca, tag=tag, tags=todas_tags)
+        return pagina(request, "questoes.html", questoes=lista, alts=alts, info=info, busca=busca, tag=tag,
+                      tipo=tipo, tags=todas_tags, tipos=TIPO_NOME, total=len(todas))
 
     TIPOS_QUESTAO = ["multipla", "vf", "associacao", "ordenacao", "aberta"]
 
@@ -369,11 +373,41 @@ def criar_app(engine=None) -> FastAPI:
 
     # ------------------------------------------------------------------ provas
     @app.get("/provas", response_class=HTMLResponse)
-    def provas(request: Request, s: Session = Depends(sessao)):
-        lista = s.exec(select(Prova).order_by(Prova.id.desc())).all()
-        turmas_ = {t.id: t for t in s.exec(select(Turma)).all()}
+    def provas(request: Request, busca: str = "", turma: str = "", s: Session = Depends(sessao)):
+        todas = s.exec(select(Prova).order_by(Prova.data.desc(), Prova.id.desc())).all()
+        turmas_ = {t.id: t for t in s.exec(select(Turma).order_by(Turma.nome)).all()}
+        palavras = termos(busca)
+
+        def nome_turma(p: Prova) -> str:
+            return turmas_[p.turma_id].nome if p.turma_id in turmas_ else ""
+
+        lista = [
+            p for p in todas
+            if (not turma or (turma == "sem" and p.turma_id not in turmas_) or str(p.turma_id) == turma)
+            and combina(palavras, p.titulo, p.disciplina, p.professor, nome_turma(p),
+                        p.data.strftime("%d/%m/%Y") if p.data else "")
+        ]
         qtd = {p.id: len(questoes_da_prova(s, p.id)) for p in lista}
-        return pagina(request, "provas.html", provas=lista, turmas=turmas_, qtd=qtd)
+        return pagina(request, "provas.html", provas=lista, turmas=turmas_, qtd=qtd, busca=busca, turma=turma, total=len(todas))
+
+    # ------------------------------------------------------------------ busca geral
+    @app.get("/busca", response_class=HTMLResponse)
+    def busca_geral(request: Request, q: str = "", s: Session = Depends(sessao)):
+        palavras = termos(q)
+        achados: dict = {"provas": [], "questoes": [], "turmas": [], "alunos": []}
+        if palavras:
+            turmas_ = {t.id: t for t in s.exec(select(Turma)).all()}
+            for p in s.exec(select(Prova).order_by(Prova.id.desc())).all():
+                if combina(palavras, p.titulo, p.disciplina, p.professor, turmas_[p.turma_id].nome if p.turma_id in turmas_ else ""):
+                    achados["provas"].append(p)
+            for qq in s.exec(select(Questao).order_by(Questao.id.desc())).all():
+                if combina(palavras, qq.enunciado, qq.tags, *(a.texto for a in alternativas_de(s, qq.id))):
+                    achados["questoes"].append(qq)
+            achados["turmas"] = [t for t in turmas_.values() if combina(palavras, t.nome)]
+            achados["alunos"] = [
+                (a, turmas_.get(a.turma_id)) for a in s.exec(select(Aluno).order_by(Aluno.nome)).all() if combina(palavras, a.nome)
+            ]
+        return pagina(request, "busca.html", q=q, achados=achados, total=sum(len(v) for v in achados.values()))
 
     def _form_prova(request: Request, s: Session, p: Prova | None, selecao: dict, erro: str | None = None, campos=None):
         todas = s.exec(select(Questao).order_by(Questao.id.desc())).all()
