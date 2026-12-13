@@ -6,7 +6,9 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
-Fase 5: telas do app para corrigir a turma inteira.
+## [0.5.0] — 2026-12-13
+
+Fase 5: telas do app para corrigir a turma inteira, e a logo do Hamming no QR.
 
 ### Adicionado
 - **Corrigir a leitura à mão.** Na tabela da folha, um toque na linha mostra as opções
@@ -21,7 +23,6 @@ Fase 5: telas do app para corrigir a turma inteira.
   "Aluno:" e mostra no resultado, no histórico e nas notas. O professor pode digitar o
   nome, que vale para a lista e para a planilha. O nome também pode ser corrigido nas
   folhas que já vêm com nome.
-
 - **Logo do Hamming no centro do QR.** O conteúdo do QR passou para um formato compacto
   (GP2: dados em bits e texto no modo alfanumérico do QR), cerca de 3,5× menor. Isso deixa
   usar a correção de erros máxima com a logo no meio e, mesmo assim, o QR fica menos denso
@@ -149,7 +150,9 @@ Fase 1: especificação e núcleo Python.
 - Correção com pesos, questões anuladas e anulação depois da impressão.
 - Vetores de teste em `spec/vetores/` para o app Android.
 
-[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.3.0...HEAD
+[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/hugocesarleal/hamming/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/hugocesarleal/hamming/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/hugocesarleal/hamming/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hugocesarleal/hamming/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/hugocesarleal/hamming/releases/tag/v0.1.0

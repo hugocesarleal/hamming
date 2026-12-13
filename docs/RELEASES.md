@@ -15,8 +15,9 @@ apps compatíveis entre si.
 
 ### Versões do contrato (independentes)
 
-O formato do QR (`GP1`) e o layout da folha (v1) têm versão própria, em `spec/`. Uma
-mudança incompatível cria `GP2` / layout v2, e o app continua lendo as folhas antigas.
+O formato do QR (hoje `GP2`, desde a v0.5.0) e o layout da folha (hoje v2) têm versão
+própria, em `spec/`. Uma mudança incompatível cria um novo formato (`GP3`) ou layout, e o app
+continua lendo as folhas antigas (o `GP2` ainda lê o `GP1`).
 Folhas já impressas nunca podem deixar de ser corrigidas.
 
 ## Commits
