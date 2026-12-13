@@ -68,11 +68,17 @@ Em desenvolvimento. Veja o [CHANGELOG](CHANGELOG.md).
 | [`docs/`](docs/) | [arquitetura](docs/ARQUITETURA.md), [releases](docs/RELEASES.md) e [marca](docs/marca/) |
 | [`spec/`](spec/) | contrato entre PC e celular: [formato do QR](spec/formato-qr.md), [layout da folha](spec/layout-folha.md) e vetores de teste |
 | [`desktop/`](desktop/) | app do PC (Python, FastAPI, Typst) |
-| `android/` | app de correção (Kotlin), ainda não iniciado |
+| [`android/`](android/) | app de correção (Kotlin) |
 
 ## Usar o app do PC
 
-Dê dois cliques em **`Iniciar Hamming.bat`**, na pasta do projeto. Na primeira vez ele
+**Com o instalador (mais fácil):** baixe `Hamming-X.Y.Z-instalador.exe` na
+[release](https://github.com/hugocesarleal/hamming/releases) e dê dois cliques. Não precisa
+de Python nem de permissão de administrador: o Hamming vai para a pasta de programas do
+usuário, com atalho no menu Iniciar (e, se quiser, na área de trabalho). Desinstala-se pelas
+Configurações do Windows; os dados em `Documentos\Hamming` continuam lá.
+
+**Pela pasta do projeto:** dê dois cliques em **`Iniciar Hamming.bat`**, na pasta do projeto. Na primeira vez ele
 prepara o Python do programa (`desktop\.venv`, precisa do Python 3.11+ e de internet).
 Sempre que não houver o atalho **Hamming** na área de trabalho (nunca criado ou apagado),
 ele oferece criá-lo, com o ícone do programa. O atalho abre o Hamming sem janela preta. Se
@@ -88,6 +94,10 @@ cd desktop
 
 O navegador abre em `http://127.0.0.1:8765`. O app só aceita conexões do próprio PC. Os
 dados ficam em `Documentos\Hamming` (troque com a variável `HAMMING_DADOS`).
+
+Para montar o instalador (precisa do [Inno Setup 6](https://jrsoftware.org/isdl.php)):
+`powershell -ExecutionPolicy Bypass -File desktop\instalador\construir.ps1`. Ele gera
+`desktop\dist\Hamming\Hamming.exe` (PyInstaller) e `desktop\dist\Hamming-X.Y.Z-instalador.exe`.
 
 ## Desenvolvimento (desktop)
 

@@ -31,6 +31,9 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 - **Celular: exportar e importar o histórico** (botões no alto do Histórico). Um arquivo JSON
   com as correções, as fotos das folhas, os nomes e as notas das abertas e os códigos das
   provas. Importar no celular novo só acrescenta o que falta.
+- **Instalador para Windows** (`Hamming-X.Y.Z-instalador.exe`): instala sem Python e sem
+  pedir administrador, com atalho no menu Iniciar e, se quiser, na área de trabalho. Abre sem
+  janela preta e desinstala pelas Configurações do Windows sem apagar os dados.
 - **Celular: modo escuro**, com o botão no alto: claro, escuro ou automático (segue o celular).
 
 ### Corrigido

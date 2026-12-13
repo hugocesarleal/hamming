@@ -41,7 +41,9 @@ Folhas já impressas nunca podem deixar de ser corrigidas.
 6. Criar a release no GitHub com as notas do CHANGELOG:
    `gh release create vX.Y.Z --title "vX.Y.Z — resumo" --notes-file <notas>`
 7. Anexar os artefatos, quando existirem:
-   - **PC:** executável para Windows (PyInstaller) e o pacote Python (`.whl`)
+   - **PC:** o instalador para Windows (`desktop\instalador\construir.ps1`, que roda o
+     PyInstaller e o Inno Setup 6 e gera `desktop\dist\Hamming-X.Y.Z-instalador.exe`) e o
+     pacote Python (`.whl`)
    - **Android:** APK assinado
 
 Releases `0.x` são marcadas como *pre-release* no GitHub.
