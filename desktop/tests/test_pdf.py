@@ -11,7 +11,7 @@ from PIL import Image  # noqa: E402
 from conftest import criar_questao  # noqa: E402
 from hamming.core import layout as L  # noqa: E402
 from hamming.core.qr import decodificar, derivar_chave, ler_prova_id  # noqa: E402
-from hamming.db import Aluno, ProvaQuestao, Turma  # noqa: E402
+from hamming.db import Aluno, ProvaQuestao, Questao, Turma  # noqa: E402
 from hamming.pdf import gerar_pdf_alunos, gerar_pdf_professor, validar_markup  # noqa: E402
 from hamming.pdf.imagens import converter_pb, luminancia  # noqa: E402
 from hamming.servicos import montar_folhas, nova_prova  # noqa: E402
@@ -350,3 +350,31 @@ def test_negrito_italico_sublinhado_e_cor(sessao):
 
     assert vermelhos("cor") > 50
     assert vermelhos("pb") == 0  # no preto e branco a cor vira cinza
+
+
+def test_aberta_longa_continua_na_outra_coluna_sem_vazar_da_pagina(sessao):
+    """Uma aberta maior que o espaço da coluna na 1ª página começa na coluna da esquerda e as
+    linhas seguem na da direita (antes, o bloco inteiro pulava de coluna e passava do rodapé)."""
+    aberta = Questao(tipo="aberta", linhas_resposta=12,
+                     enunciado="Explique, com detalhes e exemplos, como funciona o algoritmo pedido. " * 4)
+    sessao.add(aberta)
+    sessao.commit()
+    objetiva = criar_questao(sessao, "Quanto é 2 + 2?")
+    prova = nova_prova(titulo="Aberta longa", versoes=1, alternativas=4)
+    sessao.add(prova)
+    sessao.commit()
+    for ordem, q in enumerate([aberta, objetiva]):
+        sessao.add(ProvaQuestao(prova_id=prova.id, questao_id=q.id, ordem=ordem))
+    sessao.commit()
+    pdf = gerar_pdf_alunos(sessao, prova)
+    img = renderizar(pdf, 0, dpi=100)
+    w, h = img.size
+    px = img.load()
+    # nenhuma linha de resposta (cinza, longa) abaixo do fim do corpo da página
+    for y in range(int(h * 0.94), h):
+        cinzas = sum(1 for x in range(w) if 110 < px[x, y] < 200)
+        assert cinzas < 0.2 * w, f"linha de resposta vazando da página em y={y / h:.1%}"
+    # o enunciado começa na coluna da esquerda
+    texto = pdfium.PdfDocument(pdf)[0].get_textpage()
+    caixa = texto.get_charbox(texto.get_text_range().index("Explique"))
+    assert caixa[0] < pdfium.PdfDocument(pdf)[0].get_width() / 2

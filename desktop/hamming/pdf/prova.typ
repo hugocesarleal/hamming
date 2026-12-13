@@ -97,6 +97,12 @@
 #let dica(texto) = text(8.5pt, fill: suave, font: sans, style: "italic")[#texto]
 #let rotulo(t) = text(weight: "bold", font: sans)[#t]
 
+#let LINHAS-JUNTAS = 2
+#let linha-resposta() = {
+  v(7.5mm, weak: false)
+  line(length: 100%, stroke: 0.4pt + luma(150))
+}
+
 #let corpo-questao(q) = {
   if q.tipo == "multipla" {
     grid(
@@ -128,29 +134,35 @@
     )
   } else {
     dica[Questão aberta: responda aqui no caderno.]
-    for _ in range(q.linhas_resposta) {
-      v(7.5mm, weak: false)
-      line(length: 100%, stroke: 0.4pt + luma(150))
-    }
+    for _ in range(calc.min(q.linhas_resposta, LINHAS-JUNTAS)) { linha-resposta() }
     if q.linhas_resposta == 0 { v(30mm) }
   }
 }
 
-#let questao(q) = block(breakable: q.tipo == "aberta" and q.linhas_resposta > 12, width: 100%, above: 16pt)[
-  #grid(
-    columns: (8mm, 1fr),
-    text(12pt, weight: "bold", fill: destaque, font: sans)[#q.numero],
-    [
-      #conteudo(q.enunciado, q.markup)
-      #if q.imagem != none {
-        v(4pt)
-        align(center, image(q.imagem.arquivo, width: q.imagem.largura * 1mm))
-      }
-      #v(6pt)
-      #corpo-questao(q)
-    ],
-  )
-]
+#let questao-inteira(q) = grid(
+  columns: (8mm, 1fr),
+  text(12pt, weight: "bold", fill: destaque, font: sans)[#q.numero],
+  [
+    #conteudo(q.enunciado, q.markup)
+    #if q.imagem != none {
+      v(4pt)
+      align(center, image(q.imagem.arquivo, width: q.imagem.largura * 1mm))
+    }
+    #v(6pt)
+    #corpo-questao(q)
+  ],
+)
+
+// Questão aberta: enunciado, figura e as primeiras linhas ficam juntos; as demais linhas podem
+// seguir na próxima coluna ou página. Um bloco inteiro maior que a coluna vazaria da página.
+#let questao(q) = if q.tipo == "aberta" {
+  block(breakable: true, width: 100%, above: 16pt)[
+    #block(breakable: false, width: 100%, questao-inteira(q))
+    #pad(left: 8mm)[#for _ in range(q.linhas_resposta - calc.min(q.linhas_resposta, LINHAS-JUNTAS)) { linha-resposta() }]
+  ]
+} else {
+  block(breakable: false, width: 100%, above: 16pt, questao-inteira(q))
+}
 
 #let em-mm(v) = v * 1mm
 // (x, y) em mm na página; dentro do corpo, a origem é o canto das margens.

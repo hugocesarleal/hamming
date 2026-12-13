@@ -6,6 +6,11 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+### Corrigido
+- Questão aberta com muitas linhas no início do caderno pulava a coluna da esquerda e as
+  linhas passavam do rodapé. Agora o enunciado, a figura e as primeiras linhas ficam juntos e
+  as demais linhas continuam na coluna seguinte.
+
 ## [0.7.1] — 2026-12-13
 
 ### Alterado

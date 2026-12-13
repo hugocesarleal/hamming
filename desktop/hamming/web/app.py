@@ -427,13 +427,13 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
                 for n, a in enumerate(a for a in d["alts"] if a["texto"])
             ]
             if len(linhas) < 2:
-                return linhas, "A questão precisa de pelo menos 2 alternativas."
+                return linhas, "Informe ao menos 2 alternativas."
             if sum(a.correta for a in linhas) != 1:
-                return linhas, "Marque qual alternativa é a correta (a correta precisa ter texto)."
+                return linhas, "Marque a alternativa correta (ela precisa ter texto)."
             return linhas, None
         if tipo == "vf":
             if d["vf"] not in ("V", "F"):
-                return [], "Diga se a afirmação é verdadeira ou falsa."
+                return [], "Indique se a afirmação é verdadeira ou falsa."
             return [
                 Alternativa(questao_id=0, ordem=0, texto="Verdadeiro", correta=d["vf"] == "V"),
                 Alternativa(questao_id=0, ordem=1, texto="Falso", correta=d["vf"] == "F"),
@@ -443,18 +443,18 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
             linhas = [Alternativa(questao_id=0, ordem=n, texto=d["opcoes"][k - 1], coluna=1) for n, k in enumerate(numeros)]
             itens = [i for i in d["itens"] if i["texto"]]
             if len(itens) < 2:
-                return linhas, "A associação precisa de pelo menos 2 itens na coluna da esquerda."
+                return linhas, "Informe ao menos 2 itens na coluna A."
             if len(numeros) < len(itens):
-                return linhas, "A coluna da direita precisa ter pelo menos tantas opções quanto a da esquerda."
+                return linhas, "A coluna B precisa ter ao menos tantas opções quanto a coluna A."
             for n, i in enumerate(itens):
                 if i["par"] not in numeros:
-                    return linhas, f"Escolha o par de “{i['texto'][:40]}” entre as opções preenchidas da direita."
+                    return linhas, f"Selecione o par de “{i['texto'][:40]}” entre as opções da coluna B."
                 linhas.append(Alternativa(questao_id=0, ordem=n, texto=i["texto"], coluna=0, par=numeros.index(i["par"])))
             return linhas, None
         if tipo == "ordenacao":
             linhas = [Alternativa(questao_id=0, ordem=n, texto=t) for n, t in enumerate(t for t in d["passos"] if t)]
             if len(linhas) < 2:
-                return linhas, "A ordenação precisa de pelo menos 2 itens."
+                return linhas, "Informe ao menos 2 itens."
             return linhas, None
         return [], None
 
@@ -667,7 +667,7 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
             versoes = int(form.get("versoes") or 1)
             data_prova = date.fromisoformat(str(form["data"])) if form.get("data") else None
         except ValueError:
-            return _form_prova(request, s, p, selecao, "Confira a nota máxima, a data e o número de versões.", campos)
+            return _form_prova(request, s, p, selecao, "Verifique a nota máxima, a data e o número de versões.", campos)
         turma_id = int(form["turma_id"]) if form.get("turma_id") else None
         if form.get("destino") == "avulsas":
             turma_id = None
@@ -682,8 +682,8 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
         elif not escolhidas:
             problema = "Selecione ao menos uma questão."
         elif not chave:
-            problema = ("O código da prova tem 12 letras e números (sem 0, O, 1, I e L), "
-                        "como K7QM-2XPA-9TRD. Use o botão ao lado para gerar um.")
+            problema = ("O código da prova deve ter 12 letras e números (sem 0, O, 1, I e L), "
+                        "como K7QM-2XPA-9TRD.")
         elif nota_maxima <= 0 or versoes < 1 or versoes > 500:
             problema = "Nota máxima deve ser maior que zero e versões entre 1 e 500."
         elif form.get("destino") == "turma" and turma_id is None:

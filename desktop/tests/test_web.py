@@ -48,9 +48,9 @@ def test_turma_com_lista_colada(cliente, engine):
 
 def test_questao_validacoes(cliente):
     r = cliente.post("/questoes/nova", data={"enunciado": "Sem alternativas"})
-    assert "pelo menos 2 alternativas" in r.text
+    assert "ao menos 2 alternativas" in r.text
     r = cliente.post("/questoes/nova", data={"enunciado": "X", "alt_0": "a", "alt_1": "b"})
-    assert "Marque qual alternativa" in r.text
+    assert "Marque a alternativa correta" in r.text
     r = _questao(cliente, "Fórmula $x^2", markup="on")
     assert "Erro na formatação Typst" in r.text
 
@@ -164,12 +164,12 @@ def test_tipos_de_questao_validacoes(cliente):
     r = cliente.post("/questoes/nova", data={"tipo": "vf", "enunciado": "X"})
     assert "verdadeira ou falsa" in r.text
     r = cliente.post("/questoes/nova", data={"tipo": "associacao", "enunciado": "X", "item_0": "a", "item_1": "b", "opcao_0": "1"})
-    assert "pelo menos tantas opções" in r.text
+    assert "ao menos tantas opções" in r.text
     r = cliente.post("/questoes/nova", data={"tipo": "associacao", "enunciado": "X", "item_0": "a", "par_0": "1",
                                              "item_1": "b", "par_1": "3", "opcao_0": "1", "opcao_1": "2"})
-    assert "Escolha o par de “b”" in r.text
+    assert "Selecione o par de “b”" in r.text
     r = cliente.post("/questoes/nova", data={"tipo": "ordenacao", "enunciado": "X", "passo_0": "só um"})
-    assert "pelo menos 2 itens" in r.text
+    assert "ao menos 2 itens" in r.text
 
 
 def test_prova_so_com_abertas_e_recusada(cliente, engine):
