@@ -17,12 +17,15 @@
 #set par(justify: true, leading: 0.6em)
 
 #let versao-atual = state("versao", 0)
-// Página (absoluta) em que o caderno do aluno terminou. As páginas em branco depois dela,
-// do frente e verso, ficam sem divisória e sem rodapé; a própria última página mantém os dois.
-#let fim-do-caderno = state("fim-do-caderno", none)
+// Marcas de início e fim de cada caderno. As páginas em branco depois do fim (frente e
+// verso) ficam sem divisória e sem rodapé; a última página com questões mantém os dois.
+// Usa as marcas do documento inteiro, não um state: o fundo da página é desenhado antes do
+// conteúdo, e um state ainda teria o fim do caderno anterior na 1ª página do seguinte.
 #let depois-do-caderno() = {
-  let fim = fim-do-caderno.get()
-  fim != none and here().page() > fim
+  let p = here().page()
+  let inicio = query(<inicio-caderno>).map(m => m.location().page()).filter(i => i <= p)
+  let fim = query(<fim-caderno>).map(m => m.location().page()).filter(f => f < p)
+  fim.len() > 0 and (inicio.len() == 0 or fim.last() >= inicio.last())
 }
 // Margens: o conteúdo começa em (MX, MY) na página; posicionar() usa coordenadas da página.
 #let MX = 15
@@ -32,9 +35,11 @@
 // Divisória entre as duas colunas de questões: na 1ª página começa abaixo do gabarito.
 #let divisoria-colunas = context {
   if depois-do-caderno() { return }
-  let topo = if counter(page).get().first() == 1 { L.moldura.y + L.moldura.a + 5 } else { MY }
+  // 1ª página do caderno? (não dá para usar counter(page): ele é zerado depois do fundo)
+  let primeira = query(<inicio-caderno>).any(m => m.location().page() == here().page())
+  let topo = if primeira { L.moldura.y + L.moldura.a + 5 } else { MY }
   place(top + left, dx: 105mm, dy: topo * 1mm,
-    line(length: (297 - MB - 3 - topo) * 1mm, angle: 90deg, stroke: 0.5pt + luma(170)))
+    line(length: (297 - MB - 3 - topo) * 1mm, angle: 90deg, stroke: 0.8pt + luma(110)))
 }
 #set page(
   paper: "a4",
@@ -186,7 +191,7 @@
 
 #for (i, f) in d.folhas.enumerate() {
   if i > 0 { pagebreak(to: if d.frente_verso { "odd" } else { none }) }
-  fim-do-caderno.update(none)
+  [#metadata(none)<inicio-caderno>]
   versao-atual.update(f.versao)
   counter(page).update(1)
   cabecalho(f)
@@ -201,5 +206,5 @@
   columns(2, gutter: COLUNAS-GUTTER * 1mm)[
     #for q in f.questoes { questao(q) }
   ]
-  context fim-do-caderno.update(here().page())
+  [#metadata(none)<fim-caderno>]
 }

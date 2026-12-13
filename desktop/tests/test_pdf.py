@@ -196,3 +196,38 @@ def test_rodape_em_toda_pagina_com_conteudo_e_nas_brancas_nao(sessao):
     assert len(com_conteudo) >= 4 and brancas, "o teste precisa de páginas cheias e de páginas em branco"
     assert all("página" in t for t in com_conteudo)
     assert all(not t.strip() for t in brancas)
+
+
+def _tem_divisoria(pagina) -> bool:
+    """Há uma linha vertical no meio da página (x = 105 mm), na metade de baixo?"""
+    img = pagina.render(scale=2).to_pil().convert("L")
+    x = round(105 / 25.4 * 72 * 2)
+    linhas = range(int(img.height * 0.6), int(img.height * 0.8))
+    escuras = sum(1 for y in linhas if min(img.getpixel((x + d, y)) for d in range(-2, 3)) < 180)
+    return escuras > 0.95 * len(linhas)
+
+
+def test_divisoria_das_colunas_em_toda_pagina_de_todo_caderno(sessao):
+    """Inclusive na 1ª página do 2º caderno em diante (o fundo é desenhado antes do conteúdo)."""
+    questoes = [criar_questao(sessao, f"Questão {k} com um enunciado um pouco mais longo para ocupar espaço. " * 3)
+                for k in range(14)]
+    prova = nova_prova(titulo="Divisória", versoes=3, alternativas=4)
+    sessao.add(prova)
+    sessao.commit()
+    for ordem, q in enumerate(questoes):
+        sessao.add(ProvaQuestao(prova_id=prova.id, questao_id=q.id, ordem=ordem))
+    sessao.commit()
+    doc = pdfium.PdfDocument(gerar_pdf_alunos(sessao, prova, frente_verso=True))
+    paginas = [doc[i] for i in range(len(doc))]
+    com_conteudo = [p for p in paginas if "Questão" in p.get_textpage().get_text_range()]
+    brancas = [p for p in paginas if "Questão" not in p.get_textpage().get_text_range()]
+    assert len(com_conteudo) >= 6 and brancas
+    assert all(_tem_divisoria(p) for p in com_conteudo)
+    assert not any(_tem_divisoria(p) for p in brancas)
+    # na 1ª página de cada caderno a linha começa abaixo do gabarito, sem cortar o QR
+    for p in paginas:
+        if "Nota" in p.get_textpage().get_text_range():
+            img = p.render(scale=2).to_pil().convert("L")
+            x = round(105 / 25.4 * 72 * 2)
+            topo = range(int(img.height * 0.115), int(img.height * 0.14))  # entre o cabeçalho e o gabarito
+            assert all(img.getpixel((x, y)) > 200 for y in topo), "divisória cortando o cabeçalho"
