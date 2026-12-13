@@ -58,7 +58,7 @@
 #let conteudo(texto, markup) = if markup {
   eval(texto, mode: "markup")
 } else {
-  com-formulas(texto)
+  com-formulas(texto, pb: d.at("modo", default: "cor") == "pb")
 }
 
 #let linha-em-branco = box(width: 1fr, baseline: 1pt, line(length: 100%, stroke: 0.5pt))

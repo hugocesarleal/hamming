@@ -24,7 +24,7 @@ from ..core.qr import letras, rotulos_do_tipo
 from ..db import Prova
 from ..servicos import TIPO_NOME, Folha, gabarito_legivel, montar_folhas
 from . import imagens
-from .formulas import modelo_texto, pasta_pacotes
+from .formulas import modelo_texto, pasta_pacotes, sem_formatacao
 
 Modo = Literal["cor", "pb"]
 
@@ -196,6 +196,7 @@ def _dados_documento(prova: Prova, folhas: list[Folha], pasta: Path, modo: Modo,
         "autoria": ATRIBUICAO,
         "frente_verso": frente_verso,
         "cores": {"destaque": COR_TINTA if modo == "cor" else "#000000", "suave": "#555555"},
+        "modo": modo,
         "layout": dados_layout(folhas[0].dados.questoes, prova.alternativas),
         "folhas": lista,
     }
@@ -275,12 +276,12 @@ def questoes_originais(folha: Folha) -> list[dict]:
         por_numero[folha.dados.ordem_original[k]] = qi
     def markup_valido(qi) -> bool:
         # cortar a marcação no meio pode quebrá-la: aí o resumo sai como texto simples
-        return qi.questao.markup and validar_markup(_resumo(qi.questao.enunciado)) is None
+        return qi.questao.markup and validar_markup(_resumo(sem_formatacao(qi.questao.enunciado))) is None
 
     return [
         {
             "numero": n,
-            "enunciado": _resumo(qi.questao.enunciado),
+            "enunciado": _resumo(sem_formatacao(qi.questao.enunciado)),
             "markup": markup_valido(qi),
             "tipo": TIPO_NOME.get(qi.tipo, qi.tipo),
             "peso": f"{qi.peso:g}".replace(".", ","),

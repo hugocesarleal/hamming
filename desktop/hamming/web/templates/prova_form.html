@@ -7,7 +7,7 @@
 <li class="sel-item" data-id="{{ q.id }}" data-linhas="{{ info[q.id].linhas if q.id in info else 1 }}" data-bolhas="{{ info[q.id].bolhas if q.id in info else 0 }}" data-tipo="{{ info[q.id].tipo if q.id in info else '' }}">
   <span class="ordem">{{ n }}</span>
   <div class="texto">
-    <div class="enunciado">{{ q.enunciado }}</div>
+    <div class="enunciado">{{ q.enunciado|sem_formatacao }}</div>
     <div class="meta">{% if q.id in info %}<span class="num">#{{ q.id }}</span><span class="tipo-q tipo-{{ info[q.id].tipo }}">{{ info[q.id].nome }}</span><span>{{ info[q.id].resumo }}</span>{% endif %}</div>
     <input type="hidden" name="q_{{ q.id }}" value="on">
     <input type="hidden" name="pos_{{ q.id }}" value="{{ n }}" class="pos">

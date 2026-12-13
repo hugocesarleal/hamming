@@ -36,13 +36,13 @@
     {% set lista = alts[q.id] %}
     <a class="questao-linha" href="/questoes/{{ q.id }}">
       <div>
-        <div class="enunciado">{{ q.enunciado }}</div>
+        <div class="enunciado">{{ q.enunciado|sem_formatacao }}</div>
         <div class="meta">
           <span class="num">#{{ q.id }}</span>
           <span class="tipo-q tipo-{{ info[q.id].tipo }}">{{ info[q.id].nome }}</span>
           <span>{{ info[q.id].resumo }}</span>
           {% if q.tipo == 'vf' %}{% for a in lista %}{% if a.correta %}<span style="display:inline-flex;align-items:center;gap:6px">resposta <span class="bolha bolha-cheia">{{ 'V' if loop.first else 'F' }}</span></span>{% endif %}{% endfor %}{% endif %}
-          {% if q.tipo == 'multipla' %}{% for a in lista %}{% if a.correta %}<span title="Alternativa correta: {{ a.texto }}" style="display:inline-flex;align-items:center;gap:6px">certa <span class="bolha bolha-cheia">{{ letras(6)[loop.index0] }}</span></span>{% endif %}{% endfor %}{% endif %}
+          {% if q.tipo == 'multipla' %}{% for a in lista %}{% if a.correta %}<span title="Alternativa correta: {{ a.texto|sem_formatacao }}" style="display:inline-flex;align-items:center;gap:6px">certa <span class="bolha bolha-cheia">{{ letras(6)[loop.index0] }}</span></span>{% endif %}{% endfor %}{% endif %}
           {% if q.imagem %}<span class="etiqueta etiqueta-neutra">{{ icone('imagem', 12) }}imagem</span>{% endif %}
           {% if q.markup or tem_formula(q.enunciado) %}<span class="etiqueta etiqueta-neutra">fórmulas</span>{% endif %}
           {% if q.tags %}<span class="etiquetas">{% for t in q.tags.split(',') if t.strip() %}<a class="etiqueta" href="/questoes?tag={{ t.strip()|urlencode }}">{{ t.strip() }}</a>{% endfor %}</span>{% endif %}

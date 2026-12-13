@@ -81,7 +81,7 @@
     {% for pq, q in itens %}
       <tr>
         <td class="num">{{ loop.index }}</td>
-        <td><a class="principal" href="/questoes/{{ q.id }}">{{ q.enunciado|truncate(150) }}</a>
+        <td><a class="principal" href="/questoes/{{ q.id }}">{{ q.enunciado|sem_formatacao|truncate(150) }}</a>
           <span class="tipo-q tipo-{{ info[q.id].tipo }}">{{ info[q.id].nome }}</span>
           {% if pq.fixa %} <span class="etiqueta etiqueta-neutra">{{ icone('cadeado', 12) }}posição fixa</span>{% endif %}</td>
         <td class="direita num">{{ '%g' % pq.peso }}</td>

@@ -39,7 +39,7 @@
     <h2>Questões <span class="suave num">{{ achados.questoes|length }}</span></h2>
     {% for qq in achados.questoes %}
     <a class="questao-linha" href="/questoes/{{ qq.id }}">
-      <div><div class="enunciado">{{ qq.enunciado }}</div>
+      <div><div class="enunciado">{{ qq.enunciado|sem_formatacao }}</div>
         <div class="meta"><span class="num">#{{ qq.id }}</span>{% if qq.tags %}<span class="etiquetas">{% for t in qq.tags.split(',') if t.strip() %}<span class="etiqueta">{{ t.strip() }}</span>{% endfor %}</span>{% endif %}</div></div>
       <span class="suave">{{ icone('seta', 18) }}</span>
     </a>

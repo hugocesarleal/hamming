@@ -323,3 +323,30 @@ def test_pdf_do_professor_lista_questoes_com_markup_cortada(sessao):
     texto = pdfium.PdfDocument(gerar_pdf_professor(sessao, prova))[0].get_textpage().get_text_range()
     assert "Quanto vale" in texto and "*x = 3*" not in texto  # marcação interpretada
     assert "Leia" in texto
+
+
+def test_negrito_italico_sublinhado_e_cor(sessao):
+    from hamming.pdf.formulas import sem_formatacao
+
+    texto = r"<b>Negrito</b>, <i>itálico</i>, <u>sublinhado</u> e <cor=#C0392B>VERMELHO \(x^2\)</cor> <cor=errada>fim</cor>"
+    assert sem_formatacao(texto) == r"Negrito, itálico, sublinhado e VERMELHO \(x^2\) <cor=errada>fim"
+    prova = nova_prova(titulo="Formatação", versoes=1, alternativas=4)
+    sessao.add(prova)
+    sessao.commit()
+    q = criar_questao(sessao, texto)
+    q2 = criar_questao(sessao, "Fechada </b> sem abrir <b>sem fechar")  # marcas soltas não quebram
+    for k, qq in enumerate([q, q2]):
+        sessao.add(ProvaQuestao(prova_id=prova.id, questao_id=qq.id, ordem=k))
+    sessao.commit()
+
+    def vermelhos(modo):
+        pdf = pdfium.PdfDocument(gerar_pdf_alunos(sessao, prova, modo=modo))
+        pagina = pdf[0]
+        conteudo = pagina.get_textpage().get_text_range()
+        assert "<b>" not in conteudo and "</cor>" not in conteudo and "<cor=errada>" in conteudo
+        assert "Negrito" in conteudo and "VERMELHO" in conteudo
+        img = pagina.render(scale=2).to_pil().convert("RGB")
+        return sum(1 for r, g, b in img.getdata() if r > 150 and g < 90 and b < 90)
+
+    assert vermelhos("cor") > 50
+    assert vermelhos("pb") == 0  # no preto e branco a cor vira cinza

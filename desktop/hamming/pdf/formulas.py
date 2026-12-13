@@ -38,6 +38,15 @@ def formulas_de(texto: str) -> list[str]:
     return [a if a is not None else b for a, b in FORMULA.findall(texto or "")]
 
 
+#: Marcas dos botões de formatação do editor: <b>, <i>, <u> e <cor=#RRGGBB> (ver texto.typ).
+FORMATACAO = re.compile(r"</?(?:b|i|u)>|<cor=#[0-9A-Fa-f]{6}>|</cor>")
+
+
+def sem_formatacao(texto: str | None) -> str:
+    """O texto sem as marcas de negrito, itálico, sublinhado e cor (para listas e buscas)."""
+    return FORMATACAO.sub("", texto or "")
+
+
 def tem_formula(texto: str) -> bool:
     return bool(FORMULA.search(texto or ""))
 

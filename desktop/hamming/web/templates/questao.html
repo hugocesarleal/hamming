@@ -39,8 +39,23 @@
           <label for="enunciado" class="so-leitor">Enunciado</label>
           <textarea id="enunciado" name="enunciado" rows="5" required placeholder="Escreva a pergunta…">{{ q.enunciado if q else '' }}</textarea>
           <div class="ferramentas-texto">
+            <div class="barra-formato" role="toolbar" aria-label="Formatação do texto">
+              <button type="button" class="formato" data-formato="b" title="Negrito (Ctrl+B)" aria-label="Negrito"><b>B</b></button>
+              <button type="button" class="formato" data-formato="i" title="Itálico (Ctrl+I)" aria-label="Itálico"><i>I</i></button>
+              <button type="button" class="formato" data-formato="u" title="Sublinhado (Ctrl+U)" aria-label="Sublinhado"><u>U</u></button>
+              <span class="formato-cor">
+                <button type="button" class="formato" id="botao-cor" title="Cor da letra" aria-label="Cor da letra" aria-haspopup="true" aria-expanded="false"><span class="letra-cor">A</span><span class="faixa-cor" id="faixa-cor"></span></button>
+                <div class="paleta-cor oculto" id="paleta-cor" role="menu" aria-label="Cores">
+                  {% for nome_cor, hex in [('Vermelho', '#C0392B'), ('Laranja', '#D35400'), ('Verde', '#2E7D32'), ('Azul', '#1F5FAD'), ('Roxo', '#6C3483'), ('Cinza', '#6B6B6B')] %}
+                  <button type="button" class="amostra" role="menuitem" data-cor="{{ hex }}" title="{{ nome_cor }}" aria-label="{{ nome_cor }}" style="background:{{ hex }}"></button>
+                  {% endfor %}
+                  <label class="amostra amostra-outra" title="Outra cor"><span aria-hidden="true">+</span><span class="so-leitor">Outra cor</span><input type="color" id="outra-cor" value="#C0392B"></label>
+                  <button type="button" class="sem-cor" role="menuitem" data-cor="">Automática (sem cor)</button>
+                </div>
+              </span>
+            </div>
             <button type="button" class="btn btn-sec btn-p" id="abrir-formula"><span class="simbolo" aria-hidden="true">√x</span>Inserir fórmula</button>
-            <span class="ajuda">Também nas alternativas e itens: clique no campo e depois aqui.</span>
+            <span class="ajuda">Selecione o texto e use os botões. Valem também nas alternativas e itens: clique no campo e depois aqui.</span>
           </div>
           <details class="ajuda avancado" {{ 'open' if q and q.markup }}><summary>Formatação avançada</summary>
             <label class="marcar"><input type="checkbox" name="markup" id="markup" {{ 'checked' if q and q.markup }}><span>Escrever em marcação Typst</span></label>
@@ -235,16 +250,38 @@
     return span;
   }
 
-  // Escreve o texto do professor no elemento, trocando \( \) e \[ \] pelo desenho da fórmula.
+  // Fórmulas \( \) e \[ \], e as marcas dos botões: <b>, <i>, <u>, <cor=#RRGGBB> (iguais às do PDF).
+  const PECA = /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|<(\/?)(b|i|u|cor)(?:=(#[0-9A-Fa-f]{6}))?>/g;
+
+  // Escreve o texto do professor no elemento: fórmulas desenhadas e formatação aplicada.
   function escrever(el, texto) {
     if (form.markup && form.markup.checked) { el.appendChild(document.createTextNode(texto)); return; }
+    const estilos = [];
+    const vestir = (no) => {
+      if (!estilos.length) return no;
+      const span = document.createElement('span');
+      for (const [tipo, valor] of estilos) {
+        if (tipo === 'b') span.style.fontWeight = '700';
+        else if (tipo === 'i') span.style.fontStyle = 'italic';
+        else if (tipo === 'u') span.style.textDecoration = 'underline';
+        else span.style.color = valor;
+      }
+      span.appendChild(no);
+      return span;
+    };
     let pos = 0;
-    for (const m of texto.matchAll(FORMULA)) {
-      if (m.index > pos) el.appendChild(document.createTextNode(texto.slice(pos, m.index)));
-      el.appendChild(pecaFormula(m[1] !== undefined ? m[1] : m[2], m[1] === undefined));
+    for (const m of texto.matchAll(PECA)) {
+      if (m.index > pos) el.appendChild(vestir(document.createTextNode(texto.slice(pos, m.index))));
+      if (m[4]) {
+        if (m[3] === '/') {
+          for (let k = estilos.length - 1; k >= 0; k--) if (estilos[k][0] === m[4]) { estilos.splice(k, 1); break; }
+        } else if (m[4] !== 'cor' || m[5]) estilos.push([m[4], m[5]]);
+      } else {
+        el.appendChild(vestir(pecaFormula(m[1] !== undefined ? m[1] : m[2], m[1] === undefined)));
+      }
       pos = m.index + m[0].length;
     }
-    if (pos < texto.length) el.appendChild(document.createTextNode(texto.slice(pos)));
+    if (pos < texto.length) el.appendChild(vestir(document.createTextNode(texto.slice(pos))));
   }
 
   function tipo() { return form.querySelector('input[name=tipo]:checked')?.value || 'multipla'; }
@@ -408,6 +445,63 @@
     alvo.setRangeText(texto, i, f, 'end');
     alvo.focus();
     desenhar();
+  });
+
+  // ---- Negrito, itálico, sublinhado e cor -------------------------------------------
+  // Põe marcas em volta do trecho selecionado no último campo usado (ou tira, se já tiver).
+  const TYPST = { b: ['*', '*'], i: ['_', '_'], u: ['#underline[', ']'] };
+  function marcas(tipo, cor) {
+    if (form.markup && form.markup.checked) return tipo === 'cor' ? ['#text(fill: rgb("' + cor + '"))[', ']'] : TYPST[tipo];
+    return tipo === 'cor' ? ['<cor=' + cor + '>', '</cor>'] : ['<' + tipo + '>', '</' + tipo + '>'];
+  }
+  function formatar(tipo, cor) {
+    const el = alvo, v = el.value;
+    let i = el.selectionStart ?? v.length, f = el.selectionEnd ?? v.length;
+    if (tipo === 'cor' && !cor) {
+      // "Automática": tira as cores do trecho (e a que o envolve)
+      const antes = v.slice(0, i).match(/<cor=#[0-9A-Fa-f]{6}>$/), depois = v.slice(f).match(/^<\/cor>/);
+      if (antes && depois) { i -= antes[0].length; f += depois[0].length; }
+      const limpo = v.slice(i, f).replace(/<cor=#[0-9A-Fa-f]{6}>|<\/cor>/g, '');
+      el.setRangeText(limpo, i, f, 'select');
+    } else {
+      const [abre, fecha] = marcas(tipo, cor);
+      const antes = v.slice(0, i), depois = v.slice(f);
+      if (tipo !== 'cor' && antes.endsWith(abre) && depois.startsWith(fecha)) {
+        el.setRangeText(v.slice(i, f), i - abre.length, f + fecha.length, 'select');  // já tinha: desfaz
+      } else {
+        el.setRangeText(abre + v.slice(i, f) + fecha, i, f, 'end');
+        el.setSelectionRange(i + abre.length, f + abre.length);
+      }
+    }
+    el.focus();
+    desenhar();
+  }
+  const paleta = document.getElementById('paleta-cor');
+  const botaoCor = document.getElementById('botao-cor');
+  function mostrarPaleta(abrir) {
+    paleta.classList.toggle('oculto', !abrir);
+    botaoCor.setAttribute('aria-expanded', abrir);
+  }
+  // os botões não tiram o foco (e a seleção) do campo de texto
+  document.querySelectorAll('.barra-formato button').forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
+  document.querySelectorAll('[data-formato]').forEach((b) => b.addEventListener('click', () => formatar(b.dataset.formato)));
+  botaoCor.addEventListener('click', () => mostrarPaleta(paleta.classList.contains('oculto')));
+  paleta.querySelectorAll('[data-cor]').forEach((b) => b.addEventListener('click', () => {
+    mostrarPaleta(false);
+    if (b.dataset.cor) document.getElementById('faixa-cor').style.background = b.dataset.cor;
+    formatar('cor', b.dataset.cor);
+  }));
+  document.getElementById('outra-cor').addEventListener('change', (e) => {
+    mostrarPaleta(false);
+    const cor = e.target.value.toUpperCase();
+    document.getElementById('faixa-cor').style.background = cor;
+    formatar('cor', cor);
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.formato-cor')) mostrarPaleta(false); });
+  form.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target !== alvo) return;
+    const tecla = { b: 'b', i: 'i', u: 'u' }[e.key.toLowerCase()];
+    if (tecla) { e.preventDefault(); formatar(tecla); }
   });
 
   form.addEventListener('input', desenhar);

@@ -35,7 +35,7 @@ from ..db import (
     salvar_preferencia,
 )
 from ..pdf import ErroPDF, gerar_pdf_alunos, gerar_pdf_professor, validar_markup
-from ..pdf.formulas import ErroFormula, formula_svg, tem_formula, validar_formulas
+from ..pdf.formulas import ErroFormula, formula_svg, sem_formatacao, tem_formula, validar_formulas
 from ..backup import ClienteGitHub, ErroGitHub, fazer_backup, restaurar
 from ..busca import combina, juntar_etiquetas, normalizar, tem_etiqueta, termos, todas_as_etiquetas
 from ..servicos import TIPO_NOME, ErroProva, gabarito_legivel, info_questao, montar_folhas, necessidades_folha, nova_prova
@@ -101,6 +101,7 @@ def criar_app(engine=None) -> FastAPI:
                                      status_code=403)
         return await seguir(request)
     modelos = Jinja2Templates(directory=AQUI / "templates")
+    modelos.env.filters['sem_formatacao'] = sem_formatacao
     modelos.env.globals.update(versao=__version__, autoria=ATRIBUICAO, copyright=COPYRIGHT, nome=NOME, letras=letras, tem_formula=tem_formula, normalizar=normalizar)
 
     def sessao():
@@ -274,7 +275,7 @@ def criar_app(engine=None) -> FastAPI:
             q for q in todas
             if tem_etiqueta(q.tags, tag)
             and (not tipo or q.tipo == tipo)
-            and combina(palavras, q.enunciado, q.tags, f"#{q.id}", *(a.texto for a in alts[q.id]))
+            and combina(palavras, sem_formatacao(q.enunciado), q.tags, f"#{q.id}", *(sem_formatacao(a.texto) for a in alts[q.id]))
         ]
         info = {q.id: info_questao(q, alts[q.id]) for q in lista}
         return pagina(request, "questoes.html", questoes=lista, alts=alts, info=info, busca=busca, tag=tag,
@@ -514,7 +515,7 @@ def criar_app(engine=None) -> FastAPI:
                 if combina(palavras, p.titulo, p.disciplina, p.professor, p.tags, turmas_[p.turma_id].nome if p.turma_id in turmas_ else ""):
                     achados["provas"].append(p)
             for qq in s.exec(select(Questao).order_by(Questao.id.desc())).all():
-                if combina(palavras, qq.enunciado, qq.tags, *(a.texto for a in alternativas_de(s, qq.id))):
+                if combina(palavras, sem_formatacao(qq.enunciado), qq.tags, *(sem_formatacao(a.texto) for a in alternativas_de(s, qq.id))):
                     achados["questoes"].append(qq)
             achados["turmas"] = [t for t in turmas_.values() if combina(palavras, t.nome)]
             achados["alunos"] = [
