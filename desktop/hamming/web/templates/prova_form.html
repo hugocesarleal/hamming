@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icone, trilha, campo_etiquetas %}
+{% from "_ui.html" import icone, trilha, campo_etiquetas, marcador %}
 {% block titulo %}{{ 'Editar prova' if p else 'Nova prova' }}{% endblock %}
 {% macro v(nome, padrao='') %}{{ campos[nome] if nome in campos else padrao }}{% endmacro %}
 
@@ -56,7 +56,7 @@
           <label for="instrucoes">Instruções no cabeçalho <span class="opcional">· opcional</span></label>
           <textarea id="instrucoes" name="instrucoes" rows="2" placeholder="Ex.: Leia com atenção. Use caneta azul ou preta.">{{ v('instrucoes', p.instrucoes if p else '') }}</textarea>
         </div>
-        {{ campo_etiquetas('tags', v('tags', p.tags if p else ''), sugestoes, 'Separadas por vírgula. Servem para filtrar a lista de provas, e as questões novas criadas aqui já vêm com elas.') }}
+        {{ campo_etiquetas('tags', v('tags', p.tags if p else ''), sugestoes, 'Tecle Enter para pôr cada uma. Servem para filtrar a lista de provas, e as questões novas criadas aqui já vêm com elas.') }}
       </div>
     </section>
 
@@ -97,8 +97,10 @@
       <div class="banco-filtros {{ 'oculto' if not questoes }}">
         <label class="so-leitor" for="filtro">Filtrar questões</label>
         <input id="filtro" type="search" placeholder="Buscar no banco de questões">
-        <label class="so-leitor" for="filtro-tag">Etiqueta</label>
-        <select id="filtro-tag"><option value="">Todas as etiquetas</option>{% for t in tags %}<option>{{ t }}</option>{% endfor %}</select>
+      </div>
+      <div class="filtro-etiquetas banco-etiquetas {{ 'oculto' if not tags }}" id="filtro-tag" role="group" aria-label="Filtrar por etiqueta" data-valor="">
+        <button type="button" class="etiqueta etiqueta-todas ativa" data-filtro="">Todas</button>
+        {% for t in tags %}<button type="button" class="etiqueta etiqueta-cor" data-filtro="{{ t }}" style="--cor: {{ cor_etiqueta(t) }}">{{ marcador() }}{{ t }}</button>{% endfor %}
       </div>
       <ul class="seletor-lista banco-rolagem" id="banco">
         {% for q in questoes %}{% include "_item_banco.html" %}{% endfor %}
@@ -243,14 +245,21 @@
   function filtrar() {
     const norm = (x) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const palavras = norm(document.getElementById('filtro').value).split(/\s+/).filter(Boolean);
-    const tag = norm(document.getElementById('filtro-tag').value);
+    const tag = norm(document.getElementById('filtro-tag').dataset.valor);
     itensBanco().forEach((li) => {
       const ok = palavras.every((p) => li.dataset.texto.includes(p)) && (!tag || li.dataset.tags.split(',').map((x) => x.trim()).includes(tag));
       li.classList.toggle('oculto', !ok);
     });
   }
   document.getElementById('filtro').addEventListener('input', filtrar);
-  document.getElementById('filtro-tag').addEventListener('change', filtrar);
+  document.getElementById('filtro-tag').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-filtro]');
+    if (!b) return;
+    const caixa = e.currentTarget;
+    caixa.dataset.valor = b.dataset.filtro;
+    caixa.querySelectorAll('[data-filtro]').forEach((x) => x.classList.toggle('ativa', x === b));
+    filtrar();
+  });
 
   // Nova questão sem sair da página: o formulário de questão abre numa janela por cima.
   const janela = document.getElementById('dialogo-questao');
@@ -273,10 +282,17 @@
     banco.prepend(li);
     document.getElementById('banco-vazio')?.remove();
     document.querySelector('.banco-filtros').classList.remove('oculto');
-    const select = document.getElementById('filtro-tag');
-    const existentes = new Set([...select.options].map((o) => o.value));
+    const fileira = document.getElementById('filtro-tag');
+    const existentes = new Set([...fileira.querySelectorAll('[data-filtro]')].map((b) => b.dataset.filtro));
     li.querySelectorAll('.meta .etiqueta').forEach((t) => {
-      if (!existentes.has(t.textContent)) select.add(new Option(t.textContent, t.textContent));
+      const nome = t.textContent.trim();
+      if (existentes.has(nome)) return;
+      const b = t.cloneNode(true);
+      const botao = document.createElement('button');
+      botao.type = 'button'; botao.className = 'etiqueta etiqueta-cor'; botao.dataset.filtro = nome;
+      botao.style.cssText = b.style.cssText; botao.append(...b.childNodes);
+      fileira.appendChild(botao);
+      fileira.classList.remove('oculto');
     });
     adicionar(li);
     naProva.lastElementChild.scrollIntoView({ block: 'center', behavior: 'smooth' });

@@ -86,6 +86,13 @@ class ProvaQuestao(SQLModel, table=True):
     fixa: bool = False
 
 
+class EtiquetaCor(SQLModel, table=True):
+    """Cor de cada etiqueta (a chave é o nome normalizado: sem acentos e minúsculo)."""
+
+    chave: str = Field(primary_key=True)
+    cor: str  # "#RRGGBB"
+
+
 class Preferencia(SQLModel, table=True):
     chave: str = Field(primary_key=True)
     valor: str

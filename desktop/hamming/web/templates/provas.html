@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icone, vazio %}
+{% from "_ui.html" import icone, vazio, etiqueta, filtro_etiquetas %}
 {% block titulo %}Provas{% endblock %}
 {% block acao_barra %}{% endblock %}
 {% block conteudo %}
@@ -22,16 +22,11 @@
       {% for t in turmas.values() %}<option value="{{ t.id }}" {{ 'selected' if turma == t.id|string }}>{{ t.nome }}</option>{% endfor %}
       <option value="sem" {{ 'selected' if turma == 'sem' }}>Folhas sem nome</option>
     </select>
-    {% if tags %}
-    <label class="so-leitor" for="tag">Etiqueta</label>
-    <select id="tag" name="tag" onchange="this.form.submit()">
-      <option value="">Todas as etiquetas</option>
-      {% for t in tags %}<option value="{{ t }}" {{ 'selected' if t == tag }}>{{ t }}</option>{% endfor %}
-    </select>
-    {% endif %}
+    {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
     <button class="btn btn-sec">{{ icone('busca', 16) }}Buscar</button>
     {% if busca or turma or tag %}<a class="btn btn-fantasma" href="/provas">Limpar</a>{% endif %}
   </form>
+  {{ filtro_etiquetas(request, tags, tag) }}
   {% endif %}
   {% if provas %}
   <div class="rolar">
@@ -40,7 +35,7 @@
     <tbody>
       {% for p in provas %}
       <tr>
-        <td><a class="principal" href="/provas/{{ p.id }}">{{ p.titulo }}</a>{% if p.disciplina %}<div class="pequeno suave">{{ p.disciplina }}</div>{% endif %}{% if p.tags %}<div class="etiquetas">{% for t in p.tags.split(',') if t.strip() %}<a class="etiqueta" href="/provas?tag={{ t.strip()|urlencode }}">{{ t.strip() }}</a>{% endfor %}</div>{% endif %}</td>
+        <td><a class="principal" href="/provas/{{ p.id }}">{{ p.titulo }}</a>{% if p.disciplina %}<div class="pequeno suave">{{ p.disciplina }}</div>{% endif %}{% if p.tags %}<div class="etiquetas">{% for t in lista_etiquetas(p.tags) %}{{ etiqueta(t, '/provas?tag=' ~ t|urlencode) }}{% endfor %}</div>{% endif %}</td>
         <td>{% if p.turma_id in turmas %}{{ icone('pessoas', 16) }} {{ turmas[p.turma_id].nome }}{% else %}<span class="suave">{{ p.versoes }} folhas sem nome</span>{% endif %}</td>
         <td class="direita num">{{ qtd[p.id] }}</td>
         <td class="direita num">{{ p.data.strftime('%d/%m/%Y') if p.data else '—' }}</td>

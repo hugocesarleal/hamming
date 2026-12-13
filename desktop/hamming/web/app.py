@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
+from contextvars import ContextVar
 from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import quote, urlsplit
@@ -37,7 +39,9 @@ from ..db import (
 from ..pdf import ErroPDF, gerar_pdf_alunos, gerar_pdf_professor, validar_markup
 from ..pdf.formulas import ErroFormula, formula_svg, sem_formatacao, tem_formula, validar_formulas
 from ..backup import ClienteGitHub, ErroGitHub, fazer_backup, restaurar
+from .. import etiquetas as E_tags
 from ..busca import combina, juntar_etiquetas, normalizar, tem_etiqueta, termos, todas_as_etiquetas
+from ..busca import etiquetas as etiquetas_de
 from ..servicos import TIPO_NOME, ErroProva, gabarito_legivel, info_questao, montar_folhas, necessidades_folha, nova_prova
 
 AQUI = Path(__file__).parent
@@ -102,6 +106,12 @@ def criar_app(engine=None) -> FastAPI:
         return await seguir(request)
     modelos = Jinja2Templates(directory=AQUI / "templates")
     modelos.env.filters['sem_formatacao'] = sem_formatacao
+    cores_da_pagina: ContextVar[dict[str, str]] = ContextVar("cores_da_pagina", default={})
+    modelos.env.globals.update(
+        cor_etiqueta=lambda nome: cores_da_pagina.get().get(normalizar(nome), E_tags.COR_PADRAO),
+        lista_etiquetas=etiquetas_de,
+        paleta_etiquetas=E_tags.PALETA,
+    )
     modelos.env.globals.update(versao=__version__, autoria=ATRIBUICAO, copyright=COPYRIGHT, nome=NOME, letras=letras, tem_formula=tem_formula, normalizar=normalizar)
 
     def sessao():
@@ -112,11 +122,22 @@ def criar_app(engine=None) -> FastAPI:
         ctx.setdefault("msg", request.query_params.get("msg"))
         ctx.setdefault("erro", request.query_params.get("erro"))
         ctx.setdefault("embutida", request.query_params.get("embutida") == "1")
+        with Session(engine) as s:
+            cores_da_pagina.set(E_tags.garantir_cores(s))
         return modelos.TemplateResponse(request, nome, ctx)
+
+    def _cores_escolhidas(s: Session, form) -> None:
+        """Cores sorteadas no formulário para as etiquetas novas (o professor já as viu)."""
+        try:
+            escolhidas = json.loads(str(form.get("tags_cores") or "{}"))
+        except ValueError:
+            escolhidas = {}
+        if isinstance(escolhidas, dict):
+            E_tags.garantir_cores(s, {str(k): str(v) for k, v in escolhidas.items()})
 
     def etiquetas_usadas(s: Session) -> list[str]:
         """Etiquetas de todas as questões e provas, para sugerir nos formulários."""
-        return todas_as_etiquetas(*s.exec(select(Questao.tags)).all(), *s.exec(select(Prova.tags)).all())
+        return E_tags.todas(s)
 
     def obter(s: Session, modelo, id_: int):
         obj = s.get(modelo, id_)
@@ -451,6 +472,7 @@ def criar_app(engine=None) -> FastAPI:
             a.questao_id = rascunho.id
             s.add(a)
         s.commit()
+        _cores_escolhidas(s, form)
         if request.query_params.get("embutida") == "1":
             # Aberta dentro da página da prova: avisa a página, que põe a questão na prova.
             return pagina(request, "questao_salva.html", questao_id=rascunho.id)
@@ -650,6 +672,7 @@ def criar_app(engine=None) -> FastAPI:
             sel.prova_id = p.id
             s.add(sel)
         s.commit()
+        _cores_escolhidas(s, form)
         if dados["professor"]:
             salvar_preferencia(s, "professor", dados["professor"])
         return _ir(f"/provas/{p.id}", "Prova salva.")
@@ -695,6 +718,40 @@ def criar_app(engine=None) -> FastAPI:
             modo_padrao=preferencia(s, "modo_impressao", "pb"),
             frente_verso_padrao=preferencia(s, "frente_verso", "0") == "1",
         )
+
+    # --------------------------------------------------------------- etiquetas
+    @app.get("/etiquetas", response_class=HTMLResponse)
+    def pagina_etiquetas(request: Request, s: Session = Depends(sessao)):
+        uso = E_tags.uso(s)
+        lista = [(t, *uso.get(normalizar(t), (0, 0))) for t in E_tags.todas(s)]
+        return pagina(request, "etiquetas.html", lista=lista)
+
+    @app.post("/etiquetas/cor")
+    async def cor_da_etiqueta(request: Request, s: Session = Depends(sessao)):
+        form = await request.form()
+        try:
+            E_tags.definir_cor(s, str(form.get("nome", "")), str(form.get("cor", "")))
+        except ValueError as erro:
+            return _ir("/etiquetas", str(erro), erro=True)
+        return _ir("/etiquetas")
+
+    @app.post("/etiquetas/renomear")
+    async def renomear_etiqueta(request: Request, s: Session = Depends(sessao)):
+        form = await request.form()
+        de, para = str(form.get("nome", "")), " ".join(str(form.get("novo", "")).split())
+        juntou = normalizar(para) != normalizar(de) and any(normalizar(t) == normalizar(para) for t in E_tags.todas(s))
+        try:
+            E_tags.renomear(s, de, para)
+        except ValueError as erro:
+            return _ir("/etiquetas", str(erro), erro=True)
+        return _ir("/etiquetas", f"“{de}” foi juntada com “{para}”." if juntou else f"Etiqueta renomeada para “{para}”.")
+
+    @app.post("/etiquetas/apagar")
+    async def apagar_etiqueta(request: Request, s: Session = Depends(sessao)):
+        form = await request.form()
+        nome = str(form.get("nome", ""))
+        n = E_tags.apagar(s, nome)
+        return _ir("/etiquetas", f"Etiqueta “{nome}” tirada de {n} {'item' if n == 1 else 'itens'}.")
 
     @app.post("/provas/{pid}/duplicar")
     def duplicar_prova(pid: int, s: Session = Depends(sessao)):

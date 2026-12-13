@@ -60,16 +60,48 @@
 </nav>
 {%- endmacro %}
 
-{# Campo de etiquetas: texto separado por vírgula + as etiquetas já usadas, para clicar. #}
-{% macro campo_etiquetas(id, valor, sugestoes, ajuda, exemplo='sistemas digitais, bimestre 1') -%}
-<div class="campo campo-etiquetas">
-  <label for="{{ id }}">Etiquetas <span class="opcional">· opcional</span></label>
-  <input id="{{ id }}" type="text" name="tags" value="{{ valor }}" placeholder="{{ exemplo }}" autocomplete="off" data-etiquetas>
+{# Marcador das etiquetas (a cor vem de cada etiqueta). #}
+{% macro marcador(tam=12) -%}
+<svg class="marcador" width="{{ tam }}" height="{{ tam }}" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a2 2 0 012 2v16.5L12 15.6 4 21.5V5a2 2 0 012-2z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+{%- endmacro %}
+
+{# Uma etiqueta: ficha com o marcador na cor dela. Com href vira link (filtro). #}
+{% macro etiqueta(t, href=None, ativa=False) -%}
+{%- if href -%}
+<a class="etiqueta etiqueta-cor {{ 'ativa' if ativa }}" href="{{ href }}" style="--cor: {{ cor_etiqueta(t) }}" {{ 'aria-current="true"'|safe if ativa }}>{{ marcador() }}{{ t }}</a>
+{%- else -%}
+<span class="etiqueta etiqueta-cor" style="--cor: {{ cor_etiqueta(t) }}">{{ marcador() }}{{ t }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# Fileira de etiquetas para filtrar uma lista (links que trocam só o parâmetro "tag"). #}
+{% macro filtro_etiquetas(request, tags, tag) -%}
+{% if tags %}
+<div class="filtro-etiquetas" role="group" aria-label="Filtrar por etiqueta">
+  <a class="etiqueta etiqueta-todas {{ 'ativa' if not tag }}" href="{{ request.url.remove_query_params('tag') }}">Todas</a>
+  {% for t in tags %}{{ etiqueta(t, request.url.include_query_params(tag=t), normalizar(t) == normalizar(tag)) }}{% endfor %}
+  <a class="gerenciar-etiquetas" href="/etiquetas">{{ icone('editar', 14) }}Gerenciar</a>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{# Campo de etiquetas: fichas coloridas + caixa para escrever (Enter ou vírgula põe a etiqueta).
+   O valor vai no campo escondido "tags", separado por vírgula. #}
+{% macro campo_etiquetas(id, valor, sugestoes, ajuda, exemplo='Escreva e tecle Enter') -%}
+<div class="campo campo-etiquetas" data-campo-etiquetas="{{ id }}" data-paleta="{{ paleta_etiquetas|join(',') }}">
+  <label for="{{ id }}-texto">Etiquetas <span class="opcional">· opcional</span></label>
+  <input type="hidden" id="{{ id }}" name="tags" value="{{ valor }}" data-etiquetas>
+  <input type="hidden" name="tags_cores" value="{}">
+  <div class="caixa-etiquetas">
+    <span class="fichas" aria-live="polite">{% for t in lista_etiquetas(valor) %}<span class="etiqueta etiqueta-cor" style="--cor: {{ cor_etiqueta(t) }}">{{ marcador() }}{{ t }}</span>{% endfor %}</span>
+    <input id="{{ id }}-texto" type="text" placeholder="{{ exemplo }}" list="{{ id }}-lista" autocomplete="off" enterkeyhint="done">
+  </div>
+  <datalist id="{{ id }}-lista">{% for t in sugestoes %}<option value="{{ t }}">{% endfor %}</datalist>
   <span class="ajuda">{{ ajuda }}</span>
   {% if sugestoes %}
-  <div class="sugestoes-etiquetas" data-campo="{{ id }}" aria-label="Etiquetas já usadas">
-    <span class="ajuda">Já usadas:</span>
-    {% for t in sugestoes %}<button type="button" class="etiqueta etiqueta-botao" data-etiqueta="{{ t }}" aria-pressed="false">{{ t }}</button>{% endfor %}
+  <div class="sugestoes-etiquetas" aria-label="Etiquetas já usadas">
+    <span class="ajuda">Clique para pôr:</span>
+    {% for t in sugestoes %}<button type="button" class="etiqueta etiqueta-cor etiqueta-botao" data-etiqueta="{{ t }}" data-cor="{{ cor_etiqueta(t) }}" style="--cor: {{ cor_etiqueta(t) }}">{{ marcador() }}{{ t }}</button>{% endfor %}
   </div>
   {% endif %}
 </div>

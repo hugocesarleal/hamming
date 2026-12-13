@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icone, trilha %}
+{% from "_ui.html" import icone, trilha, etiqueta %}
 {% block titulo %}{{ p.titulo }}{% endblock %}
 {% block conteudo %}
 <div class="cabecalho">
@@ -12,7 +12,7 @@
       {% if p.data %}<span class="num">{{ p.data.strftime('%d/%m/%Y') }}</span>{% endif %}
       <span>{{ itens|length }} {{ 'questão' if itens|length == 1 else 'questões' }}</span>
       <span>{% if turma %}{{ turma.nome }} · {{ alunos|length }} alunos{% else %}{{ p.versoes }} folhas sem nome{% endif %}</span>
-      {% if p.tags %}<span class="etiquetas">{% for t in p.tags.split(',') if t.strip() %}<a class="etiqueta" href="/provas?tag={{ t.strip()|urlencode }}">{{ t.strip() }}</a>{% endfor %}</span>{% endif %}
+      {% if p.tags %}<span class="etiquetas">{% for t in lista_etiquetas(p.tags) %}{{ etiqueta(t, '/provas?tag=' ~ t|urlencode) }}{% endfor %}</span>{% endif %}
     </p>
   </div>
   <div class="linha-acoes">

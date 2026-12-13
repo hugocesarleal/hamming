@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icone, vazio %}
+{% from "_ui.html" import icone, vazio, etiqueta, filtro_etiquetas %}
 {% block titulo %}Questões{% endblock %}
 {% block conteudo %}
 <div class="cabecalho">
@@ -17,11 +17,7 @@
   <form class="filtros" method="get" action="/questoes" role="search">
     <label class="so-leitor" for="busca">Buscar questões</label>
     <input id="busca" type="search" name="busca" value="{{ busca }}" placeholder="Palavras do enunciado, das alternativas ou etiquetas">
-    <label class="so-leitor" for="tag">Etiqueta</label>
-    <select id="tag" name="tag" onchange="this.form.submit()">
-      <option value="">Todas as etiquetas</option>
-      {% for t in tags %}<option value="{{ t }}" {{ 'selected' if t == tag }}>{{ t }}</option>{% endfor %}
-    </select>
+    {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
     <label class="so-leitor" for="tipo">Tipo</label>
     <select id="tipo" name="tipo" onchange="this.form.submit()">
       <option value="">Todos os tipos</option>
@@ -30,6 +26,7 @@
     <button class="btn btn-sec">{{ icone('busca', 16) }}Buscar</button>
     {% if busca or tag or tipo %}<a class="btn btn-fantasma" href="/questoes">Limpar</a>{% endif %}
   </form>
+  {{ filtro_etiquetas(request, tags, tag) }}
 
   {% if questoes %}
     {% for q in questoes %}
@@ -45,7 +42,7 @@
           {% if q.tipo == 'multipla' %}{% for a in lista %}{% if a.correta %}<span title="Alternativa correta: {{ a.texto|sem_formatacao }}" style="display:inline-flex;align-items:center;gap:6px">certa <span class="bolha bolha-cheia">{{ letras(6)[loop.index0] }}</span></span>{% endif %}{% endfor %}{% endif %}
           {% if q.imagem %}<span class="etiqueta etiqueta-neutra">{{ icone('imagem', 12) }}imagem</span>{% endif %}
           {% if q.markup or tem_formula(q.enunciado) %}<span class="etiqueta etiqueta-neutra">fórmulas</span>{% endif %}
-          {% if q.tags %}<span class="etiquetas">{% for t in q.tags.split(',') if t.strip() %}<a class="etiqueta" href="/questoes?tag={{ t.strip()|urlencode }}">{{ t.strip() }}</a>{% endfor %}</span>{% endif %}
+          {% if q.tags %}<span class="etiquetas">{% for t in lista_etiquetas(q.tags) %}{{ etiqueta(t) }}{% endfor %}</span>{% endif %}
         </div>
       </div>
       <span class="suave">{{ icone('seta', 18) }}</span>

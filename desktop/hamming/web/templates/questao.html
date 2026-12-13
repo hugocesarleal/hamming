@@ -162,7 +162,7 @@
     <section class="cartao">
       <div class="cartao-cab"><h2>Ajustes</h2></div>
       <div class="corpo campos">
-        {{ campo_etiquetas('tags', q.tags if q else tags_iniciais, sugestoes, 'Separadas por vírgula. Servem para filtrar o banco e a escolha de questões da prova.') }}
+        {{ campo_etiquetas('tags', q.tags if q else tags_iniciais, sugestoes, 'Tecle Enter para pôr cada uma. Servem para filtrar o banco e a escolha de questões da prova.') }}
         <label class="marcar" id="campo-embaralhar"><input type="checkbox" name="embaralhar" {{ 'checked' if not q or q.embaralhar_alternativas }}>{{ icone('embaralhar', 16) }}<span id="rotulo-embaralhar">Embaralhar alternativas</span></label>
       </div>
       <div class="cartao-rodape">

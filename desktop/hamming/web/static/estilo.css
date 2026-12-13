@@ -170,7 +170,6 @@ a.etiqueta:hover { background: var(--verde); color: #fff; }
 .etiqueta-botao { border: 1px dashed var(--linha-forte); background: transparent; color: var(--suave); cursor: pointer; font-family: inherit; }
 .etiqueta-botao:hover { border-color: var(--verde); color: var(--verde-escuro); }
 .etiqueta-botao[aria-pressed="true"] { border-style: solid; border-color: var(--verde-claro); background: var(--verde-claro); color: var(--verde-escuro); }
-.etiqueta-botao[aria-pressed="true"]::before { content: "✓"; }
 .etiqueta-botao:focus-visible { outline: none; box-shadow: var(--foco); }
 
 /* Nova questão aberta por cima da prova */
@@ -377,3 +376,49 @@ select.par { width: auto; min-width: 84px; font-family: var(--mono); }
 .amostra-outra input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .sem-cor { grid-column: 1 / -1; border: 0; background: transparent; color: var(--suave); font: inherit; font-size: 13px; text-align: left; cursor: pointer; padding: 2px 0; }
 .sem-cor:hover { color: var(--tinta); text-decoration: underline; }
+
+/* Etiquetas coloridas: ficha clara no tom da etiqueta, com o marcador na cor cheia */
+.etiqueta-cor { --cor: #6B6B6B; background: color-mix(in srgb, var(--cor) 11%, #fff); color: color-mix(in srgb, var(--cor) 72%, #1C1A17); border: 1px solid color-mix(in srgb, var(--cor) 26%, #fff); padding: 1px 8px 1px 6px; }
+.etiqueta-cor .marcador { color: var(--cor); flex: none; }
+a.etiqueta-cor:hover, button.etiqueta-cor:hover { background: color-mix(in srgb, var(--cor) 20%, #fff); color: color-mix(in srgb, var(--cor) 80%, #1C1A17); }
+.etiqueta-cor.ativa { background: var(--cor); border-color: var(--cor); color: #fff; }
+.etiqueta-cor.ativa .marcador { color: #fff; }
+.etiqueta-cor:focus-visible { outline: none; box-shadow: var(--foco); }
+button.etiqueta { font-family: inherit; cursor: pointer; }
+.etiqueta-botao.etiqueta-cor { border-style: dashed; background: transparent; }
+.etiqueta-botao.etiqueta-cor::after { content: "+"; font-weight: 700; margin-left: 2px; color: var(--cor); }
+
+/* Fileira de filtro por etiqueta */
+.filtro-etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 20px 14px; }
+.banco-etiquetas { padding: 0 0 10px; }
+.etiqueta-todas { border: 1px solid var(--linha-forte); background: transparent; color: var(--suave); text-decoration: none; }
+.etiqueta-todas.ativa { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.gerenciar-etiquetas { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--suave); text-decoration: none; }
+.gerenciar-etiquetas:hover { color: var(--tinta); text-decoration: underline; }
+
+/* Campo de etiquetas: fichas + caixa de texto */
+.caixa-etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 42px; padding: 6px 8px; border: 1px solid var(--linha-forte); border-radius: var(--raio); background: var(--cartao); cursor: text; }
+.caixa-etiquetas:focus-within { border-color: var(--verde); box-shadow: var(--foco); }
+.caixa-etiquetas .fichas { display: contents; }
+.caixa-etiquetas input[type=text] { flex: 1 1 120px; min-width: 120px; border: 0; padding: 4px 2px; background: transparent; box-shadow: none; outline: none; font: inherit; }
+.tirar-etiqueta { border: 0; background: transparent; color: inherit; opacity: .6; cursor: pointer; font: 600 14px/1 var(--sans); padding: 0 0 0 4px; }
+.tirar-etiqueta:hover { opacity: 1; }
+.sugestoes-etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+
+/* Página "Etiquetas" */
+.lista-etiquetas { list-style: none; margin: 0; padding: 0; }
+.linha-etiqueta { display: grid; grid-template-columns: minmax(180px, 1.2fr) auto auto; align-items: center; gap: 12px 20px; padding: 14px 20px; border-top: 1px solid var(--linha); }
+.linha-etiqueta:first-child { border-top: 0; }
+.etiqueta-nome { display: flex; align-items: center; gap: 12px; }
+.marcador-grande { color: var(--cor); display: inline-flex; }
+.etiqueta-nome a { color: inherit; }
+.cores-etiqueta { display: flex; flex-wrap: wrap; gap: 6px; }
+.cores-etiqueta .amostra { width: 22px; height: 22px; }
+.amostra.escolhida { box-shadow: 0 0 0 2px var(--cartao), 0 0 0 4px var(--tinta); }
+.acoes-etiqueta { display: flex; align-items: flex-start; gap: 4px; justify-content: flex-end; }
+.renomear[open] { flex-basis: 100%; }
+.renomear form { margin-top: 8px; }
+.renomear summary { list-style: none; }
+.renomear summary::-webkit-details-marker { display: none; }
+.btn-perigo-texto { color: var(--terracota); }
+@media (max-width: 760px) { .linha-etiqueta { grid-template-columns: 1fr; } .acoes-etiqueta { justify-content: flex-start; } }

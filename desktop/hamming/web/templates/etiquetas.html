@@ -1,0 +1,72 @@
+{# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. #}
+{% extends "base.html" %}
+{% from "_ui.html" import icone, vazio, etiqueta, marcador %}
+{% block titulo %}Etiquetas{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div>
+    <h1>Etiquetas</h1>
+    <p class="meta">Organize questões e provas. Mudanças aqui valem em todo lugar onde a etiqueta aparece.</p>
+  </div>
+</div>
+
+<section class="cartao">
+  {% if lista %}
+  <ul class="lista-etiquetas">
+    {% for t, nq, np in lista %}
+    <li class="linha-etiqueta" style="--cor: {{ cor_etiqueta(t) }}">
+      <div class="etiqueta-nome">
+        <span class="marcador-grande">{{ marcador(22) }}</span>
+        <div>
+          <strong>{{ t }}</strong>
+          <div class="pequeno suave">
+            {% if nq %}<a href="/questoes?tag={{ t|urlencode }}">{{ nq }} {{ 'questão' if nq == 1 else 'questões' }}</a>{% endif %}
+            {% if nq and np %} · {% endif %}
+            {% if np %}<a href="/provas?tag={{ t|urlencode }}">{{ np }} {{ 'prova' if np == 1 else 'provas' }}</a>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <form method="post" action="/etiquetas/cor" class="cores-etiqueta" aria-label="Cor de {{ t }}">
+        <input type="hidden" name="nome" value="{{ t }}">
+        {% for c in paleta_etiquetas %}
+        <button class="amostra {{ 'escolhida' if c == cor_etiqueta(t) }}" name="cor" value="{{ c }}" style="background: {{ c }}" title="Usar esta cor" aria-label="Cor {{ c }}" aria-pressed="{{ 'true' if c == cor_etiqueta(t) else 'false' }}"></button>
+        {% endfor %}
+        <label class="amostra amostra-outra" title="Outra cor"><span aria-hidden="true">+</span><span class="so-leitor">Outra cor</span>
+          <input type="color" value="{{ cor_etiqueta(t) }}" data-outra></label>
+      </form>
+
+      <div class="acoes-etiqueta">
+        <details class="renomear">
+          <summary class="btn btn-fantasma btn-p">{{ icone('editar', 15) }}Renomear</summary>
+          <form method="post" action="/etiquetas/renomear" class="com-botao">
+            <input type="hidden" name="nome" value="{{ t }}">
+            <label class="so-leitor" for="novo-{{ loop.index }}">Novo nome de {{ t }}</label>
+            <input id="novo-{{ loop.index }}" type="text" name="novo" value="{{ t }}" required list="todas-etiquetas">
+            <button class="btn btn-p">Salvar</button>
+          </form>
+          <p class="ajuda">Com o nome de outra etiqueta, as duas se juntam numa só.</p>
+        </details>
+        <form method="post" action="/etiquetas/apagar" data-titulo="Apagar a etiqueta “{{ t }}”?" data-confirmar="Ela sai de {{ nq + np }} {{ 'item' if nq + np == 1 else 'itens' }}. As questões e provas continuam existindo." data-botao="Apagar etiqueta">
+          <input type="hidden" name="nome" value="{{ t }}">
+          <button class="btn btn-fantasma btn-p btn-perigo-texto" title="Apagar a etiqueta">{{ icone('lixo', 15) }}<span class="so-leitor">Apagar {{ t }}</span></button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <datalist id="todas-etiquetas">{% for t, _, _ in lista %}<option value="{{ t }}">{% endfor %}</datalist>
+  {% else %}
+  {% call vazio('Nenhuma etiqueta ainda', 'Ponha etiquetas nas questões e provas (por exemplo, a matéria ou o bimestre) para achá-las depois. Cada etiqueta ganha uma cor.') %}{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  // "Outra cor": só ganha o nome "cor" (e vai no envio) quando o professor escolhe nele.
+  document.querySelectorAll('[data-outra]').forEach((i) => i.addEventListener('change', () => {
+    i.name = 'cor';
+    i.form.requestSubmit();
+  }));
+</script>
+{% endblock %}

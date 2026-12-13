@@ -2,6 +2,7 @@
 """Fluxo completo pela interface web: turma → questões → prova → PDFs."""
 
 import io
+from urllib.parse import unquote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -321,3 +322,40 @@ def test_duplicar_prova(cliente, engine):
         copia = s.exec(select(ProvaQuestao).where(ProvaQuestao.prova_id == b.id).order_by(ProvaQuestao.ordem)).all()
         assert [(x.questao_id, x.peso, x.fixa) for x in copia] == [(q1, 1.0, False), (q2, 2.5, True)]
     assert cliente.get(f"/provas/{b.id}").status_code == 200
+
+
+def test_gerenciar_etiquetas(cliente, engine):
+    from hamming.db import EtiquetaCor
+    from hamming.etiquetas import PALETA
+
+    _questao(cliente, "Q1", tags="Álgebra, bimestre 1", tags_cores='{"Álgebra": "#1f5fad"}')
+    _questao(cliente, "Q2", tags="algebra linear, bimestre 1")
+    with Session(engine) as s:
+        q1, q2 = s.exec(select(Questao).order_by(Questao.id)).all()
+        cores = {e.chave: e.cor for e in s.exec(select(EtiquetaCor)).all()}
+    # cada etiqueta ganhou uma cor; a sorteada no formulário foi respeitada
+    assert cores["algebra"] == "#1F5FAD" and set(cores) == {"algebra", "bimestre 1", "algebra linear"}
+    assert all(c in PALETA for k, c in cores.items() if k != "algebra")
+    pagina = cliente.get("/etiquetas").text
+    assert "Álgebra" in pagina and "2 questões" in pagina and "--cor: #1F5FAD" in pagina
+    assert "--cor: #1F5FAD" in cliente.get("/questoes").text
+    # trocar a cor
+    cliente.post("/etiquetas/cor", data={"nome": "bimestre 1", "cor": "#00aa00"})
+    with Session(engine) as s:
+        assert s.get(EtiquetaCor, "bimestre 1").cor == "#00AA00"
+    assert cliente.post("/etiquetas/cor", data={"nome": "bimestre 1", "cor": "verde"}, follow_redirects=False).status_code == 303
+    # renomear para um nome que já existe junta as duas (fica a cor da que já existia)
+    r = cliente.post("/etiquetas/renomear", data={"nome": "algebra linear", "novo": " ALGEBRA "}, follow_redirects=False)
+    assert "juntada" in unquote(r.headers["location"])
+    with Session(engine) as s:
+        assert s.get(Questao, q2.id).tags == "ALGEBRA, bimestre 1"
+        assert s.get(EtiquetaCor, "algebra linear") is None and s.get(EtiquetaCor, "algebra").cor == "#1F5FAD"
+    # renomear de verdade leva a cor junto
+    cliente.post("/etiquetas/renomear", data={"nome": "bimestre 1", "novo": "1º bimestre"})
+    with Session(engine) as s:
+        assert s.get(Questao, q1.id).tags == "Álgebra, 1º bimestre"
+        assert s.get(EtiquetaCor, "1o bimestre").cor == "#00AA00"  # chave normalizada
+    # apagar tira de todo lugar, mas a questão fica
+    cliente.post("/etiquetas/apagar", data={"nome": "algebra"})
+    with Session(engine) as s:
+        assert [q.tags for q in s.exec(select(Questao).order_by(Questao.id))] == ["1º bimestre", "1º bimestre"]

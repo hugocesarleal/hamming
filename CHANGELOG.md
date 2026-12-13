@@ -12,6 +12,14 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
   paleta e "outra cor"; no modo preto e branco ela vira um cinza escuro legível.
 - **Duplicar prova**, para segunda chamada, recuperação ou outra turma: mesmas questões, pesos
   e posições fixas, com código, embaralhamento e QR novos.
+- **Etiquetas coloridas.** Cada etiqueta ganha uma cor sorteada e aparece como ficha com um
+  marcador nessa cor. No formulário, escreva e tecle Enter (ou clique numa já usada) e tire
+  pelo ×. As listas de provas e questões e a escolha de questões da prova filtram por fichas.
+  Nova página **Etiquetas** (link "Gerenciar"): mudar a cor, renomear, juntar duas (renomeando
+  uma com o nome da outra) e apagar, valendo em todas as questões e provas.
+
+### Corrigido
+- A linha de cada questão no banco tinha um link dentro de outro e se desmontava no navegador.
 
 ## [0.6.0] — 2026-12-13
 
