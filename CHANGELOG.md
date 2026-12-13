@@ -6,6 +6,10 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+## [0.6.0] — 2026-12-13
+
+Fase 6: anulação e estatísticas por questão, impressão sem surpresas e etiquetas.
+
 ### Adicionado
 - **Anular questão depois da prova.** Em "Notas da prova" → "Questões", cada questão tem
   o botão "Anular questão": ela passa a contar como certa para todos, em todas as versões,
@@ -191,7 +195,8 @@ Fase 1: especificação e núcleo Python.
 - Correção com pesos, questões anuladas e anulação depois da impressão.
 - Vetores de teste em `spec/vetores/` para o app Android.
 
-[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.5.0...HEAD
+[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/hugocesarleal/hamming/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/hugocesarleal/hamming/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/hugocesarleal/hamming/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/hugocesarleal/hamming/compare/v0.2.0...v0.3.0
