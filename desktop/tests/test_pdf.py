@@ -177,3 +177,22 @@ def test_formulas_latex_no_caderno(sessao):
     texto = "".join(pdfium.PdfDocument(pdf)[i].get_textpage().get_text_range() for i in range(len(pdfium.PdfDocument(pdf))))
     assert "Quanto vale" in texto and "R$ 10" in texto
     assert "\\frac" not in texto and "\\(" not in texto and "\\sum" not in texto
+
+
+def test_rodape_em_toda_pagina_com_conteudo_e_nas_brancas_nao(sessao):
+    """A última página do caderno também tem rodapé; as em branco do frente e verso, não."""
+    questoes = [criar_questao(sessao, f"Questão {k} com um enunciado um pouco mais longo para ocupar espaço. " * 3)
+                for k in range(14)]
+    prova = nova_prova(titulo="Rodapé", versoes=2, alternativas=4)
+    sessao.add(prova)
+    sessao.commit()
+    for ordem, q in enumerate(questoes):
+        sessao.add(ProvaQuestao(prova_id=prova.id, questao_id=q.id, ordem=ordem))
+    sessao.commit()
+    doc = pdfium.PdfDocument(gerar_pdf_alunos(sessao, prova, frente_verso=True))
+    textos = [doc[i].get_textpage().get_text_range() for i in range(len(doc))]
+    com_conteudo = [t for t in textos if "Questão" in t]
+    brancas = [t for t in textos if "Questão" not in t]
+    assert len(com_conteudo) >= 4 and brancas, "o teste precisa de páginas cheias e de páginas em branco"
+    assert all("página" in t for t in com_conteudo)
+    assert all(not t.strip() for t in brancas)

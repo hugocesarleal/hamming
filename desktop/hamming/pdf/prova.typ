@@ -17,8 +17,13 @@
 #set par(justify: true, leading: 0.6em)
 
 #let versao-atual = state("versao", 0)
-// Fim do caderno de um aluno: as páginas em branco do frente e verso ficam sem divisória.
-#let caderno-terminou = state("caderno-terminou", false)
+// Página (absoluta) em que o caderno do aluno terminou. As páginas em branco depois dela,
+// do frente e verso, ficam sem divisória e sem rodapé; a própria última página mantém os dois.
+#let fim-do-caderno = state("fim-do-caderno", none)
+#let depois-do-caderno() = {
+  let fim = fim-do-caderno.get()
+  fim != none and here().page() > fim
+}
 // Margens: o conteúdo começa em (MX, MY) na página; posicionar() usa coordenadas da página.
 #let MX = 15
 #let MY = 12
@@ -26,7 +31,7 @@
 #let COLUNAS-GUTTER = 10
 // Divisória entre as duas colunas de questões: na 1ª página começa abaixo do gabarito.
 #let divisoria-colunas = context {
-  if caderno-terminou.get() { return }
+  if depois-do-caderno() { return }
   let topo = if counter(page).get().first() == 1 { L.moldura.y + L.moldura.a + 5 } else { MY }
   place(top + left, dx: 105mm, dy: topo * 1mm,
     line(length: (297 - MB - 3 - topo) * 1mm, angle: 90deg, stroke: 0.5pt + luma(170)))
@@ -36,7 +41,7 @@
   margin: (x: MX * 1mm, top: MY * 1mm, bottom: MB * 1mm),
   background: divisoria-colunas,
   footer: context {
-    if caderno-terminou.get() { return }
+    if depois-do-caderno() { return }
     line(length: 100%, stroke: 0.4pt + luma(200))
     v(-6pt)
     text(8pt, fill: suave, font: sans)[#d.titulo #h(1fr) Versão #versao-atual.get() · página #counter(page).display()]
@@ -138,7 +143,7 @@
 // (x, y) em mm na página; dentro do corpo, a origem é o canto das margens.
 #let posicionar(x, y, corpo) = place(top + left, dx: em-mm(x - MX), dy: em-mm(y - MY), corpo)
 
-#let instrucoes-bolhas(f) = text(7.5pt, fill: luma(40), font: sans)[Marque o gabarito preenchendo completamente *uma* bolinha por linha, com caneta azul ou preta. Não rasure e não escreva perto dos quadrados pretos.#if f.abertas == 1 [ A questão 1 é aberta: responda no espaço dela.] else if f.abertas > 1 [ As questões 1 a #f.abertas são abertas: responda no espaço delas.]]
+#let instrucoes-bolhas(f) = text(7.5pt, fill: luma(40), font: sans)[Marque o gabarito preenchendo completamente *uma* bolinha por linha, com caneta azul ou preta. Não rasure e não escreva perto dos quadrados pretos.]
 
 // Bloco de respostas (spec/layout-folha.md): marcadores, QR, grade de bolhas e autoria.
 #let bloco(f) = {
@@ -181,7 +186,7 @@
 
 #for (i, f) in d.folhas.enumerate() {
   if i > 0 { pagebreak(to: if d.frente_verso { "odd" } else { none }) }
-  caderno-terminou.update(false)
+  fim-do-caderno.update(none)
   versao-atual.update(f.versao)
   counter(page).update(1)
   cabecalho(f)
@@ -196,5 +201,5 @@
   columns(2, gutter: COLUNAS-GUTTER * 1mm)[
     #for q in f.questoes { questao(q) }
   ]
-  caderno-terminou.update(true)
+  context fim-do-caderno.update(here().page())
 }
