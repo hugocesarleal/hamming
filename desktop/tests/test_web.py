@@ -297,3 +297,27 @@ def test_recusa_pedidos_de_outros_sites(cliente, engine):
     assert cliente.post(url, headers={"origin": "http://127.0.0.1:8765", "sec-fetch-site": "same-origin"},
                         follow_redirects=False).status_code == 303
     assert cliente.get("/provas", headers={"host": "localhost:8765"}).status_code == 200
+
+
+def test_duplicar_prova(cliente, engine):
+    _questao(cliente, "Primeira")
+    _questao(cliente, "Segunda")
+    with Session(engine) as s:
+        q1, q2 = [q.id for q in s.exec(select(Questao).order_by(Questao.id)).all()]
+    _prova(cliente, [q1, q2], titulo="P1")
+    with Session(engine) as s:
+        original = s.exec(select(Prova)).one()
+        pq = s.exec(select(ProvaQuestao).where(ProvaQuestao.prova_id == original.id, ProvaQuestao.questao_id == q2)).one()
+        pq.peso, pq.fixa = 2.5, True
+        s.add(pq)
+        s.commit()
+        oid = original.id
+    r = cliente.post(f"/provas/{oid}/duplicar", follow_redirects=False)
+    assert r.status_code == 303 and "/editar" in r.headers["location"]
+    with Session(engine) as s:
+        a, b = s.exec(select(Prova).order_by(Prova.id)).all()
+        assert b.titulo == "P1 (cópia)" and b.tags == a.tags and b.nota_maxima == a.nota_maxima
+        assert (b.prova_id, b.seed, b.chave) != (a.prova_id, a.seed, a.chave)
+        copia = s.exec(select(ProvaQuestao).where(ProvaQuestao.prova_id == b.id).order_by(ProvaQuestao.ordem)).all()
+        assert [(x.questao_id, x.peso, x.fixa) for x in copia] == [(q1, 1.0, False), (q2, 2.5, True)]
+    assert cliente.get(f"/provas/{b.id}").status_code == 200

@@ -696,6 +696,20 @@ def criar_app(engine=None) -> FastAPI:
             frente_verso_padrao=preferencia(s, "frente_verso", "0") == "1",
         )
 
+    @app.post("/provas/{pid}/duplicar")
+    def duplicar_prova(pid: int, s: Session = Depends(sessao)):
+        """Cópia da prova com as mesmas questões, mas código, embaralhamento e QR novos."""
+        p = obter(s, Prova, pid)
+        campos = p.model_dump(exclude={"id", "prova_id", "seed", "chave", "criada_em"})
+        campos["titulo"] = f"{p.titulo} (cópia)"
+        nova = nova_prova(**campos)
+        s.add(nova)
+        s.flush()
+        for pq in s.exec(select(ProvaQuestao).where(ProvaQuestao.prova_id == pid).order_by(ProvaQuestao.ordem)).all():
+            s.add(ProvaQuestao(prova_id=nova.id, questao_id=pq.questao_id, ordem=pq.ordem, peso=pq.peso, fixa=pq.fixa))
+        s.commit()
+        return _ir(f"/provas/{nova.id}/editar", "Prova duplicada, com código e embaralhamento novos. Ajuste o título e a turma.")
+
     @app.post("/provas/{pid}/excluir")
     def excluir_prova(pid: int, s: Session = Depends(sessao)):
         p = obter(s, Prova, pid)

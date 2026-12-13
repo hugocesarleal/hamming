@@ -17,6 +17,9 @@
   </div>
   <div class="linha-acoes">
     <a class="btn btn-sec" href="/provas/{{ p.id }}/editar">{{ icone('editar', 16) }}Editar</a>
+    <form method="post" action="/provas/{{ p.id }}/duplicar">
+      <button class="btn btn-sec" title="Para segunda chamada, recuperação ou outra turma">{{ icone('copiar', 16) }}Duplicar</button>
+    </form>
     <form method="post" action="/provas/{{ p.id }}/excluir" data-titulo="Excluir esta prova?" data-confirmar="As folhas já impressas continuam podendo ser corrigidas no celular, com o mesmo código.">
       <button class="btn btn-perigo">{{ icone('lixo', 16) }}Excluir</button>
     </form>

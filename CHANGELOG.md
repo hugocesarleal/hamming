@@ -10,6 +10,8 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 - **Negrito, itálico, sublinhado e cor da letra** no texto das questões (enunciado,
   alternativas e itens), por botões acima do enunciado ou Ctrl+B, Ctrl+I e Ctrl+U. A cor tem
   paleta e "outra cor"; no modo preto e branco ela vira um cinza escuro legível.
+- **Duplicar prova**, para segunda chamada, recuperação ou outra turma: mesmas questões, pesos
+  e posições fixas, com código, embaralhamento e QR novos.
 
 ## [0.6.0] — 2026-12-13
 
