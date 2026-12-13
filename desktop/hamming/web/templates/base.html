@@ -7,6 +7,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Hamming{% endblock %} · Hamming</title>
   <link rel="icon" href="/static/icone.svg" type="image/svg+xml">
+  <script>
+    // Tema antes de desenhar a página (sem piscar): "claro", "escuro" ou "auto" (segue o Windows).
+    (function () {
+      var t = localStorage.getItem('hamming-tema') || 'auto';
+      var escuro = t === 'escuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
+      document.documentElement.dataset.temaEscolhido = t;
+    })();
+  </script>
   <link rel="stylesheet" href="/static/fontes/fontes.css">
   <link rel="stylesheet" href="/static/estilo.css">
 </head>
@@ -25,6 +34,9 @@
         <label class="so-leitor" for="busca-topo">Buscar em tudo</label>
         {{ icone('busca', 16) }}<input id="busca-topo" type="search" name="q" placeholder="Buscar" value="{{ q if secao == 'busca' else '' }}">
       </form>
+      <button type="button" class="botao-tema" id="botao-tema" aria-label="Tema" title="Tema">
+        <span class="tema-claro">{{ icone('sol', 18) }}</span><span class="tema-escuro">{{ icone('lua', 18) }}</span><span class="tema-auto">{{ icone('meia-lua', 18) }}</span>
+      </button>
       {% block acao_barra %}<a class="btn btn-giz btn-p" href="/provas/nova">{{ icone('mais', 16) }}Nova prova</a>{% endblock %}
     </div>
   </header>

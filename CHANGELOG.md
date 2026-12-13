@@ -17,6 +17,8 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
   pelo ×. As listas de provas e questões e a escolha de questões da prova filtram por fichas.
   Nova página **Etiquetas** (link "Gerenciar"): mudar a cor, renomear, juntar duas (renomeando
   uma com o nome da outra) e apagar, valendo em todas as questões e provas.
+- **Modo escuro** no app do PC ("lousa à noite"). O botão na barra alterna entre claro, escuro
+  e automático (segue o Windows). A prévia da questão continua clara, como sai na impressão.
 
 ### Corrigido
 - A linha de cada questão no banco tinha um link dentro de outro e se desmontava no navegador.

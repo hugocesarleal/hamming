@@ -3,6 +3,26 @@
 (function () {
   'use strict';
 
+  // Tema: claro → escuro → automático (segue o Windows). Guardado neste navegador.
+  const raiz = document.documentElement;
+  const sistemaEscuro = matchMedia('(prefers-color-scheme: dark)');
+  const NOMES = { claro: 'Tema claro', escuro: 'Tema escuro', auto: 'Tema automático (segue o Windows)' };
+  function aplicarTema(t) {
+    raiz.dataset.temaEscolhido = t;
+    raiz.dataset.tema = t === 'escuro' || (t === 'auto' && sistemaEscuro.matches) ? 'escuro' : 'claro';
+    const b = document.getElementById('botao-tema');
+    if (b) { b.title = NOMES[t] + ' — clique para trocar'; b.setAttribute('aria-label', b.title); }
+  }
+  aplicarTema(localStorage.getItem('hamming-tema') || 'auto');
+  sistemaEscuro.addEventListener('change', () => aplicarTema(raiz.dataset.temaEscolhido));
+  document.getElementById('botao-tema')?.addEventListener('click', () => {
+    const proximo = { claro: 'escuro', escuro: 'auto', auto: 'claro' }[raiz.dataset.temaEscolhido] || 'claro';
+    localStorage.setItem('hamming-tema', proximo);
+    aplicarTema(proximo);
+  });
+  // a mesma escolha vale nas outras abas abertas
+  window.addEventListener('storage', (e) => { if (e.key === 'hamming-tema') aplicarTema(e.newValue || 'auto'); });
+
   // Fechar avisos.
   document.addEventListener('click', (e) => {
     const botao = e.target.closest('.aviso-fechar');
