@@ -17,7 +17,9 @@ dependencies {
 
 tasks.test {
     systemProperty("hamming.vetores", rootProject.file("../spec/vetores").absolutePath)
-    systemProperty("hamming.amostras", rootProject.file("../spec/amostras").absolutePath)
+    // -Pamostras=<pasta> testa o leitor em outras fotos (com o mesmo amostras.json)
+    systemProperty("hamming.amostras", (findProperty("amostras") as String?) ?: rootProject.file("../spec/amostras").absolutePath)
+    outputs.upToDateWhen { false }
     inputs.dir(rootProject.file("../spec/vetores"))
     inputs.dir(rootProject.file("../spec/amostras"))
     testLogging { showStandardStreams = true }
