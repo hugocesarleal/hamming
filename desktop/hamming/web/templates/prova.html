@@ -16,7 +16,7 @@
   </div>
   <div class="linha-acoes">
     <a class="btn btn-sec" href="/provas/{{ p.id }}/editar">{{ icone('editar', 16) }}Editar</a>
-    <form method="post" action="/provas/{{ p.id }}/excluir" data-titulo="Excluir esta prova?" data-confirmar="As folhas já impressas continuam podendo ser corrigidas no celular, com a mesma chave.">
+    <form method="post" action="/provas/{{ p.id }}/excluir" data-titulo="Excluir esta prova?" data-confirmar="As folhas já impressas continuam podendo ser corrigidas no celular, com o mesmo código.">
       <button class="btn btn-perigo">{{ icone('lixo', 16) }}Excluir</button>
     </form>
   </div>
@@ -50,14 +50,14 @@
   </section>
 
   <section class="cartao">
-    <div class="cartao-cab"><div><h2>Chave da prova</h2><p class="ajuda">Guarde-a. Não mostre aos alunos.</p></div></div>
+    <div class="cartao-cab"><div><h2>Código da prova</h2><p class="ajuda">Guarde este código e não o mostre aos alunos.</p></div></div>
     <div class="corpo pilha" style="gap:14px">
-      <div class="chave" aria-label="Chave da prova">{{ p.chave }}</div>
-      <p class="ajuda">{{ icone('celular', 16) }} No app Hamming do celular, digite esta chave ao corrigir a primeira folha. Nas seguintes, ele já se lembra.</p>
+      <div class="chave" aria-label="Código da prova">{{ p.chave }}</div>
+      <p class="ajuda">{{ icone('celular', 16) }} O celular pede este código na primeira correção desta prova e o guarda para as seguintes.</p>
     </div>
     <div class="cartao-rodape">
       <a class="btn btn-sec" href="/provas/{{ p.id }}/professor.pdf">{{ icone('chave', 16) }}PDF do professor</a>
-      <span class="ajuda">chave e gabaritos</span>
+      <span class="ajuda">código e gabaritos</span>
     </div>
   </section>
 </div>

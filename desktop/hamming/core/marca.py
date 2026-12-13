@@ -13,3 +13,6 @@ COR_DIFERENCA = "#B8502A"  # terracota
 #: - pequeno no canto inferior direito de toda folha (spec/layout-folha.md, "rodapé").
 ATRIBUICAO = f"Gerado por {NOME} © {AUTOR}"
 RODAPE_FOLHA = ATRIBUICAO
+
+#: Copyright do próprio software (rodapé do app no PC e no celular). O "Gerado por" é só da prova.
+COPYRIGHT = f"© {ANO_COPYRIGHT} {AUTOR}. Todos os direitos reservados."

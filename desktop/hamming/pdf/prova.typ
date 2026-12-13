@@ -3,6 +3,8 @@
 // hamming/pdf/gerador.py. Todas as posições da folha (em mm na página) vêm do Python,
 // que as calcula com hamming/core/layout.py — o mesmo contrato que o app Android usa.
 
+#import "texto.typ": com-formulas
+
 #let d = json("dados.json")
 #let L = d.layout
 #let destaque = rgb(d.cores.destaque)
@@ -41,11 +43,12 @@
   },
 )
 
-// Texto do professor: simples (quebras de linha preservadas) ou marcação Typst.
+// Texto do professor: simples (quebras de linha preservadas, fórmulas LaTeX entre \( \) ou
+// \[ \]) ou, na opção avançada, marcação Typst.
 #let conteudo(texto, markup) = if markup {
   eval(texto, mode: "markup")
 } else {
-  texto.split("\n").map(linha => [#linha]).join(linebreak())
+  com-formulas(texto)
 }
 
 #let linha-em-branco = box(width: 1fr, baseline: 1pt, line(length: 100%, stroke: 0.5pt))

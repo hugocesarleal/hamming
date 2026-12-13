@@ -161,3 +161,19 @@ def test_pb_de_foto_vira_cinza_com_fundo_branco():
     pb = converter_pb(img)
     assert pb.mode == "L"
     assert pb.getextrema()[0] < 20 and pb.getextrema()[1] == 255
+
+
+def test_formulas_latex_no_caderno(sessao):
+    """Fórmula em LaTeX vira fórmula no PDF (o texto "\frac" não aparece) e o resto fica igual."""
+    q = criar_questao(sessao, r"Quanto vale \(\frac{1}{2} + \sqrt{9}\) reais? Custa R$ 10.")
+    q2 = criar_questao(sessao, r"Resolva: \[\sum_{k=1}^{n} k = \frac{n(n+1)}{2}\]")
+    prova = nova_prova(titulo="Fórmulas", versoes=1, alternativas=4)
+    sessao.add(prova)
+    sessao.commit()
+    for ordem, x in enumerate([q, q2]):
+        sessao.add(ProvaQuestao(prova_id=prova.id, questao_id=x.id, ordem=ordem))
+    sessao.commit()
+    pdf = gerar_pdf_alunos(sessao, prova)
+    texto = "".join(pdfium.PdfDocument(pdf)[i].get_textpage().get_text_range() for i in range(len(pdfium.PdfDocument(pdf))))
+    assert "Quanto vale" in texto and "R$ 10" in texto
+    assert "\\frac" not in texto and "\\(" not in texto and "\\sum" not in texto

@@ -32,7 +32,7 @@
   <div>
     {{ trilha([('Provas', '/provas')] + ([(p.titulo, '/provas/' ~ p.id)] if p else [])) }}
     <h1>{{ 'Editar prova' if p else 'Nova prova' }}</h1>
-    {% if p %}<p class="meta">{{ icone('alerta', 16) }} Se esta prova já foi impressa, mudar questões ou a chave invalida as folhas impressas.</p>{% endif %}
+    {% if p %}<p class="meta">{{ icone('alerta', 16) }} Se esta prova já foi impressa, mudar as questões ou o código faz as folhas impressas deixarem de valer.</p>{% endif %}
   </div>
 </div>
 
@@ -130,12 +130,12 @@
             <span class="ajuda">A nota é proporcional aos pesos.</span>
           </div>
           <div class="campo">
-            <label for="chave">Chave da prova</label>
+            <label for="chave">Código da prova</label>
             <div class="com-botao">
               <input id="chave" class="input-mono" type="text" name="chave" required maxlength="16" autocomplete="off" spellcheck="false" pattern="[2-9A-HJKMNP-Za-hjkmnp-z\- ]{12,16}" title="12 letras e números, sem 0, O, 1, I e L" value="{{ v('chave', p.chave if p else chave_sugerida) }}">
-              <button type="button" class="btn btn-sec btn-icone" id="nova-chave" aria-label="Gerar outra chave" title="Gerar outra chave" style="min-height:40px;width:40px">{{ icone('atualizar', 16) }}</button>
+              <button type="button" class="btn btn-sec btn-icone" id="nova-chave" aria-label="Gerar outro código" title="Gerar outro código" style="min-height:40px;width:40px">{{ icone('atualizar', 16) }}</button>
             </div>
-            <span class="ajuda">Código de 12 caracteres, digitado uma vez no celular. Protege o gabarito no QR Code.</span>
+            <span class="ajuda">Protege o gabarito guardado no QR Code. O celular pede este código na primeira correção da prova.</span>
           </div>
         </div>
         <label class="marcar"><input type="checkbox" name="embaralhar_questoes" {{ 'checked' if (campos.get('embaralhar_questoes') == 'on') or (not campos and (not p or p.embaralhar_questoes)) }}>{{ icone('embaralhar', 16) }}Embaralhar a ordem das questões <span class="ajuda">· as de posição fixa ficam no lugar</span></label>

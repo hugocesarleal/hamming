@@ -38,9 +38,13 @@
         <div class="campo">
           <label for="enunciado" class="so-leitor">Enunciado</label>
           <textarea id="enunciado" name="enunciado" rows="5" required placeholder="Escreva a pergunta…">{{ q.enunciado if q else '' }}</textarea>
-          <label class="marcar"><input type="checkbox" name="markup" id="markup" {{ 'checked' if q and q.markup }}><span>Usar fórmulas e formatação <span class="ajuda">(Typst)</span></span></label>
-          <details class="ajuda" style="margin-top:2px"><summary style="cursor:pointer">Como escrever fórmulas</summary>
-            <p style="margin-top:6px">Fórmula: <code>$x^2 + 1$</code> · negrito: <code>*texto*</code> · itálico: <code>_texto_</code> · código: <code>`print()`</code>. Vale também nas alternativas.</p>
+          <div class="ferramentas-texto">
+            <button type="button" class="btn btn-sec btn-p" id="abrir-formula"><span class="simbolo" aria-hidden="true">√x</span>Inserir fórmula</button>
+            <span class="ajuda">Também nas alternativas e itens: clique no campo e depois aqui.</span>
+          </div>
+          <details class="ajuda avancado" {{ 'open' if q and q.markup }}><summary>Formatação avançada</summary>
+            <label class="marcar"><input type="checkbox" name="markup" id="markup" {{ 'checked' if q and q.markup }}><span>Escrever em marcação Typst</span></label>
+            <p>Para quem já conhece o Typst: <code>*negrito*</code>, <code>_itálico_</code>, <code>$x^2$</code>. Com esta opção, fórmulas em LaTeX não são convertidas.</p>
           </details>
         </div>
         <div class="campo">
@@ -162,6 +166,36 @@
   </aside>
 </div>
 </form>
+
+<dialog id="dialogo-formula" class="dialogo dialogo-largo" aria-labelledby="formula-titulo">
+  <form method="dialog">
+    <h2 id="formula-titulo">Fórmula</h2>
+    <div class="paleta" role="group" aria-label="Atalhos">
+      {% for rotulo, titulo, trecho in [
+        ('a/b', 'Fração', '\\frac{▢}{}'), ('√x', 'Raiz quadrada', '\\sqrt{▢}'), ('ⁿ√x', 'Raiz de índice n', '\\sqrt[▢]{}'),
+        ('xⁿ', 'Potência', '^{▢}'), ('xₙ', 'Índice', '_{▢}'), ('x°', 'Graus', '^\\circ'),
+        ('×', 'Vezes', '\\times '), ('÷', 'Dividido', '\\div '), ('·', 'Ponto (multiplicação)', '\\cdot '), ('±', 'Mais ou menos', '\\pm '),
+        ('≤', 'Menor ou igual', '\\leq '), ('≥', 'Maior ou igual', '\\geq '), ('≠', 'Diferente', '\\neq '), ('≈', 'Aproximadamente', '\\approx '),
+        ('π', 'Pi', '\\pi '), ('α', 'Alfa', '\\alpha '), ('β', 'Beta', '\\beta '), ('θ', 'Teta', '\\theta '), ('Δ', 'Delta', '\\Delta '), ('∞', 'Infinito', '\\infty '),
+        ('∑', 'Somatório', '\\sum_{i=1}^{n} '), ('∫', 'Integral', '\\int_{a}^{b} '), ('lim', 'Limite', '\\lim_{x \\to ▢} '),
+        ('sen', 'Seno', '\\operatorname{sen}'), ('cos', 'Cosseno', '\\cos '), ('log', 'Logaritmo', '\\log_{▢}'),
+        ('v⃗', 'Vetor', '\\vec{▢}'), ('( )', 'Parênteses que crescem', '\\left( ▢ \\right)'),
+        ('{ :', 'Sistema', '\\begin{cases} ▢ \\\\  \\end{cases}'), ('[ ]', 'Matriz 2×2', '\\begin{pmatrix} ▢ & \\\\  & \\end{pmatrix}')] %}
+      <button type="button" class="tecla" title="{{ titulo }}" data-trecho="{{ trecho }}">{{ rotulo }}</button>
+      {% endfor %}
+    </div>
+    <div class="campo">
+      <label for="formula-latex">Código LaTeX</label>
+      <textarea id="formula-latex" rows="3" class="input-mono" spellcheck="false" autocomplete="off" placeholder="\frac{1}{2} + x^2"></textarea>
+    </div>
+    <label class="marcar"><input type="checkbox" id="formula-destacada"><span>Destacada, numa linha só para ela</span></label>
+    <div class="formula-previa" id="formula-previa" aria-live="polite"><span class="suave">A fórmula aparece aqui.</span></div>
+    <div class="linha-acoes">
+      <button value="cancelar" class="btn btn-sec">Cancelar</button>
+      <button value="inserir" class="btn" id="formula-inserir">Inserir</button>
+    </div>
+  </form>
+</dialog>
 {% endblock %}
 {% block scripts %}
 <script>
@@ -174,6 +208,48 @@
   const letras = 'ABCDEF';
 
   const ABC = 'abcdef';
+  const FORMULA = /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g;
+  const cacheFormulas = new Map();
+
+  // Pede ao Hamming o desenho (SVG) de uma fórmula; guarda para não pedir de novo.
+  function desenhoFormula(latex, destacada) {
+    const chave = (destacada ? 'D' : 'L') + latex;
+    if (!cacheFormulas.has(chave)) {
+      cacheFormulas.set(chave, fetch('/formula', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ latex, destacada }),
+      }).then(async (r) => {
+        if (!r.ok) throw new Error(await r.text());
+        return URL.createObjectURL(await r.blob());
+      }));
+    }
+    return cacheFormulas.get(chave);
+  }
+
+  function pecaFormula(latex, destacada) {
+    const span = document.createElement('span');
+    span.className = destacada ? 'formula formula-destacada' : 'formula';
+    span.textContent = latex;
+    desenhoFormula(latex, destacada).then((url) => {
+      const im = document.createElement('img');
+      im.src = url; im.alt = latex;
+      span.textContent = ''; span.appendChild(im);
+    }).catch((e) => { span.classList.add('formula-erro'); span.title = e.message; });
+    return span;
+  }
+
+  // Escreve o texto do professor no elemento, trocando \( \) e \[ \] pelo desenho da fórmula.
+  function escrever(el, texto) {
+    if (form.markup && form.markup.checked) { el.appendChild(document.createTextNode(texto)); return; }
+    let pos = 0;
+    for (const m of texto.matchAll(FORMULA)) {
+      if (m.index > pos) el.appendChild(document.createTextNode(texto.slice(pos, m.index)));
+      el.appendChild(pecaFormula(m[1] !== undefined ? m[1] : m[2], m[1] === undefined));
+      pos = m.index + m[0].length;
+    }
+    if (pos < texto.length) el.appendChild(document.createTextNode(texto.slice(pos)));
+  }
+
   function tipo() { return form.querySelector('input[name=tipo]:checked')?.value || 'multipla'; }
   function preenchidos(prefixo) {
     const r = [];
@@ -187,7 +263,8 @@
       const b = document.createElement('b');
       b.textContent = rotulo(n);
       li.appendChild(b);
-      li.appendChild(document.createTextNode(' ' + v));
+      li.appendChild(document.createTextNode(' '));
+      const t = document.createElement('span'); escrever(t, v); li.appendChild(t);
       ol.appendChild(li);
     });
     return ol;
@@ -211,7 +288,7 @@
     previa.textContent = '';
     const enun = document.createElement('div');
     enun.className = 'enun';
-    enun.textContent = form.enunciado.value.trim() || (tipo() === 'vf' ? 'A afirmação aparece aqui.' : 'O enunciado aparece aqui.');
+    escrever(enun, form.enunciado.value.trim() || (tipo() === 'vf' ? 'A afirmação aparece aqui.' : 'O enunciado aparece aqui.'));
     if (!form.enunciado.value.trim()) enun.classList.add('suave');
     previa.appendChild(enun);
     if (!img.classList.contains('oculto') && !(remover && remover.checked)) {
@@ -254,6 +331,88 @@
     e.currentTarget.classList.add('oculto');
     form.alt_5.focus();
   });
+  // ---- Janela "Inserir fórmula" -------------------------------------------------------
+  const janela = document.getElementById('dialogo-formula');
+  const campoLatex = document.getElementById('formula-latex');
+  const destacada = document.getElementById('formula-destacada');
+  const quadro = document.getElementById('formula-previa');
+  const inserir = document.getElementById('formula-inserir');
+  let alvo = form.enunciado;          // último campo de texto em que o professor esteve
+  let trecho = null;                   // [início, fim] da fórmula sendo editada no campo
+  let espera = null;
+  let editando = false;
+
+  form.addEventListener('focusin', (e) => {
+    const el = e.target;
+    if (el === form.enunciado || (el.tagName === 'INPUT' && el.type === 'text' && /^(alt|item|opcao|passo)_/.test(el.name))) alvo = el;
+  });
+
+  function atualizarQuadro() {
+    clearTimeout(espera);
+    const latex = campoLatex.value.trim();
+    inserir.disabled = !latex;
+    if (!latex) { quadro.innerHTML = '<span class="suave">A fórmula aparece aqui.</span>'; return; }
+    espera = setTimeout(() => {
+      desenhoFormula(latex, destacada.checked).then((url) => {
+        if (campoLatex.value.trim() !== latex) return;
+        quadro.textContent = '';
+        const im = document.createElement('img'); im.src = url; im.alt = latex; quadro.appendChild(im);
+      }).catch((e) => {
+        if (campoLatex.value.trim() !== latex) return;
+        quadro.textContent = '';
+        const p = document.createElement('span'); p.className = 'erro-texto';
+        p.textContent = 'Não consegui ler: ' + e.message; quadro.appendChild(p);
+      });
+    }, 250);
+  }
+
+  document.getElementById('abrir-formula').addEventListener('click', () => {
+    // Cursor dentro de uma fórmula que já existe? Abre para editar.
+    const v = alvo.value, c = alvo.selectionStart ?? v.length;
+    trecho = null; campoLatex.value = ''; destacada.checked = false;
+    for (const m of v.matchAll(FORMULA)) {
+      if (m.index <= c && c <= m.index + m[0].length) {
+        trecho = [m.index, m.index + m[0].length];
+        campoLatex.value = m[1] !== undefined ? m[1] : m[2];
+        destacada.checked = m[1] === undefined;
+      }
+    }
+    if (!trecho && alvo.selectionStart !== alvo.selectionEnd) campoLatex.value = v.slice(alvo.selectionStart, alvo.selectionEnd);
+    if (!trecho) trecho = [alvo.selectionStart ?? v.length, alvo.selectionEnd ?? v.length];
+    editando = campoLatex.value !== '' && trecho[0] !== trecho[1];
+    destacada.disabled = alvo !== form.enunciado;
+    if (alvo !== form.enunciado) destacada.checked = false;
+    inserir.textContent = editando ? 'Atualizar' : 'Inserir';
+    atualizarQuadro();
+    janela.showModal();
+    campoLatex.focus();
+  });
+
+  janela.querySelectorAll('.tecla').forEach((b) => b.addEventListener('click', () => {
+    const t = b.dataset.trecho, marca = t.indexOf('▢');
+    const limpo = t.replace('▢', '');
+    const i = campoLatex.selectionStart, f = campoLatex.selectionEnd;
+    campoLatex.setRangeText(limpo, i, f, 'end');
+    if (marca >= 0) campoLatex.setSelectionRange(i + marca, i + marca);
+    campoLatex.focus();
+    atualizarQuadro();
+  }));
+  campoLatex.addEventListener('input', atualizarQuadro);
+  destacada.addEventListener('change', atualizarQuadro);
+  campoLatex.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!inserir.disabled) janela.close('inserir'); }
+  });
+
+  janela.addEventListener('close', () => {
+    const latex = campoLatex.value.trim();
+    if (janela.returnValue !== 'inserir' || !latex) { alvo.focus(); return; }
+    const texto = destacada.checked ? '\\[' + latex + '\\]' : '\\(' + latex + '\\)';
+    const [i, f] = trecho;
+    alvo.setRangeText(texto, i, f, 'end');
+    alvo.focus();
+    desenhar();
+  });
+
   form.addEventListener('input', desenhar);
   form.addEventListener('change', desenhar);
   desenhar();

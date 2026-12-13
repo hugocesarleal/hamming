@@ -21,6 +21,7 @@ from ..core.qr import letras, rotulos_do_tipo
 from ..db import Prova
 from ..servicos import Folha, gabarito_legivel, montar_folhas
 from . import imagens
+from .formulas import modelo_texto, pasta_pacotes
 
 Modo = Literal["cor", "pb"]
 
@@ -153,9 +154,10 @@ def _dados_documento(prova: Prova, folhas: list[Folha], pasta: Path, modo: Modo,
 
 def _compilar(modelo: str, dados: dict, pasta: Path) -> bytes:
     (pasta / "main.typ").write_text(_modelo(modelo), encoding="utf-8")
+    (pasta / "texto.typ").write_text(modelo_texto(), encoding="utf-8")
     (pasta / "dados.json").write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
     try:
-        return typst.compile(str(pasta / "main.typ"), root=str(pasta), format="pdf")
+        return typst.compile(str(pasta / "main.typ"), root=str(pasta), format="pdf", package_path=pasta_pacotes())
     except Exception as erro:  # typst.TypstError e afins
         raise ErroPDF(f"Não foi possível gerar o PDF: {erro}") from erro
 
@@ -209,7 +211,7 @@ def validar_markup(texto: str) -> str | None:
     try:
         (pasta / "dados.json").write_text(json.dumps({"t": texto}, ensure_ascii=False), encoding="utf-8")
         (pasta / "main.typ").write_text('#eval(json("dados.json").t, mode: "markup")', encoding="utf-8")
-        typst.compile(str(pasta / "main.typ"), root=str(pasta), format="pdf")
+        typst.compile(str(pasta / "main.typ"), root=str(pasta), format="pdf", package_path=pasta_pacotes())
         return None
     except Exception as erro:
         return str(erro).strip().splitlines()[0] if str(erro).strip() else "erro de formatação"

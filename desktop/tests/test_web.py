@@ -30,7 +30,8 @@ def test_paginas_abrem(cliente):
     for url in ["/", "/turmas", "/questoes", "/questoes/nova", "/provas", "/provas/nova"]:
         r = cliente.get(url)
         assert r.status_code == 200, url
-        assert "Gerado por Hamming © Hugo Leal" in r.text
+        assert "© 2026 Hugo Leal" in r.text
+        assert "Gerado por" not in r.text  # o "Gerado por Hamming" é só da prova impressa
 
 
 def test_turma_com_lista_colada(cliente, engine):
@@ -187,3 +188,25 @@ def test_chave_fora_do_formato_e_recusada(cliente, sessao):
     r = cliente.post("/provas/nova", data={"titulo": "P", "chave": "k7qm 2xpa 9trd", "versoes": "1",
                                            "destino": "avulsas", f"q_{q.id}": "on"}, follow_redirects=False)
     assert r.status_code in (302, 303)
+
+
+def test_formula_previa_e_validacao(cliente, engine):
+    r = cliente.post("/formula", json={"latex": r"\frac{1}{2} + \sqrt{x}"})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml")
+    assert b"<svg" in r.content
+    r = cliente.post("/formula", json={"latex": r"\naoexiste{x}"})
+    assert r.status_code == 422 and "naoexiste" in r.text
+
+    r = _questao(cliente, r"Quanto vale \(\frac{1}{2} + \naoexiste\)?")
+    assert "Não consegui ler a fórmula" in r.text
+    r = _questao(cliente, r"Fórmula aberta \(x^2 sem fechar")
+    assert "sem o fechamento" in r.text
+    r = _questao(cliente, r"Chave sem par \(\frac{1}{2\)")
+    assert "chave { sem par }" in r.text
+
+    r = _questao(cliente, r"Área: \(A = \pi r^2\). Custa R$ 10.", alt_0=r"\(2\pi r\)")
+    assert r.status_code == 303
+    with Session(engine) as s:
+        q = s.exec(select(Questao).where(Questao.enunciado.startswith("Área"))).one()
+    assert r"\(A = \pi r^2\)" in q.enunciado
+    assert "fórmulas" in cliente.get("/questoes").text

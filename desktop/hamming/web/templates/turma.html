@@ -8,7 +8,7 @@
     <h1>{{ turma.nome }}</h1>
     <p class="meta">{{ alunos|length }} {{ 'aluno' if alunos|length == 1 else 'alunos' }}</p>
   </div>
-  <form method="post" action="/turmas/{{ turma.id }}/excluir" data-titulo="Excluir a turma {{ turma.nome }}?" data-confirmar="Todos os alunos da turma também serão excluídos. As provas já impressas continuam corrigíveis.">
+  <form method="post" action="/turmas/{{ turma.id }}/excluir" data-titulo="Excluir a turma {{ turma.nome }}?" data-confirmar="Todos os alunos da turma também serão excluídos. As provas já impressas continuam podendo ser corrigidas no celular.">
     <button class="btn btn-perigo">{{ icone('lixo', 16) }}Excluir turma</button>
   </form>
 </div>

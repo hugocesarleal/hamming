@@ -26,7 +26,7 @@ build-backend = "setuptools.build_meta"
 include = ["hamming*"]
 
 [tool.setuptools.package-data]
-hamming = ["pdf/*.typ", "web/templates/*.html", "web/static/*", "web/static/fontes/*"]
+hamming = ["pdf/*.typ", "pdf/pacotes/**/*", "web/templates/*.html", "web/static/*", "web/static/fontes/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

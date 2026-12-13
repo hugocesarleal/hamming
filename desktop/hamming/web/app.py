@@ -18,7 +18,7 @@ from sqlmodel import Session, func, select
 from .. import __version__
 from ..config import caminho_banco, pasta_imagens
 from ..core import layout as L
-from ..core.marca import ATRIBUICAO
+from ..core.marca import ATRIBUICAO, COPYRIGHT, NOME
 from ..core.qr import formatar_chave, letras, sugerir_senha
 from ..db import (
     Aluno,
@@ -35,6 +35,7 @@ from ..db import (
     salvar_preferencia,
 )
 from ..pdf import ErroPDF, gerar_pdf_alunos, gerar_pdf_professor, validar_markup
+from ..pdf.formulas import ErroFormula, formula_svg, tem_formula, validar_formulas
 from ..servicos import TIPO_NOME, ErroProva, gabarito_legivel, info_questao, montar_folhas, necessidades_folha, nova_prova
 
 AQUI = Path(__file__).parent
@@ -58,7 +59,7 @@ def criar_app(engine=None) -> FastAPI:
     app = FastAPI(title="Hamming", docs_url=None, redoc_url=None, openapi_url=None)
     app.mount("/static", StaticFiles(directory=AQUI / "static"), name="static")
     modelos = Jinja2Templates(directory=AQUI / "templates")
-    modelos.env.globals.update(versao=__version__, autoria=ATRIBUICAO, letras=letras)
+    modelos.env.globals.update(versao=__version__, autoria=ATRIBUICAO, copyright=COPYRIGHT, nome=NOME, letras=letras, tem_formula=tem_formula)
 
     def sessao():
         with Session(engine) as s:
@@ -271,6 +272,16 @@ def criar_app(engine=None) -> FastAPI:
     def _form_questao(request: Request, q: Questao | None, d: dict, erro: str | None = None):
         return pagina(request, "questao.html", q=q, d=d, erro=erro, max_alt=MAX_ALTERNATIVAS, tipos=TIPO_NOME)
 
+    @app.post("/formula")
+    async def previa_formula(request: Request):
+        """SVG de uma fórmula LaTeX, para a prévia do editor de questões."""
+        corpo = await request.json()
+        try:
+            svg = formula_svg(str(corpo.get("latex", ""))[:2000], bool(corpo.get("destacada")))
+        except ErroFormula as erro:
+            return Response(str(erro), status_code=422, media_type="text/plain; charset=utf-8")
+        return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "max-age=3600"})
+
     @app.get("/questoes/nova", response_class=HTMLResponse)
     def nova_questao(request: Request):
         tipo = request.query_params.get("tipo", "multipla")
@@ -303,6 +314,8 @@ def criar_app(engine=None) -> FastAPI:
                 if falha:
                     problema = f"Erro na formatação Typst em “{trecho[:40]}…”: {falha}"
                     break
+        elif not problema:
+            problema = validar_formulas([enunciado, *(a.texto for a in linhas if d["tipo"] != "vf")])
         if problema:
             return _form_questao(request, rascunho, d, erro=problema)
 
@@ -442,8 +455,8 @@ def criar_app(engine=None) -> FastAPI:
         elif not escolhidas:
             problema = "Escolha pelo menos uma questão."
         elif not chave:
-            problema = ("A chave da prova é um código de 12 letras e números (sem 0, O, 1, I e L), "
-                        "como K7QM-2XPA-9TRD. Use o botão ao lado para gerar uma.")
+            problema = ("O código da prova tem 12 letras e números (sem 0, O, 1, I e L), "
+                        "como K7QM-2XPA-9TRD. Use o botão ao lado para gerar um.")
         elif nota_maxima <= 0 or versoes < 1 or versoes > 500:
             problema = "Nota máxima deve ser maior que zero e versões entre 1 e 500."
         elif form.get("destino") == "turma" and turma_id is None:

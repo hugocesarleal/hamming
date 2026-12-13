@@ -303,3 +303,22 @@ select.par { width: auto; min-width: 84px; font-family: var(--mono); }
 }
 .gab-item { display: inline-block; margin-right: 12px; white-space: nowrap; }
 .gabarito .gab-item { letter-spacing: .04em; }
+
+/* Fórmulas no editor de questões */
+.ferramentas-texto { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ferramentas-texto .simbolo { font-family: var(--serifa); font-style: italic; margin-right: 6px; }
+.avancado summary { cursor: pointer; }
+.avancado[open] { display: grid; gap: 6px; }
+.dialogo-largo { width: min(620px, calc(100vw - 32px)); }
+.paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.tecla { font: 15px var(--serifa); height: 36px; border: 1px solid var(--linha-forte); border-radius: var(--raio); background: var(--papel); color: var(--tinta); cursor: pointer; }
+.tecla:hover { background: var(--verde-claro); border-color: var(--verde); }
+.tecla:focus-visible { outline: none; box-shadow: var(--foco); }
+.formula-previa { min-height: 72px; display: grid; place-items: center; padding: 12px; border: 1px dashed var(--linha-forte); border-radius: var(--raio); background: #fff; overflow-x: auto; }
+.formula-previa img { max-width: 100%; zoom: 1.8; }
+.erro-texto { color: var(--terracota); font-size: 14px; }
+.previa .formula img { display: inline; height: auto; max-height: none; vertical-align: middle; margin: 0; border: 0; }
+.previa .formula-destacada { display: block; text-align: center; margin: 6px 0; }
+.previa .formula-destacada img { display: inline-block; }
+.formula { font-family: var(--mono); font-size: 13px; }
+.formula-erro { color: var(--terracota); text-decoration: underline wavy; }

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
 // Página só do professor: chave da prova e gabaritos. Não distribuir aos alunos.
 
+#import "texto.typ": com-formulas
+
 #let d = json("dados.json")
 #let destaque = rgb(d.destaque)
 #let sans = ("Segoe UI", "Arial", "Liberation Sans", "DejaVu Sans", "Libertinus Serif")
@@ -24,7 +26,7 @@
 
 #v(10pt)
 #block(stroke: 1pt + destaque, inset: 12pt, radius: 4pt, width: 100%)[
-  Chave da prova (digite no celular ao corrigir a primeira folha):
+  Código da prova (o celular pede na primeira correção):
   #v(4pt)
   #align(center, text(24pt, weight: "bold", font: mono, tracking: 1pt)[#d.chave])
   #v(2pt)
@@ -42,7 +44,7 @@
     stroke: 0.4pt + luma(170),
     inset: 5pt,
     table.header([*Nº*], [*Enunciado*], [*Peso*]),
-    ..d.abertas.map(a => ([#a.numero], [#a.enunciado], [#a.peso])).flatten(),
+    ..d.abertas.map(a => ([#a.numero], com-formulas(a.enunciado), [#a.peso])).flatten(),
   )
 ]
 
