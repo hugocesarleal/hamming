@@ -15,7 +15,7 @@ compatíveis entre si.
 
 ### Versões do contrato
 
-O formato do QR (atualmente `GP2`) e o layout da folha (atualmente v2) têm versão própria,
+O formato do QR (atualmente `GP3`) e o layout da folha (atualmente v3) têm versão própria,
 em `spec/`. Uma mudança incompatível gera um novo formato ou layout, e os apps continuam lendo
 os anteriores: uma folha já impressa sempre pode ser corrigida.
 

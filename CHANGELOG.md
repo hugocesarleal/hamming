@@ -6,10 +6,11 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+## [0.8.0] — 2026-12-13
+
 ### Adicionado
 - Celular: a foto da correção (no resultado e no histórico) abre em tela cheia com zoom por
   pinça, arraste e toque duplo. A foto é guardada com mais resolução (2000 px no lado maior).
-
 - Celular: uma linha em branco com marca fraca (um X ou um risco sobre a bolha) não conta como
   resposta, mas fica destacada para o professor conferir.
 
@@ -283,7 +284,11 @@ Fase 1: especificação e núcleo Python.
 - Correção com pesos, questões anuladas e anulação depois da impressão.
 - Vetores de teste em `spec/vetores/` para o app Android.
 
-[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.6.0...HEAD
+[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/hugocesarleal/hamming/compare/v0.7.2...v0.8.0
+[0.7.2]: https://github.com/hugocesarleal/hamming/compare/v0.7.1...v0.7.2
+[0.7.1]: https://github.com/hugocesarleal/hamming/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/hugocesarleal/hamming/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/hugocesarleal/hamming/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/hugocesarleal/hamming/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/hugocesarleal/hamming/compare/v0.3.0...v0.4.0
