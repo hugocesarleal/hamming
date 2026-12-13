@@ -113,6 +113,12 @@ def criar_app(engine=None) -> FastAPI:
         paleta_etiquetas=E_tags.PALETA,
     )
     modelos.env.globals.update(versao=__version__, autoria=ATRIBUICAO, copyright=COPYRIGHT, nome=NOME, letras=letras, tem_formula=tem_formula, normalizar=normalizar)
+    # Carrega todas as páginas já na abertura e não as relê do disco: um Hamming aberto antes de
+    # uma atualização continua inteiro na versão dele (antes, misturava páginas novas com o
+    # código antigo e dava "Internal Server Error").
+    modelos.env.auto_reload = False
+    for nome_modelo in modelos.env.list_templates():
+        modelos.env.get_template(nome_modelo)
 
     def sessao():
         with Session(engine) as s:

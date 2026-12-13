@@ -37,7 +37,9 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 - **Celular: modo escuro**, com o botão no alto: claro, escuro ou automático (segue o celular).
 
 ### Corrigido
-- A linha de cada questão no banco tinha um link dentro de outro e se desmontava no navegador.
+-- Hamming aberto antes de uma atualização dava "Internal Server Error" ao abrir páginas
+  (por exemplo, "Nova prova"): agora as páginas são carregadas junto com o programa.
+ A linha de cada questão no banco tinha um link dentro de outro e se desmontava no navegador.
 
 ## [0.6.0] — 2026-12-13
 

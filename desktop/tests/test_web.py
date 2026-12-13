@@ -359,3 +359,17 @@ def test_gerenciar_etiquetas(cliente, engine):
     cliente.post("/etiquetas/apagar", data={"nome": "algebra"})
     with Session(engine) as s:
         assert [q.tags for q in s.exec(select(Questao).order_by(Questao.id))] == ["1º bimestre", "1º bimestre"]
+
+
+
+def test_paginas_carregadas_na_abertura(cliente, monkeypatch):
+    """Com o Hamming aberto, mexer nos arquivos das páginas (atualização) não afeta o app:
+    elas foram carregadas na abertura, junto com o código da mesma versão."""
+    import jinja2
+
+    def disco_trocado(*_):
+        raise AssertionError("a página foi relida do disco")
+
+    monkeypatch.setattr(jinja2.FileSystemLoader, "get_source", disco_trocado)
+    for url in ("/", "/questoes", "/provas", "/provas/nova", "/questoes/nova", "/etiquetas", "/backup"):
+        assert cliente.get(url).status_code == 200, url
