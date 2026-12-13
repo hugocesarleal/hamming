@@ -50,11 +50,11 @@
       </li>
       <li class="{{ 'feito' if contagem.alunos }}">
         <span class="marcador">{% if contagem.alunos %}{{ icone('check', 15) }}{% else %}2{% endif %}</span>
-        <div class="texto"><strong>Cadastre a turma</strong><span class="ajuda">Opcional. Com a turma, cada folha já sai com o nome do aluno.</span></div>
+        <div class="texto"><strong>Cadastre a turma</strong><span class="ajuda">Opcional. Com a turma, cada caderno já sai com o nome do aluno.</span></div>
       </li>
       <li class="{{ 'feito' if contagem.provas }}">
         <span class="marcador">{% if contagem.provas %}{{ icone('check', 15) }}{% else %}3{% endif %}</span>
-        <div class="texto"><strong>Monte a prova e imprima</strong><span class="ajuda">O PDF traz o caderno e a folha de respostas com QR Code de cada aluno.</span></div>
+        <div class="texto"><strong>Monte a prova e imprima</strong><span class="ajuda">O PDF traz o caderno de cada aluno, com o gabarito e o QR Code na primeira página.</span></div>
       </li>
       <li>
         <span class="marcador">4</span>

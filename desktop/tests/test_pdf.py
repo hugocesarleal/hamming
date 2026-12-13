@@ -49,10 +49,9 @@ def caixa_preta(img: Image.Image, cx_mm: float, cy_mm: float) -> tuple[float, fl
 
 def test_marcadores_na_posicao_do_contrato(sessao, prova_pronta):
     pdf = gerar_pdf_alunos(sessao, prova_pronta)
-    paginas = len(pdfium.PdfDocument(pdf))
-    folha = renderizar(pdf, paginas - 1)  # última página: folha do último aluno
+    folha = renderizar(pdf, 0)  # 1ª página do caderno: bloco de respostas
     meio = L.MARCADOR_LADO / 2
-    for x, y in L.MARCADORES:
+    for x, y in L.layout(6, 4).marcadores:
         cx, cy = L.para_pagina(x, y)
         esq, topo, dir_, base = caixa_preta(folha, cx, cy)
         assert esq == pytest.approx(cx - meio, abs=0.25)
@@ -63,7 +62,7 @@ def test_marcadores_na_posicao_do_contrato(sessao, prova_pronta):
 
 def test_bolhas_vazias_no_centro_e_contorno_no_raio(sessao, prova_pronta):
     pdf = gerar_pdf_alunos(sessao, prova_pronta)
-    folha = renderizar(pdf, len(pdfium.PdfDocument(pdf)) - 1)
+    folha = renderizar(pdf, 0)
     px = folha.load()
     lay = L.layout(6, 4)
     r = L.DIAMETRO / 2
@@ -89,10 +88,10 @@ def _conteudo(texto: str, prova):
 def test_qr_impresso_e_legivel_e_igual_ao_gerado(sessao, prova_pronta):
     pdf = gerar_pdf_alunos(sessao, prova_pronta)
     folhas = montar_folhas(sessao, prova_pronta)
-    img = renderizar(pdf, len(pdfium.PdfDocument(pdf)) - 1)
+    img = renderizar(pdf, 0)
     lido = _qr_lido(img)
     assert lido.startswith("Gerado por Hamming © Hugo Leal\nGP1.")
-    assert _conteudo(lido, prova_pronta) == folhas[-1].dados
+    assert _conteudo(lido, prova_pronta) == folhas[0].dados
 
 
 def test_pior_caso_75_questoes_nome_longo_lido_em_150_dpi(sessao):
@@ -110,15 +109,19 @@ def test_pior_caso_75_questoes_nome_longo_lido_em_150_dpi(sessao):
     sessao.commit()
     pdf = gerar_pdf_alunos(sessao, prova)
     esperado = montar_folhas(sessao, prova)[0].dados
-    img = renderizar(pdf, len(pdfium.PdfDocument(pdf)) - 1, dpi=150)
+    img = renderizar(pdf, 0, dpi=150)
     assert _conteudo(_qr_lido(img), prova) == esperado
 
 
 def test_frente_e_verso_cada_versao_comeca_em_pagina_impar(sessao, prova_pronta):
     simples = len(pdfium.PdfDocument(gerar_pdf_alunos(sessao, prova_pronta)))
-    duplex = len(pdfium.PdfDocument(gerar_pdf_alunos(sessao, prova_pronta, frente_verso=True)))
-    assert duplex >= simples
-    assert duplex % 2 == 1  # a última folha termina numa página ímpar (frente)
+    pdf = gerar_pdf_alunos(sessao, prova_pronta, frente_verso=True)
+    doc = pdfium.PdfDocument(pdf)
+    assert len(doc) >= simples
+    # o bloco de respostas (com QR) fica sempre numa frente: páginas 1, 3, 5…
+    com_qr = [i for i in range(len(doc)) if _qr_lido(renderizar(pdf, i, dpi=100))]
+    assert len(com_qr) == len(montar_folhas(sessao, prova_pronta))
+    assert all(i % 2 == 0 for i in com_qr)
 
 
 def test_pdf_do_professor_tem_a_chave(sessao, prova_pronta):
@@ -131,7 +134,7 @@ def test_pdf_do_professor_tem_a_chave(sessao, prova_pronta):
 def test_rodape_de_autoria_na_folha(sessao, prova_pronta):
     pdf = gerar_pdf_alunos(sessao, prova_pronta)
     doc = pdfium.PdfDocument(pdf)
-    texto = doc[len(doc) - 1].get_textpage().get_text_range()
+    texto = doc[0].get_textpage().get_text_range()
     assert "Gerado por Hamming © Hugo Leal" in texto
 
 

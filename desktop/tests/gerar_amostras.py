@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
-"""Gera fotos sintéticas de folhas de respostas preenchidas, para testar o leitor do celular.
+"""Gera fotos sintéticas de gabaritos preenchidos, para testar o leitor do celular.
 
-Parte da folha de verdade (o mesmo PDF que o professor imprime), preenche as bolhas como um
-aluno faria e simula a foto: perspectiva, inclinação, luz desigual, desfoque, ruído e JPEG.
+Parte da 1ª página de verdade do caderno (o mesmo PDF que o professor imprime), preenche as
+bolhas do bloco de respostas como um aluno faria e simula a foto: perspectiva, inclinação, luz desigual, desfoque, ruído e JPEG.
 
     python tests/gerar_amostras.py      →  spec/amostras/*.jpg + spec/amostras/amostras.json
 
@@ -79,7 +79,7 @@ def _prova(sessao, titulo, n, alternativas=5, chave="K7QM-2XPA-9TRD", aluno="Mar
 def _folha_renderizada(sessao, prova, dpi=200):
     folha = montar_folhas(sessao, prova)[0]
     pdf = pdfium.PdfDocument(gerar_pdf_alunos(sessao, prova, modo="pb"))
-    pagina = pdf[len(pdf) - 1]  # a folha de respostas é a última página
+    pagina = pdf[0]  # o bloco de respostas fica na 1ª página do caderno
     img = pagina.render(scale=dpi / 72).to_pil().convert("L")
     pdf.close()
     # Cada geração sorteia um nonce novo: o texto que vale é o impresso nesta folha.
@@ -164,6 +164,14 @@ def _coeficientes(destino, origem):
     return _resolver(a, b)
 
 
+def _so_o_bloco(img, folha, dpi):
+    """Recorta a página em volta do bloco, como quem fotografa só o gabarito."""
+    lay = L.layout(folha.dados.questoes, folha.dados.alternativas)
+    x0, y0 = L.para_pagina(-15, -18)
+    x1, y1 = L.para_pagina(L.QUADRO_LARGURA + 15, lay.altura + 15)
+    return img.crop(tuple(round(_mm_px(v, dpi)) for v in (x0, y0, x1, y1)))
+
+
 def fotografar(folha_img, rng, *, largura=1500, altura=2000, inclinacao=4.0, perspectiva=0.04,
                ocupacao=0.86, girar=0, luz=(0.7, 1.0), desfoque=1.0, ruido=6.0, fundo=70, qualidade=80):
     w, h = folha_img.size
@@ -209,7 +217,10 @@ def casos():
         ("paisagem", dict(n=15), dict(), dict(girar=90, largura=1600, altura=2100)),
         # 12 MP, como a foto de um celular comum: QRs densos precisam dessa resolução
         ("branco_e_dupla", dict(n=40), dict(branco=0.15, dupla=0.1), dict(largura=3000, altura=4000, desfoque=1.6, dpi=300)),
-        ("cheia_75", dict(n=75), dict(), dict(largura=3000, altura=4000, desfoque=1.4, luz=(0.5, 0.95), dpi=300)),
+        ("cheia_90", dict(n=90), dict(), dict(largura=3000, altura=4000, desfoque=1.4, luz=(0.5, 0.95), dpi=300)),
+        # só o bloco no quadro, de perto (foto deitada, como o celular na horizontal)
+        ("so_o_bloco", dict(n=16), dict(), dict(bloco=True, largura=2000, altura=1500, inclinacao=5, perspectiva=0.05)),
+        ("so_o_bloco_girado", dict(n=40, alternativas=4), dict(), dict(bloco=True, largura=2000, altura=1500, girar=270)),
         ("lapis", dict(n=30, alternativas=4), dict(cor=(95, 125)), dict(luz=(0.65, 0.95))),
         ("mista", dict(n=6, alternativas=4, tipos=["aberta", "multipla", "vf", "associacao", "ordenacao", "vf"]),
          dict(branco=0.1), dict(inclinacao=6, perspectiva=0.04)),
@@ -232,6 +243,8 @@ def main() -> None:
             cor = op_marca.pop("cor", (25, 55))
             respostas = _respostas(folha, rng, **op_marca)
             _preencher(img, folha, respostas, rng, cor, dpi)
+            if op_foto.pop("bloco", False):
+                img = _so_o_bloco(img, folha, dpi)
             jpg = fotografar(img, rng, **op_foto)
             arquivo = f"{nome}.jpg"
             (PASTA / arquivo).write_bytes(jpg)

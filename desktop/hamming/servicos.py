@@ -132,7 +132,7 @@ def validar_prova(sessao: Session, prova: Prova) -> None:
     if not itens:
         raise ErroProva("A prova não tem questões.")
     if all(q.tipo == E.ABERTA for _, q in itens):
-        raise ErroProva("A prova precisa de pelo menos uma questão de marcar na folha de respostas.")
+        raise ErroProva("A prova precisa de pelo menos uma questão de marcar no gabarito.")
     linhas, _ = necessidades_folha(sessao, [q.id for _, q in itens])
     cap = L.capacidade(prova.alternativas)
     if linhas > cap:

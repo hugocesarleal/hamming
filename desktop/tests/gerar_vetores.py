@@ -128,21 +128,15 @@ def vetores_qr() -> dict:
 
 
 def vetores_layout() -> dict:
-    validos = [(1, 5), (20, 5), (26, 5), (30, 4), (75, 5), (100, 3), (125, 2), (50, 6)]
-    invalidos = [(0, 5), (10, 1), (10, 7), (76, 5), (51, 6), (126, 2)]
+    validos = [(1, 5), (3, 5), (16, 5), (20, 5), (26, 5), (30, 4), (90, 5), (120, 3), (150, 2), (60, 6)]
+    invalidos = [(0, 5), (10, 1), (10, 7), (91, 5), (61, 6), (151, 2)]
     return {
         "versao": L.VERSAO_LAYOUT,
-        "quadro": {"largura": L.QUADRO_LARGURA, "altura": L.QUADRO_ALTURA},
+        "largura": L.QUADRO_LARGURA,
         "deslocamento_pagina": list(L.DESLOCAMENTO_PAGINA),
         "marcador_lado": L.MARCADOR_LADO,
         "diametro_bolha": L.DIAMETRO,
-        "regioes": {
-            "qr": L.REGIAO_QR.para_json(),
-            "nome": L.REGIAO_NOME.para_json(),
-            "info": L.REGIAO_INFO.para_json(),
-            "grade": L.REGIAO_GRADE.para_json(),
-            "rodape": L.REGIAO_RODAPE.para_json(),
-        },
+        "regioes": {"qr": L.REGIAO_QR.para_json()},
         "capacidade": {str(a): L.capacidade(a) for a in range(2, 7)},
         "validos": [L.layout(q, a).para_json() for q, a in validos],
         "invalidos": [{"questoes": q, "alternativas": a} for q, a in invalidos],

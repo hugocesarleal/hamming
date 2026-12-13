@@ -17,7 +17,7 @@ Copyright © 2026 Hugo Leal. Todos os direitos reservados (ver `LICENSE`).
 │  • turmas e alunos                                  │  papel   │ 2. usa a chave da prova (pede só 1 vez)  │
 │  • banco de questões / provas                       │ ───────► │ 3. decifra o gabarito                    │
 │  • gera N versões (embaralhamento com seed)         │          │ 4. lê a folha pelos 4 marcadores         │
-│  • PDF: cadernos de prova + folhas de resposta c/QR │          │ 5. mostra a nota, professor confere      │
+│  • PDF: cadernos com o gabarito (QR) na 1ª página  │          │ 5. mostra a nota, professor confere      │
 └─────────────────────────────────────────────────────┘          │ 6. lista de notas de todos da prova      │
                                                                  └──────────────────────────────────────────┘
 ```
@@ -32,12 +32,12 @@ Copyright © 2026 Hugo Leal. Todos os direitos reservados (ver `LICENSE`).
 |---|---|
 | App do PC | Python, servidor local aberto no navegador |
 | App do celular | Kotlin nativo (Android Studio) |
-| Identificação da prova | QR Code ao lado da grade de respostas, na mesma folha |
-| Fluxo de correção | Primeiro o QR (identifica a prova), depois a folha (4 marcadores nos cantos) |
+| Identificação da prova | QR Code ao lado da grade de respostas, num bloco no alto da 1ª página do caderno (layout v2; até a v1 era uma folha separada, de página inteira) |
+| Fluxo de correção | Primeiro o QR (identifica a prova), depois as bolhas (4 marcadores nos cantos do bloco) |
 | Gabarito | Dentro do QR, criptografado com **uma chave por prova**, gerada no PC ao criar a prova e válida para todas as folhas dela |
 | Alunos | Dois modos: folha sem nome (o aluno preenche) ou turma cadastrada (nome impresso) |
 | Notas | Ficam só no celular, com uma tela que lista todas as notas de uma prova |
-| Autoria | "Gerado por Hamming © Hugo Leal" sai em dois lugares: em texto aberto na 1ª linha do QR (autenticado na cifra) e no rodapé de toda folha de respostas |
+| Autoria | "Gerado por Hamming © Hugo Leal" sai em dois lugares: em texto aberto na 1ª linha do QR (autenticado na cifra) e no rodapé de todo bloco de respostas |
 | Impressão | Ao exportar o PDF, o professor escolhe **preto e branco** ou **colorido**; no P&B o próprio app converte e trata as imagens |
 
 ## Stack
@@ -160,8 +160,8 @@ Ciclo de vida da chave:
   Python e em Kotlin e validada pelos vetores de teste em `spec/`.
 - No canto inferior direito vai sempre, em ~6 pt, **"Gerado por Hamming © Hugo Leal"**
   (região "rodapé" de `spec/layout-folha.md`). Não é configurável.
-- Na folha sem nome, o app recorta a imagem do campo "Nome" e guarda junto da nota. A
-  lista de notas mostra o nome manuscrito, que também pode ser digitado.
+- Na folha sem nome, o nome escrito pelo aluno fica no cabeçalho, fora do bloco lido. Recortar
+  a imagem do nome para a lista de notas fica para depois (exigiria outra referência na página).
 
 ### Exportação do PDF: preto e branco ou colorido
 
@@ -185,15 +185,15 @@ O tratamento no modo preto e branco:
   variante P&B (cores de destaque → preto/cinzas).
 - A prévia na tela mostra exatamente o que vai sair, para o professor conferir antes de
   imprimir.
-- As folhas de respostas já são P&B por natureza (marcadores, bolinhas, QR) e saem
-  iguais nos dois modos.
+- O bloco de respostas já é P&B por natureza (marcadores, bolinhas, QR) e sai igual nos
+  dois modos.
 - A escolha fica salva como padrão da próxima exportação.
 
 ### Leitura da folha (Android)
 
 Detalhes em `spec/layout-folha.md`, seção Leitura.
 
-1. Achar os 4 marcadores (manchas quadradas, pretas, nos cantos) e a orientação pelo QR.
+1. Achar os 4 marcadores (manchas quadradas, pretas, nos cantos do bloco) e a orientação pelo QR.
 2. Transformação de perspectiva (homografia) do retângulo padrão para a foto.
 3. Para cada bolinha: quanto mais escura que o papel em volta.
 4. Para cada questão: 1 marcada → resposta; 0 → em branco; 2+ → dupla marcação (zera).

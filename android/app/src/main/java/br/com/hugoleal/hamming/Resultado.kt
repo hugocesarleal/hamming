@@ -60,10 +60,11 @@ private const val LADO_PREVIA = 1200
 fun corrigirFolha(img: ImagemCinza, folha: FolhaLocalizada, dados: DadosFolha, lidas: RespostasLidas): FolhaCorrigida {
     val resultado = Correcao.corrigir(dados, lidas.respostas)
     val lay = Layout.layout(dados.questoes, dados.alternativas)
+    val exata = folha.paraProva(dados)
     val bolhas = lay.bolhasUsadas(dados).flatMapIndexed { i, linha ->
         linha.mapIndexed { j, b ->
-            val c = folha.naFoto(b.x, b.y)
-            val borda = folha.naFoto(b.x + Layout.DIAMETRO / 2, b.y)
+            val c = exata.naFoto(b.x, b.y)
+            val borda = exata.naFoto(b.x + Layout.DIAMETRO / 2, b.y)
             BolhaNaFoto(c, Math.hypot(borda.x - c.x, borda.y - c.y), lidas.escuridao[i][j] >= lidas.limiar)
         }
     }

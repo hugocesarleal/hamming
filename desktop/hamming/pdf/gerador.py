@@ -24,7 +24,8 @@ from . import imagens
 
 Modo = Literal["cor", "pb"]
 
-LARGURA_UTIL_MM = 150.0  # largura máxima de uma imagem no caderno
+LARGURA_UTIL_MM = 84.0  # largura máxima de uma imagem no caderno (uma coluna)
+LEGENDA_MM = 6.0  # faixa da instrução no alto da moldura do bloco
 ALTURA_MAX_MM = 65.0
 
 
@@ -42,17 +43,19 @@ def _ret(r: L.Retangulo) -> dict:
 
 
 def dados_layout(questoes: int, alternativas: int) -> dict:
-    """Posições da folha em mm na página A4, a partir do contrato (core/layout.py)."""
+    """Posições do bloco em mm na página A4, a partir do contrato (core/layout.py)."""
     lay = L.layout(questoes, alternativas)
-    x_instr, y_instr = L.para_pagina(L.REGIAO_GRADE.x, 47.0)
+    # Moldura fina em volta do bloco, a 3 mm dos marcadores, com uma faixa no alto para a instrução.
+    folga = L.MARCADOR_LADO / 2 + 3
+    x0, y0 = L.para_pagina(-folga, -folga - LEGENDA_MM)
+    x1, y1 = L.para_pagina(L.QUADRO_LARGURA + folga, lay.altura + folga)
     return {
         "marcador": L.MARCADOR_LADO,
-        "marcadores": [list(L.para_pagina(x, y)) for x, y in L.MARCADORES],
+        "marcadores": [list(L.para_pagina(x, y)) for x, y in lay.marcadores],
         "qr": _ret(L.REGIAO_QR),
-        "nome": _ret(L.REGIAO_NOME),
-        "info": _ret(L.REGIAO_INFO),
-        "rodape": _ret(L.REGIAO_RODAPE),
-        "instrucoes": {"x": x_instr, "y": y_instr, "l": L.REGIAO_GRADE.largura},
+        "rodape": _ret(lay.rodape),
+        "moldura": {"x": x0, "y": y0, "l": x1 - x0, "a": y1 - y0},
+        "legenda": LEGENDA_MM,
         "raio": L.DIAMETRO / 2,
         "rotulo": L.ROTULO,
         # bolhas[i][j] = centro da bolha j da linha i; rotulos[i] = onde vai o rótulo da linha i

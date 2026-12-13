@@ -10,9 +10,9 @@
 ---
 
 **Hamming** gera provas de múltipla escolha em que cada aluno recebe uma versão diferente
-(ordem das questões e das alternativas embaralhadas). Cada prova sai com uma folha de
-respostas que tem um QR Code. Na hora de corrigir, você aponta o celular para a folha e
-recebe a nota na hora.
+(ordem das questões e das alternativas embaralhadas). No alto da 1ª página de cada prova vai
+o gabarito do aluno, com um QR Code. Na hora de corrigir, você aponta o celular para o
+gabarito e recebe a nota na hora.
 
 > O nome vem da **distância de Hamming**, o número de posições em que duas sequências
 > diferem. É exatamente o que a correção mede entre as respostas do aluno e o gabarito.

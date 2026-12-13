@@ -15,9 +15,12 @@
 #set par(justify: true, leading: 0.6em)
 
 #let versao-atual = state("versao", 0)
+// Margens: o conteúdo começa em (MX, MY) na página; posicionar() usa coordenadas da página.
+#let MX = 15
+#let MY = 12
 #set page(
   paper: "a4",
-  margin: (x: 18mm, top: 16mm, bottom: 18mm),
+  margin: (x: MX * 1mm, top: MY * 1mm, bottom: 16mm),
   footer: context align(center, text(8pt, fill: suave, font: sans)[
     #d.titulo · Versão #versao-atual.get() · página #counter(page).display()
   ]),
@@ -32,23 +35,27 @@
 
 #let linha-em-branco = box(width: 1fr, baseline: 1pt, line(length: 100%, stroke: 0.5pt))
 
-#let cabecalho(f) = block(width: 100%, inset: 10pt, radius: 3pt, stroke: 0.6pt + suave)[
-  #set par(justify: false)
-  #text(15pt, weight: "bold", fill: destaque, font: sans)[#d.titulo]
-  #let linha2 = (d.disciplina, d.professor, d.data).filter(x => x != "")
-  #if linha2.len() > 0 { linebreak(); text(10pt, font: sans)[#linha2.join("  ·  ")] }
-  #v(8pt)
-  #set text(10.5pt, font: sans)
+// Cabeçalho da 1ª página, no formato de prova impressa: campos com linha para preencher e
+// um quadro para a nota. Ocupa a faixa de cima, até a moldura do bloco de respostas.
+#let campo(rotulo, valor, largura: 1fr) = box(width: largura)[#rotulo #if valor != none and valor != "" [#h(2pt)*#valor*] else { box(width: 1fr, baseline: 1pt, line(length: 100%, stroke: 0.5pt)) }]
+
+#let cabecalho(f) = block(width: 100%, height: (L.moldura.y - MY - 2) * 1mm, spacing: 0pt)[
+  #set par(justify: false, leading: 0.5em)
+  #set text(10pt, font: serif)
   #grid(
-    columns: (1fr, auto),
-    column-gutter: 14pt,
-    if f.aluno != none [Nome: *#f.aluno*] else [Nome: #linha-em-branco],
-    [#if f.turma != none [Turma: *#f.turma* #h(10pt)]Versão *#f.versao*],
+    columns: (1fr, 38mm),
+    column-gutter: 6mm,
+    [
+      #text(11.5pt, weight: "bold", fill: destaque, upper(d.titulo)) \
+      #campo("Professor:", d.professor) \
+      #campo("Disciplina:", d.disciplina) \
+      #campo("Aluno:", f.aluno) \
+      #campo("Turma:", f.turma, largura: 45%) #h(1fr) #box[Versão: *#f.versao*] #h(1fr)
+      #box[Data: #if d.data != "" [*#d.data*] else [\_\_\_/\_\_\_/\_\_\_\_\_\_]]
+    ],
+    block(width: 100%, height: 100%, stroke: 0.8pt + black, inset: 4pt,
+      align(center + top, text(11pt, weight: "bold")[Nota])),
   )
-  #if d.instrucoes != "" {
-    v(6pt)
-    text(9.5pt)[#conteudo(d.instrucoes, false)]
-  }
 ]
 
 #let dica(texto) = text(8.5pt, fill: suave, font: sans, style: "italic")[#texto]
@@ -62,9 +69,10 @@
       ..q.alternativas.map(a => (rotulo[(#a.letra)], conteudo(a.texto, q.markup))).flatten(),
     )
   } else if q.tipo == "vf" {
-    dica[Marque *V* (verdadeiro) ou *F* (falso) na folha de respostas.]
+    dica[Marque *V* (verdadeiro) ou *F* (falso) no gabarito.]
   } else if q.tipo == "associacao" {
-    dica[Associe cada item da esquerda a um da direita: na folha, marque em cada item (a, b, …) o número correspondente.]
+    set par(justify: false)
+    dica[Associe cada item da esquerda a um da direita: no gabarito, marque em cada item (a, b, …) o número correspondente.]
     v(4pt)
     grid(
       columns: (1fr, 1fr),
@@ -75,7 +83,7 @@
         ..q.opcoes.map(o => (rotulo[#o.numero.], conteudo(o.texto, q.markup))).flatten()),
     )
   } else if q.tipo == "ordenacao" {
-    dica[Coloque em ordem: na folha, marque em cada item (a, b, …) a sua posição na sequência (1 = primeiro).]
+    dica[Coloque em ordem: no gabarito, marque em cada item (a, b, …) a sua posição na sequência (1 = primeiro).]
     v(4pt)
     grid(
       columns: (7mm, 1fr),
@@ -109,66 +117,60 @@
 ]
 
 #let em-mm(v) = v * 1mm
-#let posicionar(x, y, corpo) = place(top + left, dx: em-mm(x), dy: em-mm(y), corpo)
+// (x, y) em mm na página; dentro do corpo, a origem é o canto das margens.
+#let posicionar(x, y, corpo) = place(top + left, dx: em-mm(x - MX), dy: em-mm(y - MY), corpo)
 
-#let folha(f) = page(margin: 0pt, header: none, footer: none)[
-  #set text(font: sans)
-  #set par(justify: false)
+#let instrucoes-bolhas(f) = text(7.5pt, fill: luma(40), font: sans)[Marque o gabarito preenchendo completamente *uma* bolinha por linha, com caneta azul ou preta. Não rasure e não escreva perto dos quadrados pretos.#if f.abertas == 1 [ A questão 1 é aberta: responda no espaço dela.] else if f.abertas > 1 [ As questões 1 a #f.abertas são abertas: responda no espaço delas.]]
+
+// Bloco de respostas (spec/layout-folha.md): marcadores, QR, grade de bolhas e autoria.
+#let bloco(f) = {
+  set text(font: sans)
+  set par(justify: false)
+  // moldura fina, longe dos marcadores (não pode encostar neles)
+  let mo = L.moldura
+  posicionar(mo.x, mo.y, rect(width: em-mm(mo.l), height: em-mm(mo.a), stroke: 0.6pt + black))
+  posicionar(mo.x, mo.y, box(width: em-mm(mo.l), height: em-mm(L.legenda),
+    align(center + horizon, instrucoes-bolhas(f))))
   // 4 marcadores pretos (definem o referencial da leitura)
-  #let lado = L.marcador
-  #for m in L.marcadores {
+  let lado = L.marcador
+  for m in L.marcadores {
     posicionar(m.at(0) - lado / 2, m.at(1) - lado / 2,
       rect(width: em-mm(lado), height: em-mm(lado), fill: black, stroke: none))
   }
   // QR (gabarito cifrado + autoria em claro)
-  #posicionar(L.qr.x, L.qr.y, image(f.qr, width: em-mm(L.qr.l), height: em-mm(L.qr.a)))
-  // nome
-  #posicionar(L.nome.x, L.nome.y, rect(
-    width: em-mm(L.nome.l), height: em-mm(L.nome.a), inset: (x: 0pt, bottom: 2pt),
-    stroke: (bottom: 0.6pt + black),
-  )[
-    #align(bottom + left)[
-      #text(8pt, fill: suave)[NOME] #h(4pt)
-      #if f.aluno != none { text(13pt, weight: "bold")[#f.aluno] }
-    ]
-  ])
-  // informações
-  #posicionar(L.info.x, L.info.y, box(width: em-mm(L.info.l), height: em-mm(L.info.a))[
-    #set text(9pt)
-    #if f.turma != none [Turma: *#f.turma* #h(12pt)]Versão: *#f.versao* \
-    Prova: *#d.titulo* \
-    #let extra = (d.disciplina, d.data).filter(x => x != "")
-    #if extra.len() > 0 { text(fill: suave)[#extra.join("  ·  ")] }
-  ])
-  // instruções
-  #posicionar(L.instrucoes.x, L.instrucoes.y, box(width: em-mm(L.instrucoes.l))[
-    #text(7.5pt, fill: suave)[Preencha completamente *uma* bolinha por linha, com caneta azul ou preta. Não rasure e não escreva perto dos quadrados pretos.#if f.abertas == 1 [ A questão 1 é aberta: responda no caderno.] else if f.abertas > 1 [ As questões 1 a #f.abertas são abertas: responda no caderno.]]
-  ])
+  posicionar(L.qr.x, L.qr.y, image(f.qr, width: em-mm(L.qr.l), height: em-mm(L.qr.a)))
   // grade de bolhas
-  #let r = L.raio
-  #for (i, linha) in f.linhas.enumerate() {
+  let r = L.raio
+  for (i, linha) in f.linhas.enumerate() {
     for (j, rot) in linha.bolhas.enumerate() {
       let b = L.bolhas.at(i).at(j)
       posicionar(b.at(0) - r, b.at(1) - r, circle(radius: em-mm(r), inset: 0pt, stroke: 0.5pt + luma(80))[
         #set align(center + horizon)
-        #text(6pt, fill: luma(150))[#rot]
+        #text(5pt, fill: luma(150))[#rot]
       ])
     }
     let t = L.rotulos.at(i)
-    posicionar(t.at(0), t.at(1) - 2.5, box(width: em-mm(L.rotulo - 2), height: 5mm,
-      align(right + horizon, text(if linha.rotulo.len() > 2 { 8pt } else { 9pt }, weight: "bold")[#linha.rotulo])))
+    posicionar(t.at(0), t.at(1) - 2.25, box(width: em-mm(L.rotulo - 1.5), height: 4.5mm,
+      align(right + horizon, text(if linha.rotulo.len() > 2 { 7pt } else { 8pt }, weight: "bold")[#linha.rotulo])))
   }
   // autoria obrigatória (spec/layout-folha.md, região "rodapé")
-  #posicionar(L.rodape.x, L.rodape.y, box(width: em-mm(L.rodape.l), height: em-mm(L.rodape.a),
+  posicionar(L.rodape.x, L.rodape.y, box(width: em-mm(L.rodape.l), height: em-mm(L.rodape.a),
     align(right + horizon, text(6pt, fill: luma(85))[#d.autoria])))
-]
+}
 
 #for (i, f) in d.folhas.enumerate() {
   if i > 0 { pagebreak(to: if d.frente_verso { "odd" } else { none }) }
   versao-atual.update(f.versao)
   counter(page).update(1)
   cabecalho(f)
-  for q in f.questoes { questao(q) }
-  if d.frente_verso { pagebreak(to: "odd", weak: true) }
-  folha(f)
+  bloco(f)
+  // pula a área do bloco e segue o caderno em duas colunas
+  v((L.moldura.y + L.moldura.a - MY + 4) * 1mm - (L.moldura.y - MY - 2) * 1mm, weak: false)
+  if d.instrucoes != "" {
+    block(width: 100%, inset: (x: 6pt, y: 5pt), stroke: 0.6pt + black, below: 10pt,
+      text(9.5pt)[#conteudo(d.instrucoes, false)])
+  }
+  columns(2, gutter: 8mm)[
+    #for q in f.questoes { questao(q) }
+  ]
 }

@@ -5,55 +5,62 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * Posições da folha de respostas, em mm, no referencial dos marcadores
- * (spec/layout-folha.md). Igual a `desktop/hamming/core/layout.py`.
+ * Posições do bloco de respostas, em mm, no referencial dos marcadores
+ * (spec/layout-folha.md, versão 2). Igual a `desktop/hamming/core/layout.py`.
+ *
+ * O bloco tem largura fixa; a altura (distância entre os marcadores de cima e de baixo)
+ * depende de quantas linhas de bolhas a prova tem.
  */
 object Layout {
-    const val VERSAO_LAYOUT = 1
+    const val VERSAO_LAYOUT = 2
 
     const val QUADRO_LARGURA = 180.0
-    const val QUADRO_ALTURA = 267.0
     const val DESLOCAMENTO_X = 15.0
-    const val DESLOCAMENTO_Y = 15.0
+    const val DESLOCAMENTO_Y = 56.0
     const val MARCADOR_LADO = 8.0
 
-    const val LINHA = 8.0
-    const val PASSO = 7.0
-    const val DIAMETRO = 5.0
-    const val ROTULO = 10.0
-    const val ESPACO = 8.0
-    const val GRADE_X = 8.0
-    const val GRADE_Y = 56.0
-    const val GRADE_L = 164.0
-    const val GRADE_A = 203.0
+    const val LINHA = 6.5
+    const val PASSO = 6.0
+    const val DIAMETRO = 4.5
+    const val ROTULO = 9.0
+    const val ESPACO = 4.0
+    const val MARGEM = 6.0
+    const val GRADE_X = 46.0
+    const val GRADE_Y = MARGEM
+    const val GRADE_L = 130.0
+    const val LINHAS_MIN = 5
+    const val LINHAS_MAX = 30
+    const val BASE = 7.0
 
-    val REGIAO_QR = Retangulo(8.0, 8.0, 36.0, 36.0)
-    val REGIAO_NOME = Retangulo(50.0, 8.0, 122.0, 14.0)
-    val REGIAO_INFO = Retangulo(50.0, 26.0, 122.0, 18.0)
-    val REGIAO_GRADE = Retangulo(GRADE_X, GRADE_Y, GRADE_L, GRADE_A)
-    val REGIAO_RODAPE = Retangulo(90.0, 261.0, 80.0, 4.0)
+    val REGIAO_QR = Retangulo(MARGEM, MARGEM, 34.0, 34.0)
 
-    /** Centros dos 4 marcadores: superior esquerdo, superior direito, inferior esquerdo, inferior direito. */
-    val MARCADORES = listOf(0.0 to 0.0, QUADRO_LARGURA to 0.0, 0.0 to QUADRO_ALTURA, QUADRO_LARGURA to QUADRO_ALTURA)
+    /** Altura mínima e máxima do bloco (entre os centros dos marcadores). */
+    val ALTURA_MIN = altura(1)
+    val ALTURA_MAX = altura(LINHAS_MAX)
 
     fun larguraColuna(alternativas: Int): Double = ROTULO + alternativas * PASSO
 
-    fun maxLinhas(): Int = floor(GRADE_A / LINHA).toInt()
-
     fun maxColunas(alternativas: Int): Int = floor((GRADE_L + ESPACO) / (larguraColuna(alternativas) + ESPACO)).toInt()
 
-    /** Máximo de linhas que cabem numa folha com esse número de bolhas por linha. */
-    fun capacidade(alternativas: Int): Int = maxLinhas() * maxColunas(alternativas)
+    /** Máximo de linhas que cabem no bloco com esse número de bolhas por linha. */
+    fun capacidade(alternativas: Int): Int = LINHAS_MAX * maxColunas(alternativas)
+
+    /** Distância entre os marcadores de cima e de baixo para uma grade com tantas linhas. */
+    fun altura(linhas: Int): Double = maxOf(REGIAO_QR.y + REGIAO_QR.altura, GRADE_Y + linhas * LINHA) + BASE
+
+    /** A altura possível mais perto de uma estimativa (ex.: medida na foto). */
+    fun alturaMaisProxima(estimativa: Double): Double =
+        (1..LINHAS_MAX).map { altura(it) }.minBy { Math.abs(it - estimativa) }
 
     /** `questoes` = linhas de bolhas (campo `q`); `alternativas` = bolhas por linha (campo `a`). */
     fun layout(questoes: Int, alternativas: Int): LayoutFolha {
         require(alternativas in Qr.MIN_ALTERNATIVAS..Qr.MAX_ALTERNATIVAS) { "alternativas deve estar entre 2 e 6" }
         require(questoes >= 1) { "a folha precisa de pelo menos 1 questão" }
-        val colunas = ceil(questoes.toDouble() / maxLinhas()).toInt()
-        require(colunas <= maxColunas(alternativas)) {
-            "$questoes questões com $alternativas alternativas não cabem numa folha (máximo ${capacidade(alternativas)})"
+        val linhas = maxOf(minOf(questoes, LINHAS_MIN), ceil(questoes.toDouble() / maxColunas(alternativas)).toInt())
+        require(linhas <= LINHAS_MAX) {
+            "$questoes questões com $alternativas alternativas não cabem na folha (máximo ${capacidade(alternativas)})"
         }
-        val linhas = ceil(questoes.toDouble() / colunas).toInt()
+        val colunas = ceil(questoes.toDouble() / linhas).toInt()
         val lc = larguraColuna(alternativas)
         val larguraBloco = colunas * lc + (colunas - 1) * ESPACO
         val xInicio = GRADE_X + (GRADE_L - larguraBloco) / 2
@@ -70,7 +77,7 @@ object Layout {
                 bolhas.add(Bolha(i + 1, j, xColuna + ROTULO + j * PASSO + PASSO / 2, y))
             }
         }
-        return LayoutFolha(questoes, alternativas, colunas, linhas, bolhas, rotulos)
+        return LayoutFolha(questoes, alternativas, colunas, linhas, altura(linhas), bolhas, rotulos)
     }
 
     /** Do referencial dos marcadores para coordenadas na página A4 (mm). */
@@ -90,6 +97,8 @@ data class LayoutFolha(
     val alternativas: Int,
     val colunas: Int,
     val linhas: Int,
+    /** Distância entre os centros dos marcadores de cima e de baixo (mm). */
+    val altura: Double,
     val bolhas: List<Bolha>,
     val rotulos: List<Rotulo>,
 ) {

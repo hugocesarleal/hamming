@@ -77,7 +77,7 @@
     </section>
 
     <section class="cartao" data-para="vf">
-      <div class="cartao-cab"><div><h2>Resposta</h2><p class="ajuda">Escreva a afirmação no enunciado. Na folha, o aluno marca V ou F.</p></div></div>
+      <div class="cartao-cab"><div><h2>Resposta</h2><p class="ajuda">Escreva a afirmação no enunciado. No gabarito, o aluno marca V ou F.</p></div></div>
       <div class="corpo">
         <div class="escolhas" role="radiogroup" aria-label="A afirmação é">
           <label class="escolha"><input type="radio" name="vf" value="V" {{ 'checked' if d.vf == 'V' }}><span class="bolha">V</span><span><b>Verdadeira</b></span></label>
@@ -115,7 +115,7 @@
     </section>
 
     <section class="cartao" data-para="ordenacao">
-      <div class="cartao-cab"><div><h2>Sequência correta</h2><p class="ajuda">Escreva os itens <b>na ordem certa</b>. O Hamming embaralha para o aluno; na folha ele marca a posição de cada item.</p></div></div>
+      <div class="cartao-cab"><div><h2>Sequência correta</h2><p class="ajuda">Escreva os itens <b>na ordem certa</b>. O Hamming embaralha para o aluno; no gabarito ele marca a posição de cada item.</p></div></div>
       <div class="corpo pilha" style="gap:8px">
         {% for t in d.passos %}
         <div class="alt">
@@ -223,15 +223,15 @@
     if (t === 'multipla') {
       previa.appendChild(lista(preenchidos('alt_').map(([, v]) => v), (n) => '(' + letras[n] + ')'));
     } else if (t === 'vf') {
-      previa.appendChild(dica('Marque V (verdadeiro) ou F (falso) na folha de respostas.'));
+      previa.appendChild(dica('Marque V (verdadeiro) ou F (falso) no gabarito.'));
     } else if (t === 'associacao') {
-      previa.appendChild(dica('Associe: na folha, marque em cada item o número correspondente.'));
+      previa.appendChild(dica('Associe: no gabarito, marque em cada item o número correspondente.'));
       const g = document.createElement('div'); g.className = 'previa-colunas';
       g.appendChild(lista(preenchidos('item_').map(([, v]) => v), (n) => '(' + ABC[n] + ')'));
       g.appendChild(lista(preenchidos('opcao_').map(([, v]) => v), (n) => (n + 1) + '.'));
       previa.appendChild(g);
     } else if (t === 'ordenacao') {
-      previa.appendChild(dica('Coloque em ordem: na folha, marque a posição de cada item.'));
+      previa.appendChild(dica('Coloque em ordem: no gabarito, marque a posição de cada item.'));
       previa.appendChild(lista(preenchidos('passo_').map(([, v]) => v), (n) => '(' + ABC[n] + ')'));
     } else {
       previa.appendChild(dica('Questão aberta: responda aqui no caderno.'));

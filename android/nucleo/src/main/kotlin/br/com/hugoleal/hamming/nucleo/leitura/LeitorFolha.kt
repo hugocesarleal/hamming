@@ -14,15 +14,27 @@ import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.qrcode.QRCodeReader
 import kotlin.math.hypot
 
-/** Folha encontrada na foto: onde estão os cantos e o texto do QR. */
+/** Bloco de respostas encontrado na foto: onde estão os cantos e o texto do QR. */
 class FolhaLocalizada(
     /** Centros dos marcadores na foto: superior esquerdo, superior direito, inferior direito, inferior esquerdo. */
     val cantos: List<Ponto>,
     val textoQr: String,
-    internal val homografia: Homografia,
+    /**
+     * Altura do bloco (mm entre os marcadores de cima e de baixo). Antes de decifrar o QR é
+     * só uma estimativa feita pela foto; [paraProva] troca pela exata.
+     */
+    val altura: Double,
 ) {
-    /** Leva um ponto do referencial da folha (mm) para a foto (px). */
+    internal val homografia: Homografia = Homografia.de(LeitorFolha.referencial(altura), cantos)
+
+    /** Leva um ponto do referencial do bloco (mm) para a foto (px). */
     fun naFoto(xMm: Double, yMm: Double): Ponto = homografia.aplicar(xMm, yMm)
+
+    /** A mesma folha, com a altura exata do bloco desta prova (que só o QR decifrado diz). */
+    fun paraProva(dados: DadosFolha): FolhaLocalizada {
+        val exata = Layout.layout(dados.questoes, dados.alternativas).altura
+        return if (exata == altura) this else FolhaLocalizada(cantos, textoQr, exata)
+    }
 }
 
 /** Respostas lidas das bolhas. */
@@ -50,9 +62,10 @@ class FolhaNaoEncontrada(
  * da prova: [localizar] acha a folha e lê o QR; [lerBolhas] mede as bolhas de cada linha.
  */
 object LeitorFolha {
-    private val REFERENCIAL = listOf(
+    /** Cantos do bloco em mm, na mesma ordem de [FolhaLocalizada.cantos]. */
+    internal fun referencial(altura: Double) = listOf(
         Ponto(0.0, 0.0), Ponto(Layout.QUADRO_LARGURA, 0.0),
-        Ponto(Layout.QUADRO_LARGURA, Layout.QUADRO_ALTURA), Ponto(0.0, Layout.QUADRO_ALTURA),
+        Ponto(Layout.QUADRO_LARGURA, altura), Ponto(0.0, altura),
     )
 
     /** Pixels por mm do recorte retificado do QR, em ordem de tentativa. */
@@ -60,43 +73,78 @@ object LeitorFolha {
 
     /**
      * @param textoConhecido texto do QR já lido num quadro anterior da câmera: pula o ZXing e
-     *   escolhe a orientação pela região do QR (a mais "texturizada" das duas candidatas).
+     *   escolhe a orientação pela região do QR (a mais "texturizada" das candidatas).
      * @param rapido para quadros da câmera: tenta o QR só do jeito mais barato; o próximo
      *   quadro é outra chance.
      */
     fun localizar(img: ImagemCinza, textoConhecido: String? = null, rapido: Boolean = false): FolhaLocalizada {
-        val pts = Marcadores.encontrar(img) ?: throw FolhaNaoEncontrada("Não achei os 4 quadrados pretos dos cantos da folha.")
-        // Em ordem convexa; o lado curto da folha (180 mm) liga o canto superior esquerdo ao direito.
-        val curtoPrimeiro = hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) + hypot(pts[2].x - pts[3].x, pts[2].y - pts[3].y) <
-            hypot(pts[1].x - pts[2].x, pts[1].y - pts[2].y) + hypot(pts[3].x - pts[0].x, pts[3].y - pts[0].y)
-        val inicio = if (curtoPrimeiro) 0 else 1
-        // Duas orientações possíveis (folha em pé ou de cabeça para baixo): vale a que tem o QR.
-        val opcoes = listOf(0, 2).map { giro ->
-            val cantos = (0 until 4).map { pts[(inicio + giro + it) % 4] }
-            cantos to Homografia.de(REFERENCIAL, cantos)
-        }
+        val pts = Marcadores.encontrar(img) ?: throw FolhaNaoEncontrada("Não achei os 4 quadrados pretos do gabarito.")
+        // Em ordem convexa. Cada um dos 4 pode ser o superior esquerdo; a largura do bloco é
+        // fixa (180 mm) e a altura sai da proporção dos lados na foto.
+        val opcoes = (0 until 4).mapNotNull { giro ->
+            val cantos = (0 until 4).map { pts[(giro + it) % 4] }
+            val estimativa = Layout.QUADRO_LARGURA * proporcao(cantos, img.largura / 2.0, img.altura / 2.0)
+            if (estimativa < Layout.ALTURA_MIN * 0.7 || estimativa > Layout.ALTURA_MAX * 1.3) null
+            else FolhaLocalizada(cantos, "", Layout.alturaMaisProxima(estimativa))
+        }.sortedByDescending { texturaDoQr(img, it.homografia) }
+        if (opcoes.isEmpty()) throw FolhaNaoEncontrada("Não achei os 4 quadrados pretos do gabarito.")
         if (textoConhecido != null) {
-            val (cantos, h) = opcoes.maxBy { (_, h) -> texturaDoQr(img, h) }
-            return FolhaLocalizada(cantos, textoConhecido, h)
+            val f = opcoes[0]
+            return FolhaLocalizada(f.cantos, textoConhecido, f.altura)
         }
-        for ((cantos, h) in opcoes) {
-            val texto = lerQr(img, h, rapido) ?: continue
-            return FolhaLocalizada(cantos, texto, h)
+        for (f in if (rapido) opcoes.take(1) else opcoes) {
+            val texto = lerQr(img, f.homografia, rapido) ?: continue
+            return FolhaLocalizada(f.cantos, texto, f.altura)
         }
-        if (rapido) throw FolhaNaoEncontrada(MENSAGEM_SEM_QR, opcoes[0].first)
+        if (rapido) throw FolhaNaoEncontrada(MENSAGEM_SEM_QR, opcoes[0].cantos)
         // Último recurso: procurar o QR na foto inteira e decidir a orientação pela posição dele.
         lerQrNaFotoInteira(img)?.let { (texto, centro) ->
             val r = Layout.REGIAO_QR
-            val (cantos, h) = opcoes.minBy { (_, h) ->
-                val p = h.aplicar(r.x + r.largura / 2, r.y + r.altura / 2)
+            val f = opcoes.minBy {
+                val p = it.naFoto(r.x + r.largura / 2, r.y + r.altura / 2)
                 hypot(p.x - centro.x, p.y - centro.y)
             }
-            return FolhaLocalizada(cantos, texto, h)
+            return FolhaLocalizada(f.cantos, texto, f.altura)
         }
-        throw FolhaNaoEncontrada(MENSAGEM_SEM_QR, opcoes[0].first)
+        throw FolhaNaoEncontrada(MENSAGEM_SEM_QR, opcoes[0].cantos)
     }
 
-    private const val MENSAGEM_SEM_QR = "Achei a folha, mas não consegui ler o QR Code. Aproxime o celular ou melhore a luz."
+    private fun d(a: Ponto, b: Ponto) = hypot(a.x - b.x, a.y - b.y)
+
+    /**
+     * Altura ÷ largura do retângulo fotografado (cantos: sup. esq., sup. dir., inf. dir.,
+     * inf. esq.). Usa o modelo de câmera pinhole com o centro óptico no meio da foto e acha a
+     * distância focal pela própria perspectiva (Zhang e He, "Whiteboard scanning", 2007). Se
+     * a foto é quase frontal e a focal não sai, cai na proporção sem perspectiva.
+     */
+    internal fun proporcao(cantos: List<Ponto>, u0: Double, v0: Double): Double {
+        fun h(p: Ponto) = doubleArrayOf(p.x, p.y, 1.0)
+        fun vetorial(a: DoubleArray, b: DoubleArray) =
+            doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+        fun escalar(a: DoubleArray, b: DoubleArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+        val m1 = h(cantos[0]); val m2 = h(cantos[1]); val m4 = h(cantos[2]); val m3 = h(cantos[3])
+        val k2 = escalar(vetorial(m1, m4), m3) / escalar(vetorial(m2, m4), m3)
+        val k3 = escalar(vetorial(m1, m4), m2) / escalar(vetorial(m3, m4), m2)
+        val n2 = DoubleArray(3) { k2 * m2[it] - m1[it] } // direção da largura
+        val n3 = DoubleArray(3) { k3 * m3[it] - m1[it] } // direção da altura
+        val semPerspectiva = Math.sqrt((n3[0] * n3[0] + n3[1] * n3[1]) / (n2[0] * n2[0] + n2[1] * n2[1]))
+        val zz = n2[2] * n3[2]
+        if (Math.abs(zz) < 1e-12) return semPerspectiva
+        val f2 = -((n2[0] * n3[0] - (n2[0] * n3[2] + n2[2] * n3[0]) * u0 + zz * u0 * u0) +
+            (n2[1] * n3[1] - (n2[1] * n3[2] + n2[2] * n3[1]) * v0 + zz * v0 * v0)) / zz
+        if (f2 <= 0 || f2.isNaN()) return semPerspectiva
+        val f = Math.sqrt(f2)
+        // A distância focal de um celular fica entre ~0,5 e ~3 vezes a largura da foto.
+        if (f < u0 * 0.5 || f > u0 * 8) return semPerspectiva
+        fun norma2(n: DoubleArray): Double {
+            val x = (n[0] - u0 * n[2]) / f
+            val y = (n[1] - v0 * n[2]) / f
+            return x * x + y * y + n[2] * n[2]
+        }
+        return Math.sqrt(norma2(n3) / norma2(n2))
+    }
+
+    private const val MENSAGEM_SEM_QR = "Achei o gabarito, mas não consegui ler o QR Code. Aproxime o celular ou melhore a luz."
 
     /** Desvio padrão do cinza na região do QR, a 2 px/mm: alto no QR, baixo no papel. */
     private fun texturaDoQr(img: ImagemCinza, h: Homografia): Double {
@@ -131,8 +179,9 @@ object LeitorFolha {
         for (escala in if (rapido) escalas.take(1) else escalas) {
             val (recorte, lado) = recorteQr(img, h, escala, densidade)
             decodificarQr(recorte, lado)?.let { return it }
-            if (!rapido) decodificarQr(realcar(recorte, lado, escala), lado)?.let { return it }
+            decodificarQr(realcar(recorte, lado, escala), lado)?.let { return it }
         }
+        // A altura do bloco ainda é estimada: uma margem maior cobre o erro da estimativa.
         return lerQrSemReamostrar(img, h)
     }
 
@@ -142,7 +191,7 @@ object LeitorFolha {
      */
     private fun lerQrSemReamostrar(img: ImagemCinza, h: Homografia): String? {
         val r = Layout.REGIAO_QR
-        val m = 4.0
+        val m = 5.0
         val cantos = listOf(
             h.aplicar(r.x - m, r.y - m), h.aplicar(r.x + r.largura + m, r.y - m),
             h.aplicar(r.x - m, r.y + r.altura + m), h.aplicar(r.x + r.largura + m, r.y + r.altura + m),
@@ -165,7 +214,7 @@ object LeitorFolha {
     /** Região do QR "desentortada", a `escala` px/mm. */
     internal fun recorteQr(img: ImagemCinza, h: Homografia, escala: Double = ESCALAS_QR[0], densidade: Double = escala): Pair<ByteArray, Int> {
         val r = Layout.REGIAO_QR
-        val margem = 3.0
+        val margem = 5.0 // cobre o erro da altura estimada (o QR fica a até 40 mm do topo)
         val x0 = r.x - margem
         val y0 = r.y - margem
         val lado = ((r.largura + 2 * margem) * escala).toInt()
@@ -252,7 +301,8 @@ object LeitorFolha {
      */
     fun lerBolhas(folha: FolhaLocalizada, img: ImagemCinza, dados: DadosFolha): RespostasLidas {
         val lay = Layout.layout(dados.questoes, dados.alternativas)
-        val porLinha = lay.bolhasUsadas(dados).map { linha -> linha.map { escuridao(folha.homografia, img, it.x, it.y) } }
+        val h = folha.paraProva(dados).homografia
+        val porLinha = lay.bolhasUsadas(dados).map { linha -> linha.map { escuridao(h, img, it.x, it.y) } }
         val todas = porLinha.flatten().sorted()
         val vazia = todas[todas.size / 4] // a maioria das bolhas está vazia
         val limiar = maxOf(LIMIAR_MINIMO, vazia + FOLGA)

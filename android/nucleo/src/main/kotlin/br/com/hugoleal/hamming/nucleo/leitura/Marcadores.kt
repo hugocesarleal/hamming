@@ -122,7 +122,10 @@ object Marcadores {
     }
 
     private fun melhorQuadrilatero(c: List<Mancha>): List<Ponto>? {
-        val proporcaoFolha = Layout.QUADRO_ALTURA / Layout.QUADRO_LARGURA
+        // O bloco tem largura fixa (180 mm) e altura variável: aceita qualquer proporção
+        // possível, nos dois sentidos (não se sabe ainda qual lado é a largura).
+        val proporcaoMin = Layout.ALTURA_MIN / Layout.QUADRO_LARGURA * 0.7
+        val proporcaoMax = Layout.ALTURA_MAX / Layout.QUADRO_LARGURA * 1.3
         var melhor: List<Ponto>? = null
         var melhorNota = Double.MAX_VALUE
         val n = c.size
@@ -135,19 +138,25 @@ object Marcadores {
             val pts = ordenarConvexo(grupo.map { Ponto(it.cx, it.cy) })
             if (!convexo(pts)) continue
             val lados = (0 until 4).map { d(pts[it], pts[(it + 1) % 4]) }
-            val par1 = lados[0] + lados[2]
-            val par2 = lados[1] + lados[3]
-            val proporcao = max(par1, par2) / min(par1, par2)
-            val erro = abs(proporcao - proporcaoFolha) / proporcaoFolha
-            if (erro > 0.35) continue
-            // marcador deve ter tamanho compatível com a distância entre eles (8 mm em 180 mm)
+            // Retângulo visto em perspectiva: lados opostos parecidos.
+            val torto = max(lados[0], lados[2]) / min(lados[0], lados[2]) + max(lados[1], lados[3]) / min(lados[1], lados[3]) - 2
+            if (torto > 1.0) continue
+            val par1 = (lados[0] + lados[2]) / 2
+            val par2 = (lados[1] + lados[3]) / 2
+            // Um dos pares é a largura (180 mm): o marcador (8 mm) tem de ter tamanho compatível.
             val ladoMarcador = sqrt(areas.average())
-            val esperado = min(par1, par2) / 2 * Layout.MARCADOR_LADO / Layout.QUADRO_LARGURA
-            val escala = ladoMarcador / esperado
-            if (escala < 0.5 || escala > 2.0) continue
-            // Os marcadores (8 mm) são as maiores manchas quadradas da folha; bolhas
-            // preenchidas (5 mm) também formam retângulos, então grupos menores perdem pontos.
-            val nota = erro * 3 + (variacao - 1) + abs(escala - 1) + 3 * (1 - areas.average() / maiorArea)
+            var erroEscala = Double.MAX_VALUE
+            for ((largura, lateral) in listOf(par1 to par2, par2 to par1)) {
+                val proporcao = lateral / largura
+                if (proporcao < proporcaoMin || proporcao > proporcaoMax) continue
+                val escala = ladoMarcador / (largura * Layout.MARCADOR_LADO / Layout.QUADRO_LARGURA)
+                if (escala < 0.5 || escala > 2.0) continue
+                erroEscala = min(erroEscala, abs(escala - 1))
+            }
+            if (erroEscala == Double.MAX_VALUE) continue
+            // Os marcadores (8 mm) são as maiores manchas quadradas do bloco; bolhas
+            // preenchidas também formam retângulos, então grupos menores perdem pontos.
+            val nota = torto + (variacao - 1) + erroEscala * 2 + 3 * (1 - areas.average() / maiorArea)
             if (nota < melhorNota) { melhorNota = nota; melhor = pts }
         }
         return melhor

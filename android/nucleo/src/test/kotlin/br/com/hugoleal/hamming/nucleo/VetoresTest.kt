@@ -80,18 +80,14 @@ class VetoresTest {
     fun layout() {
         val v = carregar("layout.json") as Map<String, Any?>
         assertEquals(Layout.VERSAO_LAYOUT.toLong(), v["versao"])
-        assertEquals(Layout.QUADRO_LARGURA, v.mapa("quadro")["largura"].num(), 0.0)
-        assertEquals(Layout.QUADRO_ALTURA, v.mapa("quadro")["altura"].num(), 0.0)
+        assertEquals(Layout.QUADRO_LARGURA, v["largura"].num(), 0.0)
         assertEquals(Layout.MARCADOR_LADO, v["marcador_lado"].num(), 0.0)
         assertEquals(Layout.DIAMETRO, v["diametro_bolha"].num(), 0.0)
         val desl = v.lista("deslocamento_pagina")
         assertEquals(Layout.DESLOCAMENTO_X, desl[0].num(), 0.0)
         assertEquals(Layout.DESLOCAMENTO_Y, desl[1].num(), 0.0)
         val regioes = v.mapa("regioes")
-        val nossas = mapOf(
-            "qr" to Layout.REGIAO_QR, "nome" to Layout.REGIAO_NOME, "info" to Layout.REGIAO_INFO,
-            "grade" to Layout.REGIAO_GRADE, "rodape" to Layout.REGIAO_RODAPE,
-        )
+        val nossas = mapOf("qr" to Layout.REGIAO_QR)
         assertEquals(regioes.keys, nossas.keys)
         for ((nome, r) in nossas) {
             val e = regioes[nome] as Map<String, Any?>
@@ -105,6 +101,7 @@ class VetoresTest {
             val l = Layout.layout(q, a)
             assertEquals((e["colunas"] as Number).toInt(), l.colunas)
             assertEquals((e["linhas"] as Number).toInt(), l.linhas)
+            assertEquals(e["altura"].num(), l.altura, 1e-9)
             val bolhas = e.lista("bolhas") as List<List<Any?>>
             assertEquals(bolhas.size, l.bolhas.size)
             for ((b, esperado) in l.bolhas.zip(bolhas)) {

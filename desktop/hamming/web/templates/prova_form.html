@@ -64,7 +64,7 @@
       <div class="corpo campos">
         <div class="escolhas">
           <label class="escolha"><input type="radio" name="destino" value="turma" {{ 'checked' if destino == 'turma' }} {{ 'disabled' if not turmas }}>
-            <span><strong>Uma turma cadastrada</strong><span class="ajuda">{{ 'O nome de cada aluno sai impresso na folha.' if turmas else 'Você ainda não tem turmas.' }}</span></span></label>
+            <span><strong>Uma turma cadastrada</strong><span class="ajuda">{{ 'O nome de cada aluno sai impresso no caderno.' if turmas else 'Você ainda não tem turmas.' }}</span></span></label>
           <label class="escolha"><input type="radio" name="destino" value="avulsas" {{ 'checked' if destino == 'avulsas' }}>
             <span><strong>Folhas sem nome</strong><span class="ajuda">O aluno escreve o nome. Você escolhe quantas versões.</span></span></label>
         </div>
@@ -150,12 +150,12 @@
         <dl>
           <dt>Questões</dt><dd id="r-questoes">0</dd>
           <dt>Abertas</dt><dd id="r-abertas">0</dd>
-          <dt>Linhas na folha</dt><dd id="r-linhas">0</dd>
+          <dt>Linhas no gabarito</dt><dd id="r-linhas">0</dd>
           <dt>Bolhas por linha</dt><dd id="r-alts">—</dd>
           <dt>Provas geradas</dt><dd id="r-provas">—</dd>
         </dl>
         <div style="margin-top:16px">
-          <div class="ajuda" id="r-capacidade">Cabem até 75 linhas na folha.</div>
+          <div class="ajuda" id="r-capacidade">Cabem até 90 linhas no gabarito.</div>
           <div class="medidor" id="r-medidor"><span></span></div>
         </div>
       </div>
@@ -207,9 +207,9 @@
     medidor.querySelector('span').style.width = Math.min(100, linhas / cap * 100) + '%';
     medidor.classList.toggle('cheio', linhas > cap);
     document.getElementById('r-capacidade').textContent = linhas > cap
-      ? `Passou do limite: com ${alts} bolhas por linha cabem ${cap} linhas na folha.`
-      : `Cabem até ${cap} linhas na folha${alts ? ` com ${alts} bolhas por linha` : ''}.`
-        + (abertas ? ' As abertas vão primeiro no caderno e não ocupam a folha.' : '');
+      ? `Passou do limite: com ${alts} bolhas por linha cabem ${cap} linhas no gabarito.`
+      : `Cabem até ${cap} linhas no gabarito${alts ? ` com ${alts} bolhas por linha` : ''}.`
+        + (abertas ? ' As abertas vão primeiro no caderno e não ocupam o gabarito.' : '');
     const destino = form.querySelector('input[name=destino]:checked')?.value;
     document.querySelectorAll('[data-destino]').forEach((el) => el.classList.toggle('oculto', el.dataset.destino !== destino));
     let provas = '—';
