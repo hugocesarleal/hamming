@@ -6,6 +6,26 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+Fase 5: telas do app para corrigir a turma inteira.
+
+### Adicionado
+- **Corrigir a leitura à mão.** Na tabela da folha, um toque na linha mostra as opções
+  (ou "em branco"). A nota é refeita na hora, a linha ganha ✎ e o resumo lista as
+  linhas corrigidas à mão. Linhas duvidosas ficam destacadas até serem conferidas.
+- **Notas da prova.** Um toque no nome da prova, no histórico, abre os alunos em ordem
+  alfabética, com média, maior e menor nota. A tela avisa sobre aluno corrigido mais de
+  uma vez, folhas sem nome e questões abertas ainda sem nota.
+- **Planilha de notas** (CSV com ";" e vírgula decimal, que abre direto no Excel e no
+  Google Planilhas), enviada pelo "Compartilhar" do Android: e-mail, Drive, WhatsApp.
+- **Folhas sem nome:** o app recorta da foto o nome que o aluno escreveu no campo
+  "Aluno:" e mostra no resultado, no histórico e nas notas. O professor pode digitar o
+  nome, que vale para a lista e para a planilha. O nome também pode ser corrigido nas
+  folhas que já vêm com nome.
+
+### Alterado
+- O título no cabeçalho do caderno fica sempre numa linha (a letra diminui se ele for
+  comprido), para o campo "Aluno:" ter posição fixa (`spec/layout-folha.md`).
+
 ## [0.4.0] — 2026-12-13
 
 Fase 4: correção pelo celular, testada com provas impressas num celular de verdade.

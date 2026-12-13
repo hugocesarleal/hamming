@@ -160,8 +160,10 @@ Ciclo de vida da chave:
   Python e em Kotlin e validada pelos vetores de teste em `spec/`.
 - No canto inferior direito vai sempre, em ~6 pt, **"Gerado por Hamming © Hugo Leal"**
   (região "rodapé" de `spec/layout-folha.md`). Não é configurável.
-- Na folha sem nome, o nome escrito pelo aluno fica no cabeçalho, fora do bloco lido. Recortar
-  a imagem do nome para a lista de notas fica para depois (exigiria outra referência na página).
+- Na folha sem nome, o nome escrito pelo aluno fica no cabeçalho, fora do bloco lido. O
+  campo "Aluno:" tem posição fixa em relação aos marcadores (título sempre numa linha), e o
+  app recorta essa imagem com a mesma homografia do bloco quando a foto pega o cabeçalho
+  ("Campo do nome" em `spec/layout-folha.md`).
 
 ### Exportação do PDF: preto e branco ou colorido
 
@@ -197,7 +199,8 @@ Detalhes em `spec/layout-folha.md`, seção Leitura.
 2. Transformação de perspectiva (homografia) do retângulo padrão para a foto.
 3. Para cada bolinha: quanto mais escura que o papel em volta.
 4. Para cada questão: 1 marcada → resposta; 0 → em branco; 2+ → dupla marcação (zera).
-5. Mostrar a leitura sobre a foto. O professor confirma ou corrige tocando e só depois salva.
+5. Mostrar a leitura sobre a foto e salvar no histórico. O professor corrige qualquer linha
+   tocando nela na tabela; a correção fica guardada por cima da leitura.
 
 ## Modelo de dados (PC)
 

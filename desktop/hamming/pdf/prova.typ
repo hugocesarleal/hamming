@@ -67,6 +67,14 @@
 // um quadro para a nota. Ocupa a faixa de cima, até a moldura do bloco de respostas.
 #let campo(rotulo, valor, largura: 1fr) = box(width: largura)[#rotulo #if valor != none and valor != "" [#h(2pt)*#valor*] else { box(width: 1fr, baseline: 1pt, line(length: 100%, stroke: 0.5pt)) }]
 
+// Título do cabeçalho sempre numa linha (letra menor se for comprido): assim o campo
+// "Aluno:" fica sempre no mesmo lugar, onde o celular recorta o nome (L.CAMPO_NOME).
+#let titulo-uma-linha(titulo) = box(width: 100%, layout(espaco => {
+  let estilo(tam) = text(tam, weight: "bold", fill: destaque, upper(titulo))
+  let largura = measure(estilo(11.5pt)).width
+  if largura <= espaco.width { estilo(11.5pt) } else { estilo(11.5pt * (espaco.width / largura) * 0.98) }
+}))
+
 #let cabecalho(f) = block(width: 100%, height: (L.moldura.y - MY - 2) * 1mm, spacing: 0pt)[
   #set par(justify: false, leading: 0.5em)
   #set text(10pt, font: serif)
@@ -74,7 +82,7 @@
     columns: (1fr, 38mm),
     column-gutter: 6mm,
     [
-      #text(11.5pt, weight: "bold", fill: destaque, upper(d.titulo)) \
+      #titulo-uma-linha(d.titulo) \
       #campo("Professor:", d.professor) \
       #campo("Disciplina:", d.disciplina) \
       #campo("Aluno:", f.aluno) \

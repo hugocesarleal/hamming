@@ -34,6 +34,16 @@ object Layout {
     const val LINHAS_MAX = 30
     const val BASE = 7.0
 
+    /**
+     * Campo "Aluno:" do cabeçalho do caderno, acima do bloco (y negativo), no referencial
+     * dos marcadores. Informativo, fora do contrato do bloco: o app recorta dali o nome
+     * escrito à mão nas folhas sem nome (spec/layout-folha.md, "Campo do nome").
+     */
+    const val NOME_X = 0.0
+    const val NOME_Y = -32.9
+    const val NOME_L = 110.0
+    const val NOME_A = 5.4
+
     /** Altura mínima e máxima do bloco (entre os centros dos marcadores). */
     val ALTURA_MIN = altura(1)
     val ALTURA_MAX = altura(LINHAS_MAX)

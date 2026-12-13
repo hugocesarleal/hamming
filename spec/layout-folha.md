@@ -64,6 +64,17 @@ Gerado por Hamming © Hugo Leal
 
 O leitor ignora essa região.
 
+### Campo do nome (informativo)
+
+Fora do bloco, no cabeçalho do caderno, o campo "Aluno:" fica sempre no retângulo
+`x = 0, y = −32,9, largura 110, altura 5,4` (mm, no mesmo referencial; y negativo é acima
+dos marcadores de cima). O título do cabeçalho ocupa sempre uma linha (a letra diminui se
+ele for comprido), para o campo não mudar de lugar.
+
+Não faz parte da leitura: o app recorta essa região, sem perspectiva, para mostrar o nome
+escrito à mão nas folhas sem nome no QR. Se a foto não pegar o cabeçalho (só o bloco), o
+recorte é descartado. Python: `layout.CAMPO_NOME`; Kotlin: `Layout.NOME_*`.
+
 ## Grade de bolhas — `layout(q, a)`
 
 Constantes:

@@ -44,6 +44,9 @@ gabarito e recebe a nota na hora.
 - **Backup no GitHub.** O banco de questões vai para um repositório privado seu e volta em
   outro computador.
 - **Histórico no celular.** Correções agrupadas por prova, com média, foto e tabela.
+- **Notas da turma no celular.** Alunos em ordem alfabética, aviso de aluno repetido,
+  leitura corrigida à mão com um toque e planilha de notas para o Excel ou o Google
+  Planilhas.
 
 ## Situação
 
@@ -55,7 +58,7 @@ Em desenvolvimento. Veja o [CHANGELOG](CHANGELOG.md).
 | 2 | App do PC: turmas, questões, provas e PDF | ✅ `v0.2.0` |
 | 3 | Núcleo Kotlin (mesmos vetores de teste) | ✅ `v0.3.0` |
 | 4 | Leitura da folha pela câmera e pela galeria (Kotlin + ZXing) | ✅ `v0.4.0` |
-| 5 | Telas do app: chaves, correção, notas | em parte (correção, histórico, nota das abertas) |
+| 5 | Telas do app: chaves, correção, notas | ✅ (sem tag ainda) |
 | 6 | Anulação, pesos e estatísticas por questão | — |
 
 ## Estrutura

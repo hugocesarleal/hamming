@@ -31,8 +31,11 @@ class Registro(
     val escalaPrevia: Double,
     val bolhas: List<BolhaNaFoto>,
 ) {
-    /** Nota com as questões abertas já lançadas (lê estado do Compose: atualiza a tela). */
+    /** Nota com as correções à mão e as abertas já lançadas (estado do Compose: atualiza a tela). */
     val resultado: Resultado get() = Historico.resultado(id, dados, respostas)
+
+    /** Nome digitado pelo professor ou o que veio no QR. */
+    val nome: String? get() = Historico.nomeDoAluno(id, dados.nome)
 }
 
 /**
@@ -55,6 +58,15 @@ object Historico {
      */
     val notasAbertas = mutableStateMapOf<String, List<Double?>>()
 
+    /**
+     * Respostas corrigidas à mão pelo professor (id da folha → linha → resposta), por cima
+     * do que o leitor viu. Ficam mesmo se a folha for lida de novo: o papel é o mesmo.
+     */
+    val ajustes = mutableStateMapOf<String, Map<Int, Char>>()
+
+    /** Nome do aluno digitado pelo professor (folhas sem nome no QR ou nome a corrigir). */
+    val nomesDosAlunos = mutableStateMapOf<String, String>()
+
     private var pasta: File? = null
     private val principal = Handler(Looper.getMainLooper())
 
@@ -68,6 +80,15 @@ object Historico {
             val raiz = JSONObject(arquivo.readText())
             raiz.optJSONObject("provas")?.let { provas ->
                 for (k in provas.keys()) nomesDasProvas[k] = provas.getString(k)
+            }
+            raiz.optJSONObject("ajustes")?.let { aj ->
+                for (k in aj.keys()) {
+                    val o = aj.getJSONObject(k)
+                    ajustes[k] = o.keys().asSequence().associate { it.toInt() to o.getString(it)[0] }
+                }
+            }
+            raiz.optJSONObject("alunos")?.let { alunos ->
+                for (k in alunos.keys()) nomesDosAlunos[k] = alunos.getString(k)
             }
             raiz.optJSONObject("abertas")?.let { abertas ->
                 for (k in abertas.keys()) {
@@ -93,6 +114,8 @@ object Historico {
             folha.respostas, folha.duvidosas, folha.escalaPrevia, folha.bolhas,
         )
         File(p, "${r.id}.jpg").outputStream().use { folha.previa.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+        // foto só do bloco: mantém o recorte do nome de uma leitura anterior, se houver
+        folha.fotoNome?.let { b -> File(p, "${r.id}-nome.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 85, it) } }
         principal.post {
             registros.removeAll { it.id == r.id }
             registros.add(0, r)
@@ -100,8 +123,35 @@ object Historico {
         }
     }
 
-    /** Nota da folha, contando as questões abertas já lançadas (as sem nota contam 0). */
-    fun resultado(id: String, dados: DadosFolha, respostas: String): Resultado {
+    /** Respostas da folha com as correções à mão aplicadas. */
+    fun respostas(id: String, lidas: String): String {
+        val aj = ajustes[id] ?: return lidas
+        val c = lidas.toCharArray()
+        for ((i, v) in aj) if (i in c.indices) c[i] = v
+        return String(c)
+    }
+
+    /** Corrige à mão a resposta da linha `i` (ou desfaz, se for igual à lida). Thread principal. */
+    fun ajustar(id: String, lidas: String, i: Int, resposta: Char) {
+        val atual = (ajustes[id] ?: emptyMap()).toMutableMap()
+        if (lidas.getOrNull(i) == resposta) atual.remove(i) else atual[i] = resposta
+        if (atual.isEmpty()) ajustes.remove(id) else ajustes[id] = atual
+        salvar()
+    }
+
+    fun nomeDoAluno(id: String, doQr: String?): String? = nomesDosAlunos[id] ?: doQr
+
+    fun renomearAluno(id: String, nome: String) {
+        if (nome.isBlank()) nomesDosAlunos.remove(id) else nomesDosAlunos[id] = nome.trim()
+        salvar()
+    }
+
+    fun fotoDoNome(id: String): Bitmap? =
+        pasta?.let { File(it, "$id-nome.jpg") }?.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+
+    /** Nota da folha, com as correções à mão e as abertas já lançadas (sem nota contam 0). */
+    fun resultado(id: String, dados: DadosFolha, lidas: String): Resultado {
+        val respostas = respostas(id, lidas)
         val n = dados.abertas?.size ?: 0
         val notas = notasAbertas[id]
         if (n == 0 || notas == null || notas.size != n) return Correcao.corrigir(dados, respostas)
@@ -119,8 +169,10 @@ object Historico {
 
     fun apagar(r: Registro) {
         notasAbertas.remove(r.id)
+        ajustes.remove(r.id)
+        nomesDosAlunos.remove(r.id)
         registros.removeAll { it.id == r.id }
-        pasta?.let { File(it, "${r.id}.jpg").delete() }
+        pasta?.let { File(it, "${r.id}.jpg").delete(); File(it, "${r.id}-nome.jpg").delete() }
         salvar()
     }
 
@@ -134,7 +186,7 @@ object Historico {
     /** Monta de novo a folha corrigida, para mostrar com as mesmas telas da correção. */
     fun folha(r: Registro): FolhaCorrigida? {
         val bmp = previa(r) ?: return null
-        return FolhaCorrigida(bmp, r.escalaPrevia, r.dados, r.respostas, r.duvidosas, r.resultado, r.bolhas, r.prova, r.id)
+        return FolhaCorrigida(bmp, r.escalaPrevia, r.dados, r.respostas, r.duvidosas, r.resultado, r.bolhas, r.prova, r.id, fotoDoNome(r.id))
     }
 
     private fun salvar() {
@@ -142,6 +194,10 @@ object Historico {
         val raiz = JSONObject()
         raiz.put("versao", 1)
         raiz.put("provas", JSONObject(nomesDasProvas.toMap()))
+        raiz.put("ajustes", JSONObject().apply {
+            for ((k, v) in ajustes) put(k, JSONObject().apply { for ((i, c) in v) put(i.toString(), c.toString()) })
+        })
+        raiz.put("alunos", JSONObject(nomesDosAlunos.toMap()))
         raiz.put("abertas", JSONObject().apply {
             for ((k, v) in notasAbertas) put(k, JSONArray(v.map { it ?: JSONObject.NULL }))
         })

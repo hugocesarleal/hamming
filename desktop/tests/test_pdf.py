@@ -231,3 +231,25 @@ def test_divisoria_das_colunas_em_toda_pagina_de_todo_caderno(sessao):
             x = round(105 / 25.4 * 72 * 2)
             topo = range(int(img.height * 0.115), int(img.height * 0.14))  # entre o cabeçalho e o gabarito
             assert all(img.getpixel((x, y)) > 200 for y in topo), "divisória cortando o cabeçalho"
+
+
+@pytest.mark.parametrize("titulo", ["Prova", "Avaliação bimestral de matemática e suas tecnologias aplicadas ao cotidiano"])
+def test_campo_do_aluno_fica_na_regiao_que_o_celular_recorta(sessao, titulo):
+    """O app recorta L.CAMPO_NOME para mostrar o nome escrito à mão; o "Aluno:" tem de estar lá."""
+    prova = nova_prova(titulo=titulo, versoes=1, alternativas=4)
+    sessao.add(prova)
+    sessao.commit()
+    sessao.add(ProvaQuestao(prova_id=prova.id, questao_id=criar_questao(sessao, "Q").id, ordem=0))
+    sessao.commit()
+    pagina = pdfium.PdfDocument(gerar_pdf_alunos(sessao, prova))[0]
+    tp = pagina.get_textpage()
+    texto = tp.get_text_range()
+    i = texto.find("Aluno:")
+    caixas = [tp.get_charbox(k) for k in range(i, i + len("Aluno:"))]
+    mm = 25.4 / 72
+    altura = pagina.get_height()
+    esquerda = min(c[0] for c in caixas) * mm
+    topo = (altura - max(c[3] for c in caixas)) * mm
+    base = (altura - min(c[1] for c in caixas)) * mm
+    x0, y0 = L.para_pagina(L.CAMPO_NOME.x, L.CAMPO_NOME.y)
+    assert x0 <= esquerda and y0 <= topo and base <= y0 + L.CAMPO_NOME.altura, (esquerda, topo, base, x0, y0)

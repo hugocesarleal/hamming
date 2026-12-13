@@ -3,6 +3,13 @@ package br.com.hugoleal.hamming
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -57,10 +64,17 @@ fun nomeDaProva(prova: String, registros: List<Registro>): String =
 @Composable
 fun TelaHistorico() {
     var aberto by rememberSaveable { mutableStateOf<String?>(null) }
+    var provaAberta by rememberSaveable { mutableStateOf<String?>(null) }
     val registro = aberto?.let { id -> Historico.registros.firstOrNull { it.id == id } }
     if (registro != null) {
         BackHandler { aberto = null }
-        DetalheDoHistorico(registro, voltar = { aberto = null })
+        DetalheDoHistorico(registro, voltar = { aberto = null }, volta = if (provaAberta != null) "‹ Notas" else "‹ Histórico")
+        return
+    }
+    val daProva = provaAberta?.let { pr -> Historico.registros.filter { it.prova == pr } }
+    if (!daProva.isNullOrEmpty()) {
+        BackHandler { provaAberta = null }
+        NotasDaProva(provaAberta!!, daProva, voltar = { provaAberta = null }, abrir = { aberto = it })
         return
     }
     var renomeando by remember { mutableStateOf<String?>(null) }
@@ -86,12 +100,12 @@ fun TelaHistorico() {
                     border = BorderStroke(1.dp, Cores.linha), modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column {
-                        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.clickable { provaAberta = prova }.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(nomeDaProva(prova, lista), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 val media = lista.map { it.resultado.nota }.average()
                                 Text(
-                                    "${lista.size} ${if (lista.size == 1) "prova" else "provas"} · média ${nota(media)}",
+                                    "${lista.size} ${if (lista.size == 1) "prova" else "provas"} · média ${nota(media)} · ver notas ›",
                                     color = Cores.suave, fontSize = 13.sp,
                                 )
                             }
@@ -125,7 +139,7 @@ private fun LinhaDoHistorico(r: Registro, abrir: () -> Unit) {
     val d = r.dados
     Row(Modifier.fillMaxWidth().clickable(onClick = abrir).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(d.nome ?: "Sem nome", fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            NomeOuFoto(r)
             val avisos = listOfNotNull(
                 "conferir".takeIf { r.duvidosas.isNotEmpty() },
                 "abertas sem nota".takeIf { r.resultado.abertasPendentes },
@@ -141,7 +155,7 @@ private fun LinhaDoHistorico(r: Registro, abrir: () -> Unit) {
 }
 
 @Composable
-private fun DetalheDoHistorico(r: Registro, voltar: () -> Unit) {
+private fun DetalheDoHistorico(r: Registro, voltar: () -> Unit, volta: String) {
     val folha = remember(r.id, r.quando) { Historico.folha(r) }
     var apagar by remember { mutableStateOf(false) }
     Column(
@@ -149,7 +163,7 @@ private fun DetalheDoHistorico(r: Registro, voltar: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = voltar) { Text("‹ Histórico") }
+            TextButton(onClick = voltar) { Text(volta) }
             Spacer(Modifier.weight(1f))
             Text("corrigida em ${DIA_HORA.format(Date(r.quando))}", color = Cores.suave, fontSize = 13.sp)
         }
@@ -170,6 +184,100 @@ private fun DetalheDoHistorico(r: Registro, voltar: () -> Unit) {
             text = { Text("Ela sai do histórico deste celular. Para ter a nota de novo, basta corrigir a prova outra vez.") },
             confirmButton = { TextButton(onClick = { apagar = false; Historico.apagar(r); voltar() }) { Text("Apagar", color = Cores.terracota) } },
             dismissButton = { TextButton(onClick = { apagar = false }) { Text("Cancelar") } },
+        )
+    }
+}
+
+/** Notas de uma prova em ordem alfabética, com a média, aviso de aluno repetido e a planilha. */
+@Composable
+private fun NotasDaProva(prova: String, lista: List<Registro>, voltar: () -> Unit, abrir: (String) -> Unit) {
+    val contexto = LocalContext.current
+    val nomeProva = nomeDaProva(prova, lista)
+    val repetidos = nomesRepetidos(lista)
+    val ordenada = emOrdemDeNome(lista)
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextButton(onClick = voltar) { Text("‹ Histórico") }
+                Text(nomeProva, style = MaterialTheme.typography.headlineSmall)
+                val notas = lista.map { it.resultado.nota }
+                Text(
+                    "${lista.size} ${if (lista.size == 1) "aluno" else "alunos"} · média ${nota(notas.average())} · " +
+                        "maior ${nota(notas.max())} · menor ${nota(notas.min())}",
+                    color = Cores.suave,
+                )
+                if (repetidos.isNotEmpty()) {
+                    Text("Há alunos corrigidos mais de uma vez (marcados abaixo). Confira e apague a correção que sobrar.", color = Cores.terracota)
+                }
+                val semNome = lista.count { it.nome == null }
+                if (semNome > 0) {
+                    Text("$semNome ${if (semNome == 1) "folha" else "folhas"} sem nome: abra e toque em Escrever nome.", color = Cores.terracota)
+                }
+                val pendentes = lista.count { it.resultado.abertasPendentes }
+                if (pendentes > 0) {
+                    Text("$pendentes ${if (pendentes == 1) "folha" else "folhas"} com questões abertas ainda sem nota.", color = Cores.terracota)
+                }
+                Button(
+                    onClick = { compartilharNotas(contexto, nomeProva, lista) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Cores.verdeEscuro),
+                    modifier = Modifier.padding(top = 4.dp),
+                ) { Text("Exportar planilha de notas") }
+            }
+        }
+        item {
+            Surface(
+                color = Cores.cartao, shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, Cores.linha), modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column {
+                    for ((i, r) in ordenada.withIndex()) {
+                        if (i > 0) HorizontalDivider(color = Cores.linha, modifier = Modifier.padding(start = 16.dp))
+                        val repetido = r.nome?.let { chaveDoNome(it) in repetidos } == true
+                        Row(
+                            Modifier.fillMaxWidth().clickable { abrir(r.id) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                NomeOuFoto(r)
+                                val avisos = listOfNotNull(
+                                    "corrigido mais de uma vez".takeIf { repetido },
+                                    "abertas sem nota".takeIf { r.resultado.abertasPendentes },
+                                )
+                                Row {
+                                    Text("versão ${r.dados.versao}", color = Cores.suave, fontSize = 13.sp)
+                                    if (avisos.isNotEmpty()) Text(" · ${avisos.joinToString(", ")}", color = Cores.terracota, fontSize = 13.sp)
+                                }
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Text(nota(r.resultado.nota), fontFamily = Serifa, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, color = Cores.verdeEscuro)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** O nome do aluno; sem nome, a foto do que ele escreveu no campo "Aluno:" (se houver). */
+@Composable
+private fun NomeOuFoto(r: Registro) {
+    val nome = r.nome
+    if (nome != null) {
+        Text(nome, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        return
+    }
+    val foto = remember(r.id) { Historico.fotoDoNome(r.id) }
+    if (foto == null) {
+        Text("Sem nome", fontWeight = FontWeight.Medium, color = Cores.suave)
+    } else {
+        Image(
+            foto.asImageBitmap(), contentDescription = "Nome escrito pelo aluno",
+            contentScale = ContentScale.FillWidth,
+            modifier = Modifier.fillMaxWidth().aspectRatio(foto.width.toFloat() / foto.height),
         )
     }
 }

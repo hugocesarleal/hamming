@@ -48,6 +48,10 @@ class Retangulo:
 
 
 RODAPE_X, RODAPE_LARGURA, RODAPE_ALTURA = 90.0, 80.0, 4.0
+
+# Campo "Aluno:" do cabeçalho do caderno, acima do bloco (y negativo). Informativo: o app
+# recorta dali o nome escrito à mão nas folhas sem nome (spec/layout-folha.md).
+CAMPO_NOME = Retangulo(0.0, -32.9, 110.0, 5.4)
 RODAPE_TAMANHO_PT = 6.0
 
 

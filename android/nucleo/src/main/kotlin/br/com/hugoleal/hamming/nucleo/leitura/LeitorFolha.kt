@@ -322,6 +322,38 @@ object LeitorFolha {
      * desigual se cancelam. A marca precisa passar de um limiar que leva em conta a
      * escuridão típica de uma bolha vazia nesta folha (a letra impressa dentro dela).
      */
+    /**
+     * Recorta um retângulo da página (mm no referencial dos marcadores, pode ficar fora do
+     * bloco) já sem perspectiva. `null` se ele não estiver inteiro na foto.
+     */
+    fun recortar(img: ImagemCinza, folha: FolhaLocalizada, x: Double, y: Double, largura: Double, altura: Double, pxPorMm: Int = 6): ImagemCinza? {
+        for ((cx, cy) in listOf(x to y, x + largura to y, x + largura to y + altura, x to y + altura)) {
+            val p = folha.naFoto(cx, cy)
+            if (p.x < 0 || p.y < 0 || p.x > img.largura - 1 || p.y > img.altura - 1) return null
+        }
+        val l = (largura * pxPorMm).toInt()
+        val a = (altura * pxPorMm).toInt()
+        val saida = ByteArray(l * a)
+        for (j in 0 until a) for (i in 0 until l) {
+            val p = folha.naFoto(x + (i + 0.5) / pxPorMm, y + (j + 0.5) / pxPorMm)
+            val v = img.bilinear(p.x, p.y)
+            saida[j * l + i] = (if (v < 0) 255 else v.toInt()).toByte()
+        }
+        return ImagemCinza(l, a, saida)
+    }
+
+    /**
+     * O campo "Aluno:" do cabeçalho, para mostrar o nome escrito à mão. `null` se o campo
+     * não estiver na foto (foto só do bloco): dentro da imagem, mas sem ser papel.
+     */
+    fun recortarNome(img: ImagemCinza, folha: FolhaLocalizada): ImagemCinza? {
+        val nome = recortar(img, folha, Layout.NOME_X, Layout.NOME_Y, Layout.NOME_L, Layout.NOME_A) ?: return null
+        val bloco = recortar(img, folha, 0.0, 0.0, Layout.QUADRO_LARGURA, folha.altura, pxPorMm = 1) ?: return nome
+        // o papel é a maior parte do bloco e do campo: compara os tons mais claros de cada um
+        fun claro(r: ImagemCinza, q: Double) = (0 until r.largura * r.altura).map { r.pixels[it].toInt() and 0xFF }.sorted()[((r.largura * r.altura - 1) * q).toInt()]
+        return if (claro(nome, 0.5) >= 0.75 * claro(bloco, 0.9)) nome else null
+    }
+
     fun lerBolhas(folha: FolhaLocalizada, img: ImagemCinza, dados: DadosFolha): RespostasLidas {
         val lay = Layout.layout(dados.questoes, dados.alternativas)
         val h = folha.paraProva(dados).homografia

@@ -5,12 +5,16 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +46,14 @@ import br.com.hugoleal.hamming.nucleo.Resultado
 import br.com.hugoleal.hamming.nucleo.Situacao
 import br.com.hugoleal.hamming.nucleo.leitura.FolhaLocalizada
 import br.com.hugoleal.hamming.nucleo.leitura.ImagemCinza
+import br.com.hugoleal.hamming.nucleo.leitura.LeitorFolha
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import br.com.hugoleal.hamming.nucleo.leitura.Ponto
 import br.com.hugoleal.hamming.nucleo.leitura.RespostasLidas
 
@@ -62,7 +74,17 @@ class FolhaCorrigida(
     val prova: String,
     /** Identifica a folha impressa no histórico ([Historico.idDaFolha]). */
     val idFolha: String,
+    /** Campo "Aluno:" recortado da foto, se o cabeçalho apareceu nela. */
+    val fotoNome: Bitmap? = null,
 )
+
+fun paraBitmap(img: ImagemCinza): Bitmap {
+    val argb = IntArray(img.largura * img.altura) {
+        val v = img.pixels[it].toInt() and 0xFF
+        (0xFF shl 24) or (v shl 16) or (v shl 8) or v
+    }
+    return Bitmap.createBitmap(argb, img.largura, img.altura, Bitmap.Config.ARGB_8888)
+}
 
 /** Maior lado da prévia mostrada na tela. */
 private const val LADO_PREVIA = 1200
@@ -79,14 +101,10 @@ fun corrigirFolha(img: ImagemCinza, folha: FolhaLocalizada, dados: DadosFolha, l
         }
     }
     val fator = Math.ceil(maxOf(img.largura, img.altura).toDouble() / LADO_PREVIA).toInt().coerceAtLeast(1)
-    val pequena = img.reduzir(fator)
-    val argb = IntArray(pequena.largura * pequena.altura) {
-        val v = pequena.pixels[it].toInt() and 0xFF
-        (0xFF shl 24) or (v shl 16) or (v shl 8) or v
-    }
-    val previa = Bitmap.createBitmap(argb, pequena.largura, pequena.altura, Bitmap.Config.ARGB_8888)
+    val previa = paraBitmap(img.reduzir(fator))
     val prova = Chaves.id(Qr.lerProvaId(folha.textoQr))
-    return FolhaCorrigida(previa, 1.0 / fator, dados, lidas.respostas, lidas.duvidosas, resultado, bolhas, prova, Historico.idDaFolha(folha.textoQr))
+    val fotoNome = LeitorFolha.recortarNome(img, exata)?.let { paraBitmap(it) }
+    return FolhaCorrigida(previa, 1.0 / fator, dados, lidas.respostas, lidas.duvidosas, resultado, bolhas, prova, Historico.idDaFolha(folha.textoQr), fotoNome)
 }
 
 @Composable
@@ -98,15 +116,45 @@ fun ResumoDaNota(e: FolhaCorrigida) {
         border = BorderStroke(1.dp, Cores.linha), modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(d.nome ?: "Folha sem nome", style = MaterialTheme.typography.titleMedium)
+            val nome = Historico.nomeDoAluno(e.idFolha, d.nome)
+            var editando by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(nome ?: "Folha sem nome", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { editando = true }) { Text(if (nome == null) "Escrever nome" else "Editar nome") }
+            }
+            val fotoNome = e.fotoNome ?: Historico.fotoDoNome(e.idFolha)
+            if (fotoNome != null && d.nome == null) {
+                Image(
+                    fotoNome.asImageBitmap(), contentDescription = "Nome escrito pelo aluno",
+                    contentScale = ContentScale.FillWidth,
+                    modifier = Modifier.fillMaxWidth().border(1.dp, Cores.linha),
+                )
+            }
             Text(listOfNotNull(d.turma, "versão ${d.versao}").joinToString(" · "), color = Cores.suave)
+            if (editando) {
+                var texto by remember { mutableStateOf(nome ?: "") }
+                AlertDialog(
+                    onDismissRequest = { editando = false },
+                    title = { Text("Nome do aluno") },
+                    text = { OutlinedTextField(
+                            texto, { texto = it }, singleLine = true, placeholder = { Text("Como está na folha") },
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        ) },
+                    confirmButton = { TextButton(onClick = { Historico.renomearAluno(e.idFolha, texto); editando = false }) { Text("Salvar") } },
+                    dismissButton = { TextButton(onClick = { editando = false }) { Text("Cancelar") } },
+                )
+            }
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("%.1f".format(java.util.Locale("pt", "BR"), r.nota), fontFamily = Serifa, fontWeight = FontWeight.SemiBold, fontSize = 40.sp, color = Cores.verdeEscuro)
                 Text(" / %.1f".format(java.util.Locale("pt", "BR"), d.notaMaxima), color = Cores.suave, modifier = Modifier.padding(bottom = 8.dp))
             }
             Text("${r.acertos} de ${d.questoes} linhas certas")
-            if (e.duvidosas.isNotEmpty()) {
-                Text("Confira na foto: ${e.duvidosas.joinToString(", ") { rotuloLinha(d, it) }}", color = Cores.terracota)
+            val conferir = e.duvidosas.filter { it !in (Historico.ajustes[e.idFolha] ?: emptyMap()) }
+            if (conferir.isNotEmpty()) {
+                Text("Confira na foto: ${conferir.joinToString(", ") { rotuloLinha(d, it) }}. Toque na linha da tabela para corrigir.", color = Cores.terracota)
+            }
+            if (!Historico.ajustes[e.idFolha].isNullOrEmpty()) {
+                Text("Corrigida à mão: ${Historico.ajustes[e.idFolha]!!.keys.sorted().joinToString(", ") { rotuloLinha(d, it) }}", color = Cores.suave, fontSize = 14.sp)
             }
         }
     }
@@ -184,24 +232,60 @@ private fun NotasDasAbertas(e: FolhaCorrigida, r: Resultado) {
 fun DetalhesDaFolha(e: FolhaCorrigida) {
     FotoComBolhas(e)
     val d = e.dados
+    val respostas = Historico.respostas(e.idFolha, e.respostas)
+    val resultado = Historico.resultado(e.idFolha, d, e.respostas)
+    val ajustadas = Historico.ajustes[e.idFolha] ?: emptyMap()
+    var corrigindo by remember { mutableStateOf<Int?>(null) }
     Surface(
         color = Cores.cartao, shape = MaterialTheme.shapes.small,
         border = BorderStroke(1.dp, Cores.linha), modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Leu errado? Toque na linha para corrigir.", color = Cores.suave, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
             Row { Cel("Linha", titulo = true); Cel("Lida", titulo = true); Cel("Gabarito", titulo = true) }
             for (i in 0 until d.questoes) {
-                val cor = when (e.resultado.situacoes[i]) {
+                val cor = when (resultado.situacoes[i]) {
                     Situacao.CERTA, Situacao.ANULADA -> Cores.verde
                     else -> Cores.terracota
                 }
-                Row {
+                val duvidosa = i in e.duvidosas && i !in ajustadas
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(if (duvidosa) Cores.terracotaClaro else Color.Transparent)
+                        .clickable { corrigindo = i }
+                        .padding(vertical = 2.dp),
+                ) {
                     Cel(rotuloLinha(d, i))
-                    Cel(legivel(d, i, e.respostas[i]), cor = cor)
+                    Cel(legivel(d, i, respostas[i]) + if (i in ajustadas) " ✎" else "", cor = cor)
                     Cel(legivel(d, i, d.gabarito[i]))
                 }
             }
         }
+    }
+    corrigindo?.let { i ->
+        val rotulos = Qr.rotulosDoTipo(d.tipoDaLinha(i), d.alternativas)
+        val opcoes = rotulos.indices.map { "ABCDEF"[it] to rotulos[it].toString() } + (Correcao.BRANCO to "Em branco")
+        AlertDialog(
+            onDismissRequest = { corrigindo = null },
+            title = { Text("Linha ${rotuloLinha(d, i)}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("O leitor viu: ${legivel(d, i, e.respostas[i])}. O que o aluno marcou?", color = Cores.suave)
+                    for ((valor, rotulo) in opcoes) {
+                        val atual = respostas[i] == valor
+                        Surface(
+                            color = if (atual) Cores.verdeEscuro else Cores.cartao,
+                            contentColor = if (atual) Color.White else Cores.verdeEscuro,
+                            shape = MaterialTheme.shapes.small, border = BorderStroke(1.dp, Cores.linha),
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                Historico.ajustar(e.idFolha, e.respostas, i, valor); corrigindo = null
+                            },
+                        ) { Text(rotulo, modifier = Modifier.padding(12.dp), fontSize = 16.sp) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { corrigindo = null }) { Text("Cancelar") } },
+        )
     }
 }
 
