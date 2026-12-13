@@ -36,7 +36,7 @@ Em volta dos marcadores o gerador desenha uma moldura fina, **a 3 mm deles** (nu
 encostada: uma linha ligada ao marcador estraga a detecção), com a instrução de
 preenchimento no alto.
 
-**Orientação:** o QR fica sempre à esquerda, colado no marcador superior esquerdo. O leitor
+**Orientação:** o QR fica sempre à esquerda, entre os marcadores da esquerda. O leitor
 usa a região do QR para decidir qual marcador é o superior esquerdo. Isso cobre fotos
 giradas e de cabeça para baixo.
 
@@ -44,8 +44,9 @@ giradas e de cabeça para baixo.
 
 | Região | x | y | largura | altura |
 |---|---|---|---|---|
-| QR (com zona de silêncio) | 6 | 6 | 34 | 34 |
-| Grade de respostas | 46 | 6 | 130 | `linhas × LINHA` |
+| QR (com zona de silêncio) | 8 | `6 + (H − 13 − 38) / 2` (centralizado) | 38 | 38 |
+| Divisória (linha fina) | 48 | 6 | — | `H − 13` |
+| Grade de respostas | 50 | `grade_y` (centralizada) | 126 | `linhas × LINHA` |
 | Rodapé (aviso de autoria) | 90 | `H − 6` | 80 | 4 |
 
 ### Rodapé obrigatório
@@ -73,8 +74,9 @@ PASSO      = 6.0    # distância entre centros de bolhas vizinhas
 DIAMETRO   = 4.5    # diâmetro da bolha
 ROTULO     = 9.0    # largura do número da questão, à esquerda das bolhas
 ESPACO     = 4.0    # espaço entre colunas
-GRADE_X, GRADE_Y, GRADE_L = 46.0, 6.0, 130.0
-QR_FIM     = 40.0   # y do fim da região do QR
+MARGEM     = 6.0    # do centro dos marcadores de cima até a faixa de conteúdo
+GRADE_X, GRADE_L = 50.0, 126.0
+QR_X, QR_LADO    = 8.0, 38.0
 LINHAS_MIN = 5
 LINHAS_MAX = 30
 BASE       = 7.0    # do fim do conteúdo ao centro dos marcadores de baixo
@@ -87,7 +89,10 @@ largura_coluna = ROTULO + a * PASSO
 max_colunas    = floor((GRADE_L + ESPACO) / (largura_coluna + ESPACO))
 linhas         = max(min(q, LINHAS_MIN), ceil(q / max_colunas))   # erro se linhas > LINHAS_MAX
 colunas        = ceil(q / linhas)
-H              = max(QR_FIM, GRADE_Y + linhas * LINHA) + BASE       # altura(linhas)
+H              = MARGEM + max(QR_LADO, linhas * LINHA) + BASE      # altura(linhas)
+faixa          = H - BASE - MARGEM                                  # altura do conteúdo
+qr_y           = MARGEM + (faixa - QR_LADO) / 2                     # QR centralizado
+grade_y        = MARGEM + (faixa - linhas * LINHA) / 2              # grade centralizada
 largura_bloco  = colunas * largura_coluna + (colunas - 1) * ESPACO
 x_inicio       = GRADE_X + (GRADE_L - largura_bloco) / 2           # grade centralizada
 
@@ -96,7 +101,7 @@ para a questão i (0-based, na ordem da folha) e a alternativa j (0 = A):
     r = i mod linhas         # linha
     x_coluna = x_inicio + c * (largura_coluna + ESPACO)
     centro_x = x_coluna + ROTULO + j * PASSO + PASSO / 2
-    centro_y = GRADE_Y + r * LINHA + LINHA / 2
+    centro_y = grade_y + r * LINHA + LINHA / 2
     rotulo (número da questão) ocupa [x_coluna, x_coluna + ROTULO) na mesma linha
 ```
 
@@ -129,8 +134,8 @@ as fotos sintéticas de `spec/amostras/`, geradas por `desktop/tests/gerar_amost
    Escolher as 4 maiores que formem um retângulo (visto em perspectiva) com um dos lados
    compatível com 180 mm para o tamanho dos marcadores.
 2. Antes de decifrar o QR, a altura `H` não é conhecida: ela é estimada pela proporção dos
-   lados na foto (e arredondada para uma altura possível). Isso basta para achar o QR, que
-   fica colado nos marcadores de cima.
+   lados na foto (modelo pinhole, arredondada para uma altura possível). Isso basta para
+   achar o QR; o recorte dele tem margem para cobrir o erro da estimativa.
 3. Das 4 orientações, vale a que tem o QR na região do QR (primeiro a de região mais
    "texturizada"). O QR é lido num recorte "desentortado" da sua região; se falhar, nos
    pixels originais em volta dela.

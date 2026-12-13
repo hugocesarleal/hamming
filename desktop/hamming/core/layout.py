@@ -27,9 +27,11 @@ PASSO = 6.0
 DIAMETRO = 4.5
 ROTULO = 9.0
 ESPACO = 4.0
-MARGEM = 6.0  # do centro dos marcadores até o conteúdo (topo e esquerda)
-GRADE_X, GRADE_Y, GRADE_L = 46.0, MARGEM, 130.0
-LINHAS_MIN = 5  # a grade tem pelo menos a altura do QR
+MARGEM = 6.0  # do centro dos marcadores até o conteúdo (topo)
+GRADE_X, GRADE_L = 50.0, 126.0
+QR_X, QR_LADO = 8.0, 38.0
+DIVISORIA_X = 48.0  # linha fina entre o QR e a grade
+LINHAS_MIN = 5  # com menos linhas, o bloco tem a altura do QR
 LINHAS_MAX = 30
 BASE = 7.0  # do fim do conteúdo até o centro dos marcadores de baixo (cabe o rodapé)
 
@@ -45,7 +47,6 @@ class Retangulo:
         return {"x": self.x, "y": self.y, "largura": self.largura, "altura": self.altura}
 
 
-REGIAO_QR = Retangulo(MARGEM, MARGEM, 34.0, 34.0)
 RODAPE_X, RODAPE_LARGURA, RODAPE_ALTURA = 90.0, 80.0, 4.0
 RODAPE_TAMANHO_PT = 6.0
 
@@ -85,7 +86,11 @@ class LayoutFolha:
 
     @property
     def grade(self) -> Retangulo:
-        return Retangulo(GRADE_X, GRADE_Y, GRADE_L, self.linhas * LINHA)
+        return Retangulo(GRADE_X, grade_y(self.linhas), GRADE_L, self.linhas * LINHA)
+
+    @property
+    def qr(self) -> Retangulo:
+        return regiao_qr(self.altura)
 
     @property
     def rodape(self) -> Retangulo:
@@ -99,6 +104,7 @@ class LayoutFolha:
             "colunas": self.colunas,
             "linhas": self.linhas,
             "altura": self.altura,
+            "qr": self.qr.para_json(),
             "bolhas": [[b.questao, b.alternativa, b.x, b.y] for b in self.bolhas],
         }
 
@@ -118,8 +124,22 @@ def capacidade(alternativas: int) -> int:
 
 def altura(linhas: int) -> float:
     """Distância entre os marcadores de cima e de baixo para uma grade com tantas linhas."""
-    fim = max(REGIAO_QR.y + REGIAO_QR.altura, GRADE_Y + linhas * LINHA)
-    return fim + BASE
+    return MARGEM + max(QR_LADO, linhas * LINHA) + BASE
+
+
+def _faixa(altura_bloco: float) -> float:
+    """Altura da faixa de conteúdo (QR e grade), que começa em y = MARGEM."""
+    return altura_bloco - BASE - MARGEM
+
+
+def regiao_qr(altura_bloco: float) -> Retangulo:
+    """O QR (com zona de silêncio) fica centralizado na altura da faixa de conteúdo."""
+    return Retangulo(QR_X, MARGEM + (_faixa(altura_bloco) - QR_LADO) / 2, QR_LADO, QR_LADO)
+
+
+def grade_y(linhas: int) -> float:
+    """A grade também fica centralizada na faixa (só muda quando é mais baixa que o QR)."""
+    return MARGEM + (_faixa(altura(linhas)) - linhas * LINHA) / 2
 
 
 def layout(questoes: int, alternativas: int) -> LayoutFolha:
@@ -138,13 +158,14 @@ def layout(questoes: int, alternativas: int) -> LayoutFolha:
     lc = largura_coluna(alternativas)
     largura_bloco = colunas * lc + (colunas - 1) * ESPACO
     x_inicio = GRADE_X + (GRADE_L - largura_bloco) / 2
+    y_inicio = grade_y(linhas)
 
     bolhas: list[Bolha] = []
     rotulos: list[Rotulo] = []
     for i in range(questoes):
         c, r = divmod(i, linhas)
         x_coluna = x_inicio + c * (lc + ESPACO)
-        y = GRADE_Y + r * LINHA + LINHA / 2
+        y = y_inicio + r * LINHA + LINHA / 2
         rotulos.append(Rotulo(i + 1, x_coluna, y))
         for j in range(alternativas):
             bolhas.append(Bolha(i + 1, j, x_coluna + ROTULO + j * PASSO + PASSO / 2, y))

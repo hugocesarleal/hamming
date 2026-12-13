@@ -15,15 +15,30 @@
 #set par(justify: true, leading: 0.6em)
 
 #let versao-atual = state("versao", 0)
+// Fim do caderno de um aluno: as páginas em branco do frente e verso ficam sem divisória.
+#let caderno-terminou = state("caderno-terminou", false)
 // Margens: o conteúdo começa em (MX, MY) na página; posicionar() usa coordenadas da página.
 #let MX = 15
 #let MY = 12
+#let MB = 16
+#let COLUNAS-GUTTER = 10
+// Divisória entre as duas colunas de questões: na 1ª página começa abaixo do gabarito.
+#let divisoria-colunas = context {
+  if caderno-terminou.get() { return }
+  let topo = if counter(page).get().first() == 1 { L.moldura.y + L.moldura.a + 5 } else { MY }
+  place(top + left, dx: 105mm, dy: topo * 1mm,
+    line(length: (297 - MB - 3 - topo) * 1mm, angle: 90deg, stroke: 0.5pt + luma(170)))
+}
 #set page(
   paper: "a4",
-  margin: (x: MX * 1mm, top: MY * 1mm, bottom: 16mm),
-  footer: context align(center, text(8pt, fill: suave, font: sans)[
-    #d.titulo · Versão #versao-atual.get() · página #counter(page).display()
-  ]),
+  margin: (x: MX * 1mm, top: MY * 1mm, bottom: MB * 1mm),
+  background: divisoria-colunas,
+  footer: context {
+    if caderno-terminou.get() { return }
+    line(length: 100%, stroke: 0.4pt + luma(200))
+    v(-6pt)
+    text(8pt, fill: suave, font: sans)[#d.titulo #h(1fr) Versão #versao-atual.get() · página #counter(page).display()]
+  },
 )
 
 // Texto do professor: simples (quebras de linha preservadas) ou marcação Typst.
@@ -100,10 +115,10 @@
   }
 }
 
-#let questao(q) = block(breakable: q.tipo == "aberta" and q.linhas_resposta > 12, width: 100%, above: 14pt)[
+#let questao(q) = block(breakable: q.tipo == "aberta" and q.linhas_resposta > 12, width: 100%, above: 16pt)[
   #grid(
-    columns: (7mm, 1fr),
-    text(weight: "bold", fill: destaque, font: sans)[#q.numero.],
+    columns: (8mm, 1fr),
+    text(12pt, weight: "bold", fill: destaque, font: sans)[#q.numero],
     [
       #conteudo(q.enunciado, q.markup)
       #if q.imagem != none {
@@ -137,8 +152,11 @@
     posicionar(m.at(0) - lado / 2, m.at(1) - lado / 2,
       rect(width: em-mm(lado), height: em-mm(lado), fill: black, stroke: none))
   }
-  // QR (gabarito cifrado + autoria em claro)
+  // QR (gabarito cifrado + autoria em claro), centralizado na altura do bloco
   posicionar(L.qr.x, L.qr.y, image(f.qr, width: em-mm(L.qr.l), height: em-mm(L.qr.a)))
+  // divisória entre o QR e a grade
+  posicionar(L.divisoria.x, L.divisoria.y,
+    line(length: em-mm(L.divisoria.a), angle: 90deg, stroke: 0.5pt + luma(150)))
   // grade de bolhas
   let r = L.raio
   for (i, linha) in f.linhas.enumerate() {
@@ -160,6 +178,7 @@
 
 #for (i, f) in d.folhas.enumerate() {
   if i > 0 { pagebreak(to: if d.frente_verso { "odd" } else { none }) }
+  caderno-terminou.update(false)
   versao-atual.update(f.versao)
   counter(page).update(1)
   cabecalho(f)
@@ -167,10 +186,12 @@
   // pula a área do bloco e segue o caderno em duas colunas
   v((L.moldura.y + L.moldura.a - MY + 4) * 1mm - (L.moldura.y - MY - 2) * 1mm, weak: false)
   if d.instrucoes != "" {
-    block(width: 100%, inset: (x: 6pt, y: 5pt), stroke: 0.6pt + black, below: 10pt,
+    // fundo branco: cobre o começo da divisória das colunas
+    block(width: 100%, inset: (x: 6pt, y: 5pt), stroke: 0.6pt + black, fill: white, below: 10pt,
       text(9.5pt)[#conteudo(d.instrucoes, false)])
   }
-  columns(2, gutter: 8mm)[
+  columns(2, gutter: COLUNAS-GUTTER * 1mm)[
     #for q in f.questoes { questao(q) }
   ]
+  caderno-terminou.update(true)
 }

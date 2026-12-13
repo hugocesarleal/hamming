@@ -22,7 +22,8 @@ def test_tudo_dentro_da_grade_e_sem_sobreposicao(q, a):
     for rot in lay.rotulos:
         assert g.x <= rot.x
     # a grade não encosta no QR nem nos marcadores da direita
-    assert L.REGIAO_QR.x + L.REGIAO_QR.largura < g.x
+    assert lay.qr.x + lay.qr.largura < L.DIVISORIA_X < g.x
+    assert lay.qr.y >= L.MARCADOR_LADO / 2 and lay.qr.y + lay.qr.altura < lay.rodape.y
     assert g.x + g.largura <= L.QUADRO_LARGURA - L.MARCADOR_LADO / 2
     assert g.y >= L.MARCADOR_LADO / 2
     assert g.y + g.altura < lay.rodape.y
@@ -31,10 +32,18 @@ def test_tudo_dentro_da_grade_e_sem_sobreposicao(q, a):
 def test_bloco_o_mais_baixo_possivel():
     lay = L.layout(16, 5)  # 3 colunas de 6
     assert (lay.colunas, lay.linhas) == (3, 6)
-    assert lay.altura == pytest.approx(L.MARGEM + 6 * L.LINHA + L.BASE)
+    assert lay.altura == pytest.approx(L.MARGEM + max(L.QR_LADO, 6 * L.LINHA) + L.BASE)
     pequeno = L.layout(3, 5)  # poucas linhas: uma coluna, altura do QR
     assert (pequeno.colunas, pequeno.linhas) == (1, 3)
-    assert pequeno.altura == L.REGIAO_QR.y + L.REGIAO_QR.altura + L.BASE
+    assert pequeno.altura == L.MARGEM + L.QR_LADO + L.BASE
+
+
+@pytest.mark.parametrize("q", [3, 16, 40, 90])
+def test_qr_e_grade_centralizados_na_faixa(q):
+    lay = L.layout(q, 5)
+    meio = (L.MARGEM + lay.altura - L.BASE) / 2
+    assert lay.qr.y + lay.qr.altura / 2 == pytest.approx(meio)
+    assert lay.grade.y + lay.grade.altura / 2 == pytest.approx(meio)
 
 
 def test_ordem_por_coluna():

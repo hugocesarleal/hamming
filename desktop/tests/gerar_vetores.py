@@ -136,7 +136,7 @@ def vetores_layout() -> dict:
         "deslocamento_pagina": list(L.DESLOCAMENTO_PAGINA),
         "marcador_lado": L.MARCADOR_LADO,
         "diametro_bolha": L.DIAMETRO,
-        "regioes": {"qr": L.REGIAO_QR.para_json()},
+        "qr": {"x": L.QR_X, "lado": L.QR_LADO},
         "capacidade": {str(a): L.capacidade(a) for a in range(2, 7)},
         "validos": [L.layout(q, a).para_json() for q, a in validos],
         "invalidos": [{"questoes": q, "alternativas": a} for q, a in invalidos],

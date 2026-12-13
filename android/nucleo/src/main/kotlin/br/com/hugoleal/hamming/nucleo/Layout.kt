@@ -25,14 +25,14 @@ object Layout {
     const val ROTULO = 9.0
     const val ESPACO = 4.0
     const val MARGEM = 6.0
-    const val GRADE_X = 46.0
-    const val GRADE_Y = MARGEM
-    const val GRADE_L = 130.0
+    const val GRADE_X = 50.0
+    const val GRADE_L = 126.0
+    const val QR_X = 8.0
+    const val QR_LADO = 38.0
+    const val DIVISORIA_X = 48.0
     const val LINHAS_MIN = 5
     const val LINHAS_MAX = 30
     const val BASE = 7.0
-
-    val REGIAO_QR = Retangulo(MARGEM, MARGEM, 34.0, 34.0)
 
     /** Altura mínima e máxima do bloco (entre os centros dos marcadores). */
     val ALTURA_MIN = altura(1)
@@ -46,7 +46,13 @@ object Layout {
     fun capacidade(alternativas: Int): Int = LINHAS_MAX * maxColunas(alternativas)
 
     /** Distância entre os marcadores de cima e de baixo para uma grade com tantas linhas. */
-    fun altura(linhas: Int): Double = maxOf(REGIAO_QR.y + REGIAO_QR.altura, GRADE_Y + linhas * LINHA) + BASE
+    fun altura(linhas: Int): Double = MARGEM + maxOf(QR_LADO, linhas * LINHA) + BASE
+
+    /** O QR (com zona de silêncio) fica centralizado na altura da faixa de conteúdo. */
+    fun regiaoQr(altura: Double): Retangulo = Retangulo(QR_X, MARGEM + (altura - BASE - MARGEM - QR_LADO) / 2, QR_LADO, QR_LADO)
+
+    /** A grade também fica centralizada na faixa (só muda quando é mais baixa que o QR). */
+    fun gradeY(linhas: Int): Double = MARGEM + (altura(linhas) - BASE - MARGEM - linhas * LINHA) / 2
 
     /** A altura possível mais perto de uma estimativa (ex.: medida na foto). */
     fun alturaMaisProxima(estimativa: Double): Double =
@@ -64,6 +70,7 @@ object Layout {
         val lc = larguraColuna(alternativas)
         val larguraBloco = colunas * lc + (colunas - 1) * ESPACO
         val xInicio = GRADE_X + (GRADE_L - larguraBloco) / 2
+        val yInicio = gradeY(linhas)
 
         val bolhas = ArrayList<Bolha>(questoes * alternativas)
         val rotulos = ArrayList<Rotulo>(questoes)
@@ -71,7 +78,7 @@ object Layout {
             val c = i / linhas
             val r = i % linhas
             val xColuna = xInicio + c * (lc + ESPACO)
-            val y = GRADE_Y + r * LINHA + LINHA / 2
+            val y = yInicio + r * LINHA + LINHA / 2
             rotulos.add(Rotulo(i + 1, xColuna, y))
             for (j in 0 until alternativas) {
                 bolhas.add(Bolha(i + 1, j, xColuna + ROTULO + j * PASSO + PASSO / 2, y))

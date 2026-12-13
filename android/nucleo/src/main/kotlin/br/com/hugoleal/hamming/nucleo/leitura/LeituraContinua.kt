@@ -69,15 +69,20 @@ class LeituraContinua(
         reiniciar()
     }
 
+    /** Quadros seguidos sem ler o QR: cada um tenta a altura do bloco de um jeito. */
+    private var tentativas = 0
+
     fun processar(img: ImagemCinza): Passo {
         val folha = try {
-            LeitorFolha.localizar(img, textoConhecido = textoQr, rapido = true)
+            LeitorFolha.localizar(img, textoConhecido = textoQr, rapido = true, tentativa = tentativas)
         } catch (e: FolhaNaoEncontrada) {
             iguais = 0
+            tentativas++
             if (e.marcadores == null) ignorado = null
             return e.marcadores?.let { Passo.SemQr(it) } ?: Passo.SemFolha
         }
         val texto = folha.textoQr
+        tentativas = 0
         if (texto == ignorado) return Passo.JaLida(folha.cantos)
         ignorado = null
         val provaId = try {

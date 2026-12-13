@@ -84,6 +84,20 @@ class LeituraContinuaTest {
     }
 
     @Test
+    fun provaGrandeTambemFicaPronta() {
+        // QR no meio de um bloco alto: se a altura estimada errar, os quadros seguintes
+        // tentam as alturas vizinhas.
+        val c = caso("cheia_90")
+        val leitura = LeituraContinua({ pid -> Qr.derivarChave(c["senha"] as String, pid) })
+        val img = cinza("cheia_90")
+        var p: Passo = Passo.SemFolha
+        var quadros = 0
+        while (p !is Passo.Pronta && quadros < 15) { p = leitura.processar(img); quadros++ }
+        println("cheia_90 ao vivo: $quadros quadros")
+        assertEquals(c["respostas"], (p as Passo.Pronta).lidas.respostas)
+    }
+
+    @Test
     fun girarEPlanoY() {
         val img = ImagemCinza(3, 2, byteArrayOf(1, 2, 3, 4, 5, 6))
         val g90 = img.girar(90)

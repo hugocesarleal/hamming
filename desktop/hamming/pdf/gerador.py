@@ -24,7 +24,7 @@ from . import imagens
 
 Modo = Literal["cor", "pb"]
 
-LARGURA_UTIL_MM = 84.0  # largura máxima de uma imagem no caderno (uma coluna)
+LARGURA_UTIL_MM = 82.0  # largura máxima de uma imagem no caderno (uma coluna)
 LEGENDA_MM = 6.0  # faixa da instrução no alto da moldura do bloco
 ALTURA_MAX_MM = 65.0
 
@@ -52,7 +52,13 @@ def dados_layout(questoes: int, alternativas: int) -> dict:
     return {
         "marcador": L.MARCADOR_LADO,
         "marcadores": [list(L.para_pagina(x, y)) for x, y in lay.marcadores],
-        "qr": _ret(L.REGIAO_QR),
+        "qr": _ret(lay.qr),
+        # divisória fina entre o QR e a grade, na altura da faixa de conteúdo
+        "divisoria": {
+            "x": L.para_pagina(L.DIVISORIA_X, 0)[0],
+            "y": L.para_pagina(0, L.MARGEM)[1],
+            "a": lay.altura - L.BASE - L.MARGEM,
+        },
         "rodape": _ret(lay.rodape),
         "moldura": {"x": x0, "y": y0, "l": x1 - x0, "a": y1 - y0},
         "legenda": LEGENDA_MM,

@@ -86,13 +86,9 @@ class VetoresTest {
         val desl = v.lista("deslocamento_pagina")
         assertEquals(Layout.DESLOCAMENTO_X, desl[0].num(), 0.0)
         assertEquals(Layout.DESLOCAMENTO_Y, desl[1].num(), 0.0)
-        val regioes = v.mapa("regioes")
-        val nossas = mapOf("qr" to Layout.REGIAO_QR)
-        assertEquals(regioes.keys, nossas.keys)
-        for ((nome, r) in nossas) {
-            val e = regioes[nome] as Map<String, Any?>
-            assertEquals(nome, Retangulo(e["x"].num(), e["y"].num(), e["largura"].num(), e["altura"].num()), r)
-        }
+        val qr = v.mapa("qr")
+        assertEquals(Layout.QR_X, qr["x"].num(), 0.0)
+        assertEquals(Layout.QR_LADO, qr["lado"].num(), 0.0)
         for ((a, cap) in v.mapa("capacidade")) assertEquals("a=$a", (cap as Number).toInt(), Layout.capacidade(a.toInt()))
 
         for (e in v.lista("validos") as List<Map<String, Any?>>) {
@@ -102,6 +98,8 @@ class VetoresTest {
             assertEquals((e["colunas"] as Number).toInt(), l.colunas)
             assertEquals((e["linhas"] as Number).toInt(), l.linhas)
             assertEquals(e["altura"].num(), l.altura, 1e-9)
+            val r = e.mapa("qr")
+            assertEquals(Retangulo(r["x"].num(), r["y"].num(), r["largura"].num(), r["altura"].num()), Layout.regiaoQr(l.altura))
             val bolhas = e.lista("bolhas") as List<List<Any?>>
             assertEquals(bolhas.size, l.bolhas.size)
             for ((b, esperado) in l.bolhas.zip(bolhas)) {
