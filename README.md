@@ -60,6 +60,7 @@ Em desenvolvimento. Veja o [CHANGELOG](CHANGELOG.md).
 | 4 | Leitura da folha pela câmera e pela galeria (Kotlin + ZXing) | ✅ `v0.4.0` |
 | 5 | Telas do app: chaves, correção, notas | ✅ `v0.5.0` |
 | 6 | Anulação, pesos e estatísticas por questão | ✅ `v0.6.0` |
+| 7 | Instalador, aviso de versão nova, backup completo, modo escuro e correção em lote | ✅ `v0.7.0` |
 
 ## Estrutura
 

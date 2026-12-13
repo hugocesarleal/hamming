@@ -1,6 +1,6 @@
 [project]
 name = "hamming"
-version = "0.6.0"
+version = "0.7.0"
 description = "Hamming — gera provas embaralhadas com folha de respostas e QR Code cifrado"
 requires-python = ">=3.11"
 dependencies = [

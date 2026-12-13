@@ -6,6 +6,12 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+## [0.7.0] — 2026-12-13
+
+Fase 7: instalador para Windows com aviso de versão nova, formatação no texto das questões,
+etiquetas coloridas, backup completo, modo escuro (PC e celular) e correção de várias fotos
+de uma vez no celular.
+
 ### Adicionado
 - **Negrito, itálico, sublinhado e cor da letra** no texto das questões (enunciado,
   alternativas e itens), por botões acima do enunciado ou Ctrl+B, Ctrl+I e Ctrl+U. A cor tem
@@ -41,9 +47,9 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 - **Celular: modo escuro**, com o botão no alto: claro, escuro ou automático (segue o celular).
 
 ### Corrigido
--- Hamming aberto antes de uma atualização dava "Internal Server Error" ao abrir páginas
+- Hamming aberto antes de uma atualização dava "Internal Server Error" ao abrir páginas
   (por exemplo, "Nova prova"): agora as páginas são carregadas junto com o programa.
- A linha de cada questão no banco tinha um link dentro de outro e se desmontava no navegador.
+- A linha de cada questão no banco tinha um link dentro de outro e se desmontava no navegador.
 
 ## [0.6.0] — 2026-12-13
 
