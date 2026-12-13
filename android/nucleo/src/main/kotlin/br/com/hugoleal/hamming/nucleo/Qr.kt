@@ -20,15 +20,16 @@ object Marca {
 
 open class ErroQr(mensagem: String, causa: Throwable? = null) : Exception(mensagem, causa)
 
-/** O texto não é um QR GP1 bem formado. */
+/** O texto não é um QR do Hamming bem formado. */
 class FormatoInvalido(mensagem: String, causa: Throwable? = null) : ErroQr(mensagem, causa)
 
 /** A chave não corresponde a esta prova (ou o QR foi alterado). */
 class ChaveIncorreta(mensagem: String, causa: Throwable? = null) : ErroQr(mensagem, causa)
 
-/** Conteúdo do QR da folha de respostas — formato GP1 (spec/formato-qr.md). */
+/** Conteúdo do QR da folha de respostas — formatos GP2 (atual) e GP1 (legado); spec/formato-qr.md. */
 object Qr {
-    const val PREFIXO = "GP1."
+    const val PREFIXO = "GP2."
+    const val PREFIXO_GP1 = "GP1."
     const val ITERACOES_PBKDF2 = 200_000
     const val TAMANHO_PROVA_ID = 8
     const val TAMANHO_NONCE = 12
@@ -100,46 +101,83 @@ object Qr {
         return t
     }
 
-    private fun aad(provaId: ByteArray): ByteArray =
-        "GP1".toByteArray(Charsets.US_ASCII) + provaId + Marca.ATRIBUICAO.toByteArray(Charsets.UTF_8)
+    private fun aad(provaId: ByteArray, formato: String): ByteArray =
+        formato.toByteArray(Charsets.US_ASCII) + provaId + Marca.ATRIBUICAO.toByteArray(Charsets.UTF_8)
+
+    /** Base45 (RFC 9285) sem o espaço: ver "Base44" na spec. */
+    const val BASE44 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$%*+-./:"
+
+    fun deBase44(texto: String): ByteArray {
+        if (texto.length % 3 == 1) throw FormatoInvalido("Base44 inválido")
+        val saida = java.io.ByteArrayOutputStream()
+        var i = 0
+        while (i < texto.length) {
+            val bloco = texto.substring(i, minOf(i + 3, texto.length))
+            var n = 0
+            var peso = 1
+            for (c in bloco) {
+                val v = BASE44.indexOf(c)
+                if (v < 0) throw FormatoInvalido("Base44 inválido")
+                n += v * peso
+                peso *= 44
+            }
+            if (bloco.length == 3) {
+                if (n > 0xFFFF) throw FormatoInvalido("Base44 inválido")
+                saida.write(n shr 8)
+                saida.write(n and 0xFF)
+            } else {
+                if (n > 0xFF) throw FormatoInvalido("Base44 inválido")
+                saida.write(n)
+            }
+            i += 3
+        }
+        return saida.toByteArray()
+    }
 
     /** Tolera leitores que decodificam UTF-8 como Latin-1 ("Â©"). */
     private fun normalizarAutoria(linha: String): String =
         Normalizer.normalize(linha.replace("Â©", "©"), Normalizer.Form.NFC).trim()
 
-    private fun binario(texto: String): ByteArray {
+    /** O formato ("GP1" ou "GP2") e o binário da carga. */
+    private fun binario(texto: String): Pair<String, ByteArray> {
         val linhas = texto.replace("\r\n", "\n").trim().split("\n")
         if (linhas.size != 2) throw FormatoInvalido("não é um QR do Hamming (esperava autoria + carga)")
         val autoria = linhas[0]
         val carga = linhas[1].trim()
         if (normalizarAutoria(autoria) != Marca.ATRIBUICAO) throw FormatoInvalido("QR sem a autoria oficial do Hamming")
-        if (!carga.startsWith(PREFIXO)) throw FormatoInvalido("não é um QR do Hamming (prefixo GP1. ausente)")
-        val corpo = carga.substring(PREFIXO.length)
-        val bin = try {
-            Base64.getUrlDecoder().decode(corpo + "=".repeat((4 - corpo.length % 4) % 4))
-        } catch (e: IllegalArgumentException) {
-            throw FormatoInvalido("base64 inválido", e)
+        val (formato, bin) = when {
+            carga.startsWith(PREFIXO) -> "GP2" to deBase44(carga.substring(PREFIXO.length))
+            carga.startsWith(PREFIXO_GP1) -> {
+                val corpo = carga.substring(PREFIXO_GP1.length)
+                "GP1" to try {
+                    Base64.getUrlDecoder().decode(corpo + "=".repeat((4 - corpo.length % 4) % 4))
+                } catch (e: IllegalArgumentException) {
+                    throw FormatoInvalido("base64 inválido", e)
+                }
+            }
+            else -> throw FormatoInvalido("não é um QR do Hamming (prefixo GP2. ausente)")
         }
         if (bin.size < TAMANHO_PROVA_ID + TAMANHO_NONCE + TAMANHO_TAG + 1) throw FormatoInvalido("QR curto demais")
-        return bin
+        return formato to bin
     }
 
     /** Identifica a prova sem precisar da senha. */
-    fun lerProvaId(texto: String): ByteArray = binario(texto).copyOfRange(0, TAMANHO_PROVA_ID)
+    fun lerProvaId(texto: String): ByteArray = binario(texto).second.copyOfRange(0, TAMANHO_PROVA_ID)
 
     fun decodificar(texto: String, chave: ByteArray): DadosFolha {
-        val bin = binario(texto)
+        val (formato, bin) = binario(texto)
         val provaId = bin.copyOfRange(0, TAMANHO_PROVA_ID)
         val nonce = bin.copyOfRange(TAMANHO_PROVA_ID, TAMANHO_PROVA_ID + TAMANHO_NONCE)
         val cifrado = bin.copyOfRange(TAMANHO_PROVA_ID + TAMANHO_NONCE, bin.size)
         val claro = try {
             val cifra = Cipher.getInstance("AES/GCM/NoPadding")
             cifra.init(Cipher.DECRYPT_MODE, SecretKeySpec(chave, "AES"), GCMParameterSpec(TAMANHO_TAG * 8, nonce))
-            cifra.updateAAD(aad(provaId))
+            cifra.updateAAD(aad(provaId, formato))
             cifra.doFinal(cifrado)
         } catch (e: AEADBadTagException) {
             throw ChaveIncorreta("chave incorreta para esta prova", e)
         }
+        if (formato == "GP2") return Compacto.ler(claro)
         val json = try {
             Json.ler(String(claro, Charsets.UTF_8))
         } catch (e: Json.Erro) {

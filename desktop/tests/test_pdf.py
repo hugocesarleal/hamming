@@ -90,12 +90,12 @@ def test_qr_impresso_e_legivel_e_igual_ao_gerado(sessao, prova_pronta):
     folhas = montar_folhas(sessao, prova_pronta)
     img = renderizar(pdf, 0)
     lido = _qr_lido(img)
-    assert lido.startswith("Gerado por Hamming © Hugo Leal\nGP1.")
+    assert lido.startswith("Gerado por Hamming © Hugo Leal\nGP2.")
     assert _conteudo(lido, prova_pronta) == folhas[0].dados
 
 
-def test_pior_caso_75_questoes_nome_longo_lido_em_150_dpi(sessao):
-    """QR mais denso possível; 150 dpi ≈ foto de celular a ~30 cm."""
+def test_pior_caso_75_questoes_nome_longo_lido_em_100_dpi(sessao):
+    """QR mais denso possível, com a logo no centro. No GP1 (sem logo) precisava de 150 dpi."""
     turma = Turma(nome="3º Ano B — Noturno")
     sessao.add(turma)
     sessao.commit()
@@ -109,7 +109,7 @@ def test_pior_caso_75_questoes_nome_longo_lido_em_150_dpi(sessao):
     sessao.commit()
     pdf = gerar_pdf_alunos(sessao, prova)
     esperado = montar_folhas(sessao, prova)[0].dados
-    img = renderizar(pdf, 0, dpi=150)
+    img = renderizar(pdf, 0, dpi=100)
     assert _conteudo(_qr_lido(img), prova) == esperado
 
 

@@ -1,9 +1,15 @@
-# Formato do QR Code — versão 1 (`GP1`)
+# Formato do QR Code — `GP2` (atual) e `GP1` (legado)
 
 Contrato entre o gerador (Python) e o corretor (Android). Qualquer mudança incompatível cria
-um novo prefixo (`GP2.`), e o app continua aceitando os anteriores.
+um novo prefixo, e o app continua aceitando os anteriores.
 
-Vetores de teste: `vetores/chave.json` e `vetores/qr.json`.
+- **GP2** (atual): os dados vão em bits ("Corpo compacto", abaixo) e o texto em Base44, que cabe
+  no modo alfanumérico do QR. O QR fica cerca de 3,5× menor que no GP1, o que deixa usar o
+  nível de correção H e pôr a logo no centro.
+- **GP1** (legado, só leitura): os mesmos dados em JSON e Base64. Provas impressas antes do
+  GP2 continuam sendo corrigidas.
+
+Vetores de teste: `vetores/chave.json` e `vetores/qr.json` (válidos nos dois formatos).
 
 ## Texto do QR
 
@@ -11,18 +17,39 @@ Duas linhas separadas por `\n` (LF):
 
 ```
 Gerado por Hamming © Hugo Leal
-GP1.<base64url sem padding do binário>
+GP2.<Base44 do binário>
 ```
 
 - **Linha 1, autoria, em texto aberto.** É sempre exatamente
   `Gerado por Hamming © Hugo Leal`. Qualquer leitor de QR, até a câmera do celular, mostra
   essa linha. Ela é obrigatória.
-- **Linha 2, carga cifrada.** Prefixo `GP1.` + Base64url do binário abaixo.
+- **Linha 2, carga cifrada.** Prefixo `GP2.` + Base44 do binário abaixo (no GP1: `GP1.` +
+  Base64url sem padding).
 
-Recomendações de impressão:
-- modo byte em **UTF-8, com ECI** (indicador de UTF-8), para o `©` aparecer corretamente;
-- nível de correção **M**;
-- zona de silêncio de 4 módulos.
+### Base44
+
+É o Base45 (RFC 9285) **sem o espaço**, para a carga não ter espaços que um leitor possa
+cortar. Alfabeto, valor 0 a 43:
+
+```
+0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$%*+-./:
+```
+
+Cada par de bytes vira o número `n = 256·b0 + b1` (0–65535), escrito em 3 símbolos
+`c, d, e` com `n = c + 44·d + 1936·e` (o menos significativo primeiro). Um byte final que sobra
+vira 2 símbolos (`n = c + 44·d`). Na leitura: tamanho com resto 1 na divisão por 3, símbolo fora
+do alfabeto, bloco de 3 acima de 65535 ou bloco de 2 acima de 255 → **formato inválido**.
+
+### Impressão
+
+- **Dois segmentos**: a linha 1 com o `\n` em modo byte UTF-8 com ECI (para o `©` aparecer
+  certo), e a linha 2 em modo **alfanumérico**.
+- Nível de correção **H**.
+- **Logo no centro**: o símbolo do Hamming num quadrado de lado ímpar, `int(0,22 × N)` módulos
+  (N = lado do QR em módulos), centrado na grade, com 1 módulo de margem branca em volta.
+  Cobre ~6% da área, bem abaixo dos ~30% que o nível H recupera, e nunca toca os
+  padrões de localização dos cantos.
+- Zona de silêncio de 4 módulos.
 
 ### Leitura da autoria
 
@@ -37,15 +64,18 @@ Recomendações de impressão:
 
 ## Binário
 
+O mesmo nos dois formatos:
+
 | Bytes | Campo | Observação |
 |---|---|---|
 | 0–7 | `prova_id` | aleatório, fixo para a prova. Em claro. Também é o salt da chave |
 | 8–19 | `nonce` | aleatório, um por folha |
 | 20–fim | `cifrado` | AES-256-GCM do JSON, com a tag de 16 bytes no final |
 
-- **AAD** (dado autenticado): `"GP1"` em ASCII + os 8 bytes do `prova_id` + o texto
-  oficial da autoria em UTF-8 (`Gerado por Hamming © Hugo Leal`, sempre a constante, nunca
-  o que foi lido do QR).
+- **AAD** (dado autenticado): o nome do formato em ASCII (`"GP2"` ou `"GP1"`) + os 8 bytes
+  do `prova_id` + o texto oficial da autoria em UTF-8 (`Gerado por Hamming © Hugo Leal`,
+  sempre a constante, nunca o que foi lido do QR).
+- O texto cifrado é o **corpo compacto** no GP2 e o JSON no GP1.
 - O `prova_id` é exibido como 16 caracteres hexadecimais minúsculos.
 - Para saber qual é a prova **sem a senha**, basta ler os bytes 0–7.
 
@@ -78,9 +108,10 @@ por isso a derivação abaixo é a mesma de antes do formato fixo.
   derivada para as folhas seguintes. Nunca guarda a senha em si.
 - Senha errada → falha na verificação da tag do GCM → erro "chave incorreta".
 
-## JSON cifrado
+## Campos
 
-UTF-8 e compacto. Campos opcionais são **omitidos** quando não se aplicam.
+Os campos são os mesmos nos dois formatos. No GP1 vão num JSON UTF-8 compacto; no GP2, em
+bits ("Corpo compacto", abaixo). Campos opcionais são **omitidos** quando não se aplicam.
 
 | Chave | Tipo | Obrigatório | Significado |
 |---|---|---|---|
@@ -127,6 +158,40 @@ Exemplo:
 ```json
 {"v":3,"q":5,"a":4,"g":"BDACA","o":[2,5,1,4,3],"m":10,"n":"Maria Souza","t":"1º A"}
 ```
+
+## Corpo compacto (GP2)
+
+Uma sequência de bits, do mais significativo para o menos significativo de cada byte, nesta
+ordem. Dois tipos de número:
+
+- **natural**: blocos de 7 bits, o menos significativo primeiro. Em cada bloco, o 1º bit diz
+  se vem outro bloco (1) e os 6 seguintes são o valor. Ex.: 5 → `0000101`; 100 → `1100100
+  0000001`.
+- **decimal** (> 0): 2 bits com o número de casas decimais `c` (0–3) + um natural com o
+  número sem a vírgula (`valor × 10^c`). Ex.: 10 → `00` + 10; 1,5 → `01` + 15. O gerador usa
+  o menor `c` que representa o valor exatamente e arredonda para 3 casas se nenhum servir.
+
+| Ordem | Campo | Codificação |
+|---|---|---|
+| 1 | `v` | natural |
+| 2 | `q` | natural (1–1000) |
+| 3 | `a` | 3 bits: `a − 2` |
+| 4 | presença | 6 bits, um por campo opcional, nesta ordem: `p n t r u d` (1 = presente) |
+| 5 | `m` | decimal |
+| 6 | `r` | se presente: `q` × 3 bits; `L`=0, `V`=1, `2`…`6` = o próprio número |
+| 7 | `u` | se presente: naturais (≥ 1) até a soma dar `q`; `k` = quantos foram lidos |
+| 8 | `d` | se presente: natural com a quantidade (1–1000) + um decimal por aberta |
+| 9 | `g` | `q` × 3 bits: `A`=0 … `F`=5, `X`=7 (6 é inválido) |
+| 10 | `o` | `k` × `w` bits, com `o[i] − len(d) − 1` (0-based entre as fechadas); `w` = bits para guardar `k − 1` (mínimo 1) |
+| 11 | `p` | se presente: `k` decimais |
+| 12 | — | bits 0 até completar o byte |
+| 13 | `n` | se presente: 1 byte com o tamanho (0–255) + o texto em UTF-8 |
+| 14 | `t` | se presente: igual a `n` |
+
+Não pode sobrar nada depois do último campo. Corpo que termina antes da hora, bits de
+preenchimento diferentes de zero, códigos inválidos ou bytes sobrando → **formato inválido**.
+Depois de lidos, os campos passam pelas mesmas validações do JSON (ex.: `o` tem de ser uma
+permutação). Os vetores `qr.json` trazem o `corpo` em hexadecimal de cada caso válido do GP2.
 
 ## Correção
 

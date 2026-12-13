@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import shutil
 import tempfile
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import Literal
 
 import segno
+import segno.consts
 import typst
 from sqlmodel import Session
 
@@ -74,9 +76,55 @@ def dados_layout(questoes: int, alternativas: int) -> dict:
     }
 
 
-def _salvar_qr(texto: str, destino: Path) -> None:
-    qr = segno.make(texto, error="m", encoding="utf-8", eci=True, micro=False, boost_error=False)
-    qr.save(destino, kind="svg", border=4, dark="#000000", light="#FFFFFF", xmldecl=False)
+LOGO_NO_QR = 0.22  # lado da logo / lado do QR (spec/formato-qr.md, "Impressão")
+BORDA_QR = 4
+
+# Símbolo do Hamming (o mesmo de web/static/icone.svg), em 64×64.
+_ICONE = (
+    '<rect width="64" height="64" rx="12" fill="{fundo}"/><g transform="translate(12 19.5)">'
+    '<circle cx="5" cy="6" r="4.3" fill="{claro}"/>'
+    '<circle cx="15" cy="6" r="3.6" fill="none" stroke="{claro}" stroke-width="1.5"/>'
+    '<circle cx="25" cy="6" r="4.3" fill="{claro}"/><circle cx="35" cy="6" r="4.3" fill="{claro}"/>'
+    '<circle cx="5" cy="19" r="4.3" fill="{claro}"/><circle cx="15" cy="19" r="4.3" fill="{realce}"/>'
+    '<circle cx="25" cy="19" r="4.3" fill="{claro}"/>'
+    '<circle cx="35" cy="19" r="3.6" fill="none" stroke="{realce}" stroke-width="1.5"/></g>'
+)
+
+
+def _gerar_qr(texto: str) -> segno.QRCode:
+    """GP2: autoria em modo byte (UTF-8 com ECI) + carga em modo alfanumérico, nível H."""
+    autoria, carga = texto.split("\n")
+    segmentos = [(autoria + "\n", segno.consts.MODE_BYTE)]
+    if carga.startswith("GP1."):  # base64 tem minúsculas: não cabe no alfanumérico
+        segmentos.append((carga, segno.consts.MODE_BYTE))
+    else:
+        segmentos.append((carga, segno.consts.MODE_ALPHANUMERIC))
+    return segno.make(segmentos, error="h", encoding="utf-8", eci=True, micro=False, boost_error=False)
+
+
+def _salvar_qr(texto: str, destino: Path, modo: Modo = "cor") -> None:
+    """QR em SVG (1 unidade = 1 módulo) com a logo no centro, sobre um quadrado branco."""
+    qr = _gerar_qr(texto)
+    n = qr.symbol_size(border=0)[0]
+    lado = int(n * LOGO_NO_QR) | 1  # ímpar: fica centrado na grade de módulos
+    inicio = BORDA_QR + (n - lado) // 2
+    cores = (
+        {"fundo": COR_TINTA, "claro": "#FFF3C4", "realce": "#F2B49B"}
+        if modo == "cor"
+        else {"fundo": "#000000", "claro": "#FFFFFF", "realce": "#BBBBBB"}
+    )
+    saida = io.BytesIO()
+    qr.save(saida, kind="svg", border=BORDA_QR, dark="#000000", light="#FFFFFF", xmldecl=False)
+    svg = saida.getvalue().decode("utf-8").rstrip()
+    if not svg.endswith("</svg>"):
+        raise RuntimeError("SVG do QR inesperado")
+    logo = (
+        f'<rect x="{inicio - 1}" y="{inicio - 1}" width="{lado + 2}" height="{lado + 2}" fill="#FFFFFF"/>'
+        f'<svg x="{inicio}" y="{inicio}" width="{lado}" height="{lado}" viewBox="0 0 64 64">'
+        + _ICONE.format(**cores)
+        + "</svg>"
+    )
+    destino.write_text(svg[: -len("</svg>")] + logo + "</svg>", encoding="utf-8")
 
 
 def _imagem(nome: str | None, pasta: Path, modo: Modo, cache: dict) -> dict | None:
@@ -99,7 +147,7 @@ def _dados_documento(prova: Prova, folhas: list[Folha], pasta: Path, modo: Modo,
     lista = []
     for f in folhas:
         qr = f"qr-{f.versao}.svg"
-        _salvar_qr(f.texto_qr, pasta / qr)
+        _salvar_qr(f.texto_qr, pasta / qr, modo)
         ab = letras(6)
         rotulos_linhas = [r for qi in f.fechadas for r in qi.linhas]
         lista.append(

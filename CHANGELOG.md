@@ -22,6 +22,11 @@ Fase 5: telas do app para corrigir a turma inteira.
   nome, que vale para a lista e para a planilha. O nome também pode ser corrigido nas
   folhas que já vêm com nome.
 
+- **Logo do Hamming no centro do QR.** O conteúdo do QR passou para um formato compacto
+  (GP2: dados em bits e texto no modo alfanumérico do QR), cerca de 3,5× menor. Isso deixa
+  usar a correção de erros máxima com a logo no meio e, mesmo assim, o QR fica menos denso
+  e mais fácil de ler do que antes. O celular continua lendo as provas já impressas (GP1).
+
 ### Alterado
 - O título no cabeçalho do caderno fica sempre numa linha (a letra diminui se ele for
   comprido), para o campo "Aluno:" ter posição fixa (`spec/layout-folha.md`).

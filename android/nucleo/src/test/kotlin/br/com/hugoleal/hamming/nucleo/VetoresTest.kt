@@ -50,9 +50,12 @@ class VetoresTest {
             assertEquals(Marca.ATRIBUICAO, texto.split("\n")[0])
             assertArrayEquals(hex(v.texto("prova_id")), Qr.lerProvaId(texto))
             assertEquals(c.texto("caso"), DadosFolha.deJson(c.mapa("dados")), Qr.decodificar(texto, chave))
+            if (c["corpo"] != null) assertEquals(c.texto("caso"), DadosFolha.deJson(c.mapa("dados")), Compacto.ler(hex(c.texto("corpo"))))
+            assertTrue(texto.split("\n")[1].startsWith(c.texto("formato") + "."))
             porNome[c.texto("caso")] = c.mapa("dados")
         }
         assertTrue("faltou o caso com tipos de questão", "tipos" in porNome)
+        assertTrue("faltou o formato antigo", "gp1_tipos" in porNome)
         for (c in v.lista("variantes") as List<Map<String, Any?>>) {
             val esperado = DadosFolha.deJson(porNome.getValue(c.texto("igual_a")))
             assertEquals(c.texto("caso"), esperado, Qr.decodificar(c.texto("texto"), chave))

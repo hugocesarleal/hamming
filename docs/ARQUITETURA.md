@@ -81,13 +81,13 @@ Python e Kotlin precisam concordar exatamente sobre dois pontos: o **formato do 
 (entradas e saídas esperadas, em JSON). Os testes dos dois lados leem os mesmos vetores;
 se um lado mudar e o outro não, um teste quebra.
 
-### Formato do QR (v1)
+### Formato do QR (GP2; o GP1 continua sendo lido)
 
 Texto do QR, em duas linhas:
 
 ```
 Gerado por Hamming © Hugo Leal
-GP1.<Base64url do binário abaixo>
+GP2.<Base44 do binário abaixo>
 ```
 
 - **Linha 1, autoria em texto aberto.** Qualquer leitor de QR mostra essa linha.
@@ -99,14 +99,19 @@ cabeçalho (em claro)
   provaId     8 bytes   aleatório, gerado ao criar a prova (serve também de salt)
   nonce      12 bytes   aleatório, um por folha
 conteúdo cifrado (AES-256-GCM, cabeçalho usado como dado autenticado)
-  JSON compacto + tag de 16 bytes
+  corpo compacto + tag de 16 bytes
 ```
 
-JSON cifrado (chaves curtas para o QR ficar pequeno):
+Os campos são versão, linhas, alternativas, gabarito, ordem original, nota máxima e, quando
+houver, pesos, nome, turma, tipos de linha, linhas por questão e pesos das abertas. No GP2
+eles vão **em bits**: 3 bits por resposta, poucos bits por número da ordem, números pequenos
+em blocos de 7 bits. A carga vai em Base44, que cabe no modo alfanumérico do QR (5,5 bits
+por caractere, contra 8 do modo byte). Resultado: QR ~3,5× menor que no GP1 (JSON + Base64).
+Isso permite o nível de correção H e a **logo do Hamming no centro**, e mesmo assim o QR
+ficou menos denso. Uma prova de 75 questões com nome e pesos é lida a 100 dpi; antes
+precisava de 150.
 
-```json
-{"v":17,"q":20,"a":5,"g":"BDAEC...","o":[4,1,7,...],"m":10,"n":"Maria Souza","t":"1ºA"}
-```
+Detalhes bit a bit em `spec/formato-qr.md`.
 
 | Campo | Significado |
 |---|---|

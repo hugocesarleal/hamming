@@ -19,7 +19,7 @@ sys.path.insert(0, str(RAIZ))
 from hamming.core import layout as L  # noqa: E402
 from hamming.core.correcao import corrigir  # noqa: E402
 from hamming.core.marca import ATRIBUICAO  # noqa: E402
-from hamming.core.qr import DadosFolha, codificar, derivar_chave  # noqa: E402
+from hamming.core.qr import DadosFolha, base44, codificar, compactar, derivar_chave  # noqa: E402
 
 PASTA_VETORES = RAIZ.parent / "spec" / "vetores"
 
@@ -77,30 +77,47 @@ def vetores_qr() -> dict:
     senha = "Avaliação 1"
     prova_id = bytes.fromhex("5a17c0ffee000042")
     chave = derivar_chave(senha, prova_id)
-    validos = []
-    for n, (nome, dados) in enumerate(_folhas()):
-        nonce = bytes([n] * 12)
-        texto = codificar(dados, chave, prova_id, nonce)
-        validos.append(
-            {"caso": nome, "nonce": nonce.hex(), "texto": texto, "dados": dados.para_json()}
-        )
-
-    base = validos[1]["texto"]
-    autoria, carga = base.split("\n")
-    meio = len(carga) // 2
-    adulterado = carga[:meio] + ("A" if carga[meio] != "A" else "B") + carga[meio + 1:]
-
-    # Gerador "pirata": mantém a linha de autoria, mas cifra com outro nome no AAD.
     import base64
     import json as _json
 
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+    def gp2(corpo: bytes, nonce: bytes, aad: bytes) -> str:
+        """Texto GP2 com um corpo qualquer (para os casos inválidos)."""
+        return autoria + "\nGP2." + base44(prova_id + nonce + AESGCM(chave).encrypt(nonce, corpo, aad))
+
+    autoria = ATRIBUICAO
+    validos = []
+    for n, (nome, dados) in enumerate(_folhas()):
+        nonce = bytes([n] * 12)
+        validos.append({
+            "caso": nome, "formato": "GP2", "nonce": nonce.hex(), "corpo": compactar(dados).hex(),
+            "texto": codificar(dados, chave, prova_id, nonce), "dados": dados.para_json(),
+        })
+    # Provas impressas antes do GP2 continuam valendo.
+    for n, (nome, dados) in enumerate(_folhas()):
+        nonce = bytes([0x40 + n] * 12)
+        validos.append({
+            "caso": f"gp1_{nome}", "formato": "GP1", "nonce": nonce.hex(),
+            "texto": codificar(dados, chave, prova_id, nonce, formato="GP1"), "dados": dados.para_json(),
+        })
+
+    base = validos[1]["texto"]
+    _, carga = base.split("\n")
+    meio = len(carga) // 2
+    adulterado = carga[:meio] + ("A" if carga[meio] != "A" else "B") + carga[meio + 1:]
+    corpo = compactar(_folhas()[1][1])
+    n9 = bytes([9] * 12)
+    pirata = gp2(corpo, n9, b"GP2" + prova_id + "Gerado por Outro © Fulano".encode("utf-8"))
+    aad_gp1 = gp2(corpo, n9, b"GP1" + prova_id + ATRIBUICAO.encode("utf-8"))
+    sobra = gp2(corpo + b"\x00", n9, b"GP2" + prova_id + ATRIBUICAO.encode("utf-8"))
+    cortado = gp2(corpo[:3], n9, b"GP2" + prova_id + ATRIBUICAO.encode("utf-8"))
+    gp1 = validos[len(_folhas()) + 1]["texto"].split("\n")[1]
+    gp1_adulterado = gp1[:40] + ("A" if gp1[40] != "A" else "B") + gp1[41:]
+    # GP1 cifrado com o AAD de outro autor (gerador pirata do formato antigo).
     claro = _json.dumps(validos[1]["dados"], ensure_ascii=False, separators=(",", ":")).encode()
-    nonce_pirata = bytes([9] * 12)
-    aad_pirata = b"GP1" + prova_id + "Gerado por Outro © Fulano".encode("utf-8")
-    cifrado = AESGCM(chave).encrypt(nonce_pirata, claro, aad_pirata)
-    pirata = autoria + "\nGP1." + base64.urlsafe_b64encode(prova_id + nonce_pirata + cifrado).rstrip(b"=").decode()
+    cifrado = AESGCM(chave).encrypt(n9, claro, b"GP1" + prova_id + "Gerado por Outro © Fulano".encode("utf-8"))
+    pirata_gp1 = autoria + "\nGP1." + base64.urlsafe_b64encode(prova_id + n9 + cifrado).rstrip(b"=").decode()
 
     variantes = [
         {"caso": "crlf", "texto": base.replace("\n", "\r\n"), "igual_a": "nominal"},
@@ -110,11 +127,19 @@ def vetores_qr() -> dict:
         {"caso": "senha_errada", "texto": base, "senha": "avaliação 1", "erro": "chave_incorreta"},
         {"caso": "adulterado", "texto": autoria + "\n" + adulterado, "senha": senha, "erro": "chave_incorreta"},
         {"caso": "autoria_no_aad_trocada", "texto": pirata, "senha": senha, "erro": "chave_incorreta"},
+        {"caso": "aad_do_gp1_num_gp2", "texto": aad_gp1, "senha": senha, "erro": "chave_incorreta"},
+        {"caso": "gp1_adulterado", "texto": autoria + "\n" + gp1_adulterado, "senha": senha, "erro": "chave_incorreta"},
+        {"caso": "gp1_autoria_no_aad_trocada", "texto": pirata_gp1, "senha": senha, "erro": "chave_incorreta"},
         {"caso": "sem_autoria", "texto": carga, "senha": senha, "erro": "formato_invalido"},
         {"caso": "autoria_trocada", "texto": "Gerado por Outro © Fulano\n" + carga, "senha": senha, "erro": "formato_invalido"},
         {"caso": "sem_prefixo", "texto": autoria + "\n" + carga[4:], "senha": senha, "erro": "formato_invalido"},
         {"caso": "outro_prefixo", "texto": autoria + "\nGP9." + carga[4:], "senha": senha, "erro": "formato_invalido"},
-        {"caso": "curto", "texto": autoria + "\nGP1.AAAA", "senha": senha, "erro": "formato_invalido"},
+        {"caso": "curto", "texto": autoria + "\nGP2.000", "senha": senha, "erro": "formato_invalido"},
+        {"caso": "base44_minuscula", "texto": autoria + "\n" + carga[:10] + "a" + carga[11:], "senha": senha, "erro": "formato_invalido"},
+        {"caso": "base44_tamanho", "texto": autoria + "\n" + carga + "0", "senha": senha, "erro": "formato_invalido"},
+        {"caso": "base44_estouro", "texto": autoria + "\n" + carga + ":::", "senha": senha, "erro": "formato_invalido"},
+        {"caso": "corpo_com_sobra", "texto": sobra, "senha": senha, "erro": "formato_invalido"},
+        {"caso": "corpo_cortado", "texto": cortado, "senha": senha, "erro": "formato_invalido"},
     ]
     return {
         "autoria": ATRIBUICAO,

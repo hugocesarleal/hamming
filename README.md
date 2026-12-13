@@ -31,7 +31,7 @@ gabarito e recebe a nota na hora.
 
 - **Gabarito dentro do QR, cifrado.** Cada prova tem um código de 12 caracteres
   (AES-256-GCM). O celular pede o código na primeira folha da prova e depois corrige as
-  outras direto. Um aluno que escanear o QR não vê nada.
+  outras direto. Um aluno que escanear o QR não vê nada. O QR leva a logo do Hamming no centro.
 - **Uma versão por aluno.** Com a turma cadastrada, cada folha já sai com o nome do aluno.
   Sem turma, o aluno escreve o nome e o app guarda a foto do campo.
 - **Questão anulada depois da prova?** Anule a questão original no app e todas as versões
