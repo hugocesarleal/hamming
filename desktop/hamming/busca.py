@@ -24,3 +24,30 @@ def combina(busca: str | list[str] | None, *textos: str | None) -> bool:
         return True
     alvo = " ".join(normalizar(t) for t in textos if t)
     return all(p in alvo for p in palavras)
+
+
+def etiquetas(texto: str | None) -> list[str]:
+    """Etiquetas de um campo separado por vírgula, sem repetidas (maiúsculas e acentos à parte)."""
+    vistas: dict[str, str] = {}
+    for parte in (texto or "").split(","):
+        limpa = " ".join(parte.split())
+        if limpa and normalizar(limpa) not in vistas:
+            vistas[normalizar(limpa)] = limpa
+    return list(vistas.values())
+
+
+def juntar_etiquetas(texto: str | None) -> str:
+    return ", ".join(etiquetas(texto))
+
+
+def tem_etiqueta(texto: str | None, etiqueta: str | None) -> bool:
+    """O campo tem a etiqueta (filtro vazio aceita tudo)."""
+    if not etiqueta:
+        return True
+    alvo = normalizar(etiqueta)
+    return any(normalizar(e) == alvo for e in etiquetas(texto))
+
+
+def todas_as_etiquetas(*campos: str | None) -> list[str]:
+    """União das etiquetas de vários campos, em ordem alfabética."""
+    return sorted(etiquetas(",".join(c for c in campos if c)), key=normalizar)

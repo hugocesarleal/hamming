@@ -10,8 +10,9 @@
   <link rel="stylesheet" href="/static/fontes/fontes.css">
   <link rel="stylesheet" href="/static/estilo.css">
 </head>
-<body>
+<body class="{{ 'embutida' if embutida }}">
   {% set secao = request.url.path.split('/')[1] %}
+  {% if not embutida %}
   <header class="barra">
     <div class="barra-dentro">
       <a class="marca" href="/">{{ logo() }}hamming</a>
@@ -27,6 +28,7 @@
       {% block acao_barra %}<a class="btn btn-giz btn-p" href="/provas/nova">{{ icone('mais', 16) }}Nova prova</a>{% endblock %}
     </div>
   </header>
+  {% endif %}
 
   <main id="conteudo">
     {% if msg or erro %}
@@ -38,8 +40,8 @@
     {% block conteudo %}{% endblock %}
   </main>
 
-  <footer class="rodape"><div><span>{{ nome }} · {{ copyright }}</span><span class="rodape-dir"><span class="mono">versão {{ versao }}</span>
-    <form method="post" action="/encerrar" data-titulo="Encerrar o Hamming?" data-confirmar="O programa fecha neste computador. Suas provas e questões ficam salvas. Para abrir de novo, use o atalho." data-botao="Encerrar"><button type="submit" class="link-rodape">Encerrar o Hamming</button></form></span></div></footer>
+  {% if not embutida %}<footer class="rodape"><div><span>{{ nome }} · {{ copyright }}</span><span class="rodape-dir"><span class="mono">versão {{ versao }}</span>
+    <form method="post" action="/encerrar" data-titulo="Encerrar o Hamming?" data-confirmar="O programa fecha neste computador. Suas provas e questões ficam salvas. Para abrir de novo, use o atalho." data-botao="Encerrar"><button type="submit" class="link-rodape">Encerrar o Hamming</button></form></span></div></footer>{% endif %}
 
   <dialog id="confirmar" class="dialogo" aria-labelledby="confirmar-titulo">
     <form method="dialog">

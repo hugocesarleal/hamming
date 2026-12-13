@@ -12,6 +12,7 @@
       {% if p.data %}<span class="num">{{ p.data.strftime('%d/%m/%Y') }}</span>{% endif %}
       <span>{{ itens|length }} {{ 'questão' if itens|length == 1 else 'questões' }}</span>
       <span>{% if turma %}{{ turma.nome }} · {{ alunos|length }} alunos{% else %}{{ p.versoes }} folhas sem nome{% endif %}</span>
+      {% if p.tags %}<span class="etiquetas">{% for t in p.tags.split(',') if t.strip() %}<a class="etiqueta" href="/provas?tag={{ t.strip()|urlencode }}">{{ t.strip() }}</a>{% endfor %}</span>{% endif %}
     </p>
   </div>
   <div class="linha-acoes">
@@ -66,7 +67,7 @@
     </div>
     <div class="cartao-rodape">
       <a class="btn btn-sec" href="/provas/{{ p.id }}/professor.pdf">{{ icone('chave', 16) }}PDF do professor</a>
-      <span class="ajuda">código e gabaritos</span>
+      <span class="ajuda">código, gabaritos e lista das questões</span>
     </div>
   </section>
 </div>

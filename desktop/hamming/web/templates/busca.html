@@ -27,7 +27,7 @@
     {% for p in achados.provas %}
     <a class="questao-linha" href="/provas/{{ p.id }}">
       <div><div class="enunciado">{{ p.titulo }}</div>
-        <div class="meta">{% if p.disciplina %}<span>{{ p.disciplina }}</span>{% endif %}{% if p.data %}<span class="num">{{ p.data.strftime('%d/%m/%Y') }}</span>{% endif %}</div></div>
+        <div class="meta">{% if p.disciplina %}<span>{{ p.disciplina }}</span>{% endif %}{% if p.data %}<span class="num">{{ p.data.strftime('%d/%m/%Y') }}</span>{% endif %}{% if p.tags %}<span class="etiquetas">{% for t in p.tags.split(',') if t.strip() %}<span class="etiqueta">{{ t.strip() }}</span>{% endfor %}</span>{% endif %}</div></div>
       <span class="suave">{{ icone('seta', 18) }}</span>
     </a>
     {% endfor %}

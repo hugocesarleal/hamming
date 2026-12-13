@@ -57,3 +57,18 @@
   {% endfor %}
 </nav>
 {%- endmacro %}
+
+{# Campo de etiquetas: texto separado por vírgula + as etiquetas já usadas, para clicar. #}
+{% macro campo_etiquetas(id, valor, sugestoes, ajuda, exemplo='sistemas digitais, bimestre 1') -%}
+<div class="campo campo-etiquetas">
+  <label for="{{ id }}">Etiquetas <span class="opcional">· opcional</span></label>
+  <input id="{{ id }}" type="text" name="tags" value="{{ valor }}" placeholder="{{ exemplo }}" autocomplete="off" data-etiquetas>
+  <span class="ajuda">{{ ajuda }}</span>
+  {% if sugestoes %}
+  <div class="sugestoes-etiquetas" data-campo="{{ id }}" aria-label="Etiquetas já usadas">
+    <span class="ajuda">Já usadas:</span>
+    {% for t in sugestoes %}<button type="button" class="etiqueta etiqueta-botao" data-etiqueta="{{ t }}" aria-pressed="false">{{ t }}</button>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{%- endmacro %}

@@ -161,6 +161,24 @@ input[type=checkbox], input[type=radio] { accent-color: var(--verde); width: 17p
 .etiqueta { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--raio); background: var(--verde-claro); color: var(--verde-escuro); font-size: 12px; font-weight: 500; line-height: 1.5; white-space: nowrap; }
 .etiqueta-neutra { background: #EFE9DC; color: var(--suave); }
 .etiquetas { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+a.etiqueta { text-decoration: none; }
+a.etiqueta:hover { background: var(--verde); color: #fff; }
+.tabela .etiquetas { display: flex; margin-top: 4px; }
+
+/* Campo de etiquetas com as já usadas para clicar */
+.sugestoes-etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.etiqueta-botao { border: 1px dashed var(--linha-forte); background: transparent; color: var(--suave); cursor: pointer; font-family: inherit; }
+.etiqueta-botao:hover { border-color: var(--verde); color: var(--verde-escuro); }
+.etiqueta-botao[aria-pressed="true"] { border-style: solid; border-color: var(--verde-claro); background: var(--verde-claro); color: var(--verde-escuro); }
+.etiqueta-botao[aria-pressed="true"]::before { content: "✓"; }
+.etiqueta-botao:focus-visible { outline: none; box-shadow: var(--foco); }
+
+/* Nova questão aberta por cima da prova */
+.dialogo.dialogo-questao { width: min(1180px, calc(100vw - 32px)); height: calc(100vh - 48px); max-height: none; }
+.dialogo.dialogo-questao iframe { width: 100%; height: 100%; border: 0; display: block; border-radius: var(--raio); }
+body.embutida main { padding-top: 20px; }
+.recem-chegada { animation: chegada 1.6s ease-out; }
+@keyframes chegada { from { background: var(--verde-claro); } to { background: transparent; } }
 
 .bolha { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--linha-forte); font: 600 11px/1 var(--mono); color: var(--suave); flex-shrink: 0; }
 .bolha-cheia { background: var(--verde); border-color: var(--verde); color: #fff; }

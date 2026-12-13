@@ -37,7 +37,7 @@ from ..db import (
 from ..pdf import ErroPDF, gerar_pdf_alunos, gerar_pdf_professor, validar_markup
 from ..pdf.formulas import ErroFormula, formula_svg, tem_formula, validar_formulas
 from ..backup import ClienteGitHub, ErroGitHub, fazer_backup, restaurar
-from ..busca import combina, normalizar, termos
+from ..busca import combina, juntar_etiquetas, normalizar, tem_etiqueta, termos, todas_as_etiquetas
 from ..servicos import TIPO_NOME, ErroProva, gabarito_legivel, info_questao, montar_folhas, necessidades_folha, nova_prova
 
 AQUI = Path(__file__).parent
@@ -70,7 +70,12 @@ def criar_app(engine=None) -> FastAPI:
     def pagina(request: Request, nome: str, **ctx) -> HTMLResponse:
         ctx.setdefault("msg", request.query_params.get("msg"))
         ctx.setdefault("erro", request.query_params.get("erro"))
+        ctx.setdefault("embutida", request.query_params.get("embutida") == "1")
         return modelos.TemplateResponse(request, nome, ctx)
+
+    def etiquetas_usadas(s: Session) -> list[str]:
+        """Etiquetas de todas as questões e provas, para sugerir nos formulários."""
+        return todas_as_etiquetas(*s.exec(select(Questao.tags)).all(), *s.exec(select(Prova.tags)).all())
 
     def obter(s: Session, modelo, id_: int):
         obj = s.get(modelo, id_)
@@ -222,12 +227,12 @@ def criar_app(engine=None) -> FastAPI:
     @app.get("/questoes", response_class=HTMLResponse)
     def questoes(request: Request, busca: str = "", tag: str = "", tipo: str = "", s: Session = Depends(sessao)):
         todas = s.exec(select(Questao).order_by(Questao.id.desc())).all()
-        todas_tags = sorted({t.strip() for q in todas for t in q.tags.split(",") if t.strip()}, key=normalizar)
+        todas_tags = todas_as_etiquetas(*(q.tags for q in todas))
         alts = {q.id: alternativas_de(s, q.id) for q in todas}
         palavras = termos(busca)
         lista = [
             q for q in todas
-            if (not tag or tag in [t.strip() for t in q.tags.split(",")])
+            if tem_etiqueta(q.tags, tag)
             and (not tipo or q.tipo == tipo)
             and combina(palavras, q.enunciado, q.tags, f"#{q.id}", *(a.texto for a in alts[q.id]))
         ]
@@ -335,8 +340,9 @@ def criar_app(engine=None) -> FastAPI:
             return linhas, None
         return [], None
 
-    def _form_questao(request: Request, q: Questao | None, d: dict, erro: str | None = None):
-        return pagina(request, "questao.html", q=q, d=d, erro=erro, max_alt=MAX_ALTERNATIVAS, tipos=TIPO_NOME)
+    def _form_questao(request: Request, s: Session, q: Questao | None, d: dict, erro: str | None = None):
+        return pagina(request, "questao.html", q=q, d=d, erro=erro, max_alt=MAX_ALTERNATIVAS, tipos=TIPO_NOME,
+                      sugestoes=etiquetas_usadas(s), tags_iniciais=juntar_etiquetas(request.query_params.get("tags")))
 
     @app.post("/formula")
     async def previa_formula(request: Request):
@@ -349,14 +355,14 @@ def criar_app(engine=None) -> FastAPI:
         return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "max-age=3600"})
 
     @app.get("/questoes/nova", response_class=HTMLResponse)
-    def nova_questao(request: Request):
+    def nova_questao(request: Request, s: Session = Depends(sessao)):
         tipo = request.query_params.get("tipo", "multipla")
-        return _form_questao(request, None, _dados_vazios(tipo if tipo in TIPOS_QUESTAO else "multipla"))
+        return _form_questao(request, s, None, _dados_vazios(tipo if tipo in TIPOS_QUESTAO else "multipla"))
 
     @app.get("/questoes/{qid}", response_class=HTMLResponse)
     def editar_questao(qid: int, request: Request, s: Session = Depends(sessao)):
         q = obter(s, Questao, qid)
-        return _form_questao(request, q, _dados_da_questao(q, alternativas_de(s, qid)))
+        return _form_questao(request, s, q, _dados_da_questao(q, alternativas_de(s, qid)))
 
     async def _salvar_questao(request: Request, s: Session, q: Questao | None):
         form = await request.form()
@@ -370,7 +376,7 @@ def criar_app(engine=None) -> FastAPI:
         rascunho.tipo = d["tipo"]
         rascunho.linhas_resposta = d["linhas_resposta"]
         rascunho.embaralhar_alternativas = form.get("embaralhar") == "on"
-        rascunho.tags = ", ".join(t.strip() for t in str(form.get("tags", "")).split(",") if t.strip())
+        rascunho.tags = juntar_etiquetas(str(form.get("tags", "")))
 
         if not enunciado:
             problema = "Escreva o enunciado."
@@ -383,7 +389,7 @@ def criar_app(engine=None) -> FastAPI:
         elif not problema:
             problema = validar_formulas([enunciado, *(a.texto for a in linhas if d["tipo"] != "vf")])
         if problema:
-            return _form_questao(request, rascunho, d, erro=problema)
+            return _form_questao(request, s, rascunho, d, erro=problema)
 
         arquivo: UploadFile | None = form.get("imagem")  # type: ignore[assignment]
         if form.get("remover_imagem") == "on":
@@ -391,7 +397,7 @@ def criar_app(engine=None) -> FastAPI:
         if arquivo is not None and getattr(arquivo, "filename", ""):
             ext = Path(arquivo.filename).suffix.lower()
             if ext not in EXTENSOES_IMAGEM:
-                return _form_questao(request, rascunho, d, erro="Use uma imagem PNG, JPG, GIF, WEBP ou BMP.")
+                return _form_questao(request, s, rascunho, d, erro="Use uma imagem PNG, JPG, GIF, WEBP ou BMP.")
             nome = f"{uuid.uuid4().hex}{ext}"
             (pasta_imagens() / nome).write_bytes(await arquivo.read())
             rascunho.imagem = nome
@@ -404,6 +410,9 @@ def criar_app(engine=None) -> FastAPI:
             a.questao_id = rascunho.id
             s.add(a)
         s.commit()
+        if request.query_params.get("embutida") == "1":
+            # Aberta dentro da página da prova: avisa a página, que põe a questão na prova.
+            return pagina(request, "questao_salva.html", questao_id=rascunho.id)
         return _ir("/questoes", "Questão salva.")
 
     @app.post("/questoes/nova")
@@ -435,7 +444,7 @@ def criar_app(engine=None) -> FastAPI:
 
     # ------------------------------------------------------------------ provas
     @app.get("/provas", response_class=HTMLResponse)
-    def provas(request: Request, busca: str = "", turma: str = "", s: Session = Depends(sessao)):
+    def provas(request: Request, busca: str = "", turma: str = "", tag: str = "", s: Session = Depends(sessao)):
         todas = s.exec(select(Prova).order_by(Prova.data.desc(), Prova.id.desc())).all()
         turmas_ = {t.id: t for t in s.exec(select(Turma).order_by(Turma.nome)).all()}
         palavras = termos(busca)
@@ -446,11 +455,13 @@ def criar_app(engine=None) -> FastAPI:
         lista = [
             p for p in todas
             if (not turma or (turma == "sem" and p.turma_id not in turmas_) or str(p.turma_id) == turma)
-            and combina(palavras, p.titulo, p.disciplina, p.professor, nome_turma(p),
+            and tem_etiqueta(p.tags, tag)
+            and combina(palavras, p.titulo, p.disciplina, p.professor, nome_turma(p), p.tags,
                         p.data.strftime("%d/%m/%Y") if p.data else "")
         ]
         qtd = {p.id: len(questoes_da_prova(s, p.id)) for p in lista}
-        return pagina(request, "provas.html", provas=lista, turmas=turmas_, qtd=qtd, busca=busca, turma=turma, total=len(todas))
+        return pagina(request, "provas.html", provas=lista, turmas=turmas_, qtd=qtd, busca=busca, turma=turma,
+                      tag=tag, tags=todas_as_etiquetas(*(p.tags for p in todas)), total=len(todas))
 
     # ------------------------------------------------------------------ busca geral
     @app.get("/busca", response_class=HTMLResponse)
@@ -460,7 +471,7 @@ def criar_app(engine=None) -> FastAPI:
         if palavras:
             turmas_ = {t.id: t for t in s.exec(select(Turma)).all()}
             for p in s.exec(select(Prova).order_by(Prova.id.desc())).all():
-                if combina(palavras, p.titulo, p.disciplina, p.professor, turmas_[p.turma_id].nome if p.turma_id in turmas_ else ""):
+                if combina(palavras, p.titulo, p.disciplina, p.professor, p.tags, turmas_[p.turma_id].nome if p.turma_id in turmas_ else ""):
                     achados["provas"].append(p)
             for qq in s.exec(select(Questao).order_by(Questao.id.desc())).all():
                 if combina(palavras, qq.enunciado, qq.tags, *(a.texto for a in alternativas_de(s, qq.id))):
@@ -485,7 +496,8 @@ def criar_app(engine=None) -> FastAPI:
             qtd_alunos={t.id: len(alunos_de(s, t.id)) for t in turmas_},
             questoes=todas,
             info={q.id: info_questao(q, alternativas_de(s, q.id)) for q in todas},
-            tags=sorted({t.strip() for q in todas for t in q.tags.split(",") if t.strip()}),
+            tags=todas_as_etiquetas(*(q.tags for q in todas)),
+            sugestoes=etiquetas_usadas(s),
             selecionadas=[(pq, por_id[pq.questao_id]) for pq in ordenadas if pq.questao_id in por_id],
             capacidades={a: L.capacidade(a) for a in range(2, MAX_ALTERNATIVAS + 1)},
             erro=erro,
@@ -579,6 +591,7 @@ def criar_app(engine=None) -> FastAPI:
             versoes=versoes,
             nota_maxima=nota_maxima,
             embaralhar_questoes=form.get("embaralhar_questoes") == "on",
+            tags=juntar_etiquetas(str(form.get("tags", ""))),
             alternativas=alternativas,
             chave=chave,
         )
@@ -599,6 +612,12 @@ def criar_app(engine=None) -> FastAPI:
         if dados["professor"]:
             salvar_preferencia(s, "professor", dados["professor"])
         return _ir(f"/provas/{p.id}", "Prova salva.")
+
+    @app.get("/provas/item-banco/{qid}", response_class=HTMLResponse)
+    def item_banco(qid: int, request: Request, s: Session = Depends(sessao)):
+        """Uma questão como item da lista "Adicionar do banco" (para a questão criada na página da prova)."""
+        q = obter(s, Questao, qid)
+        return pagina(request, "_item_banco.html", q=q, info={q.id: info_questao(q, alternativas_de(s, q.id))}, ids_sel=[])
 
     @app.post("/provas/nova")
     async def criar_prova(request: Request, s: Session = Depends(sessao)):

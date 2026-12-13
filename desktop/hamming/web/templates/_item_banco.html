@@ -1,0 +1,13 @@
+{# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. #}
+{% from "_ui.html" import icone %}
+<li class="sel-item banco-item {{ 'na-prova' if q.id in ids_sel }}" data-id="{{ q.id }}" data-linhas="{{ info[q.id].linhas }}" data-bolhas="{{ info[q.id].bolhas }}" data-tipo="{{ info[q.id].tipo }}" data-texto="{{ normalizar(q.enunciado ~ ' ' ~ q.tags ~ ' #' ~ q.id) }}" data-tags="{{ normalizar(q.tags) }}">
+  <div class="texto">
+    <div class="enunciado">{{ q.enunciado }}</div>
+    <div class="meta"><span class="num">#{{ q.id }}</span><span class="tipo-q tipo-{{ info[q.id].tipo }}">{{ info[q.id].nome }}</span><span>{{ info[q.id].resumo }}</span>
+      {% for t in q.tags.split(',') if t.strip() %}<span class="etiqueta">{{ t.strip() }}</span>{% endfor %}</div>
+  </div>
+  <div class="controles">
+    <button type="button" class="btn btn-sec btn-p" data-adicionar>{{ icone('mais', 15) }}Adicionar</button>
+    <span class="etiqueta" data-adicionada>{{ icone('check', 13) }}Na prova</span>
+  </div>
+</li>

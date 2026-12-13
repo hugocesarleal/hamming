@@ -220,3 +220,60 @@ def test_saude_e_encerrar(cliente):
     cliente.app.state.encerrar = lambda: chamado.append(True)
     r = cliente.post("/encerrar")
     assert r.status_code == 200 and "foi encerrado" in r.text and chamado == [True]
+
+
+def _prova(cliente, qids, **extra):
+    form = {"titulo": "Prova", "chave": "ABCD-EFGH-JKMN", "destino": "avulsas", "versoes": "2", "nota_maxima": "10"}
+    for pos, qid in enumerate(qids, start=1):
+        form[f"q_{qid}"] = "on"
+        form[f"pos_{qid}"] = str(pos)
+    form.update(extra)
+    return cliente.post("/provas/nova", data=form, follow_redirects=False)
+
+
+def test_etiquetas_em_provas_e_questoes(cliente, engine):
+    _questao(cliente, "Porta NAND", tags="Sistemas digitais, bimestre 1")
+    _questao(cliente, "Laço while", tags="algoritmos")
+    with Session(engine) as s:
+        nand, laco = [q.id for q in s.exec(select(Questao).order_by(Questao.id)).all()]
+    assert _prova(cliente, [nand], titulo="P1 digitais", tags="sistemas digitais,  revisão ,").status_code == 303
+    assert _prova(cliente, [laco], titulo="P2 algoritmos", tags="algoritmos").status_code == 303
+    with Session(engine) as s:
+        assert s.exec(select(Prova).where(Prova.titulo == "P1 digitais")).one().tags == "sistemas digitais, revisão"
+
+    # filtro da lista de provas: sem diferença de maiúsculas e acentos
+    lista = cliente.get("/provas", params={"tag": "Sistemas Digitais"}).text
+    assert "P1 digitais" in lista and "P2 algoritmos" not in lista
+    assert "P1 digitais" in cliente.get("/provas", params={"busca": "revisao"}).text
+    assert "P1 digitais" in cliente.get("/busca", params={"q": "revisao"}).text
+    # filtro do banco de questões
+    banco = cliente.get("/questoes", params={"tag": "sistemas digitais"}).text
+    assert "Porta NAND" in banco and "Laço while" not in banco
+    # os formulários sugerem as etiquetas já usadas, de questões e de provas
+    for url in ["/questoes/nova", "/provas/nova"]:
+        pagina = cliente.get(url).text
+        for t in ["algoritmos", "bimestre 1", "revisão", "Sistemas digitais"]:
+            assert f'data-etiqueta="{t}"' in pagina, (url, t)
+
+
+def test_nova_questao_dentro_da_prova(cliente, engine):
+    # o formulário abre sem a barra do site e já com as etiquetas da prova
+    form = cliente.get("/questoes/nova", params={"embutida": "1", "tags": "sistemas digitais, ,bimestre 1"}).text
+    assert 'class="barra"' not in form and "Salvar e pôr na prova" in form
+    assert 'value="sistemas digitais, bimestre 1"' in form
+    assert 'action="/questoes/nova?embutida=1"' in form
+    # erro de validação continua dentro da janela
+    r = cliente.post("/questoes/nova?embutida=1", data={"enunciado": "", "correta": "0", "alt_0": "a", "alt_1": "b"})
+    assert r.status_code == 200 and 'class="barra"' not in r.text and "Escreva o enunciado" in r.text
+    # ao salvar, a página avisa a prova em vez de ir para o banco
+    r = cliente.post("/questoes/nova?embutida=1", data={"enunciado": "Quantos estados tem um flip-flop?",
+                     "correta": "1", "alt_0": "1", "alt_1": "2", "alt_2": "3", "tags": "sistemas digitais"})
+    assert r.status_code == 200
+    with Session(engine) as s:
+        q = s.exec(select(Questao).where(Questao.enunciado.startswith("Quantos estados"))).one()
+    assert f"hamming: 'questao', id: {q.id}" in r.text
+    # e a prova busca o item para pôr na lista
+    item = cliente.get(f"/provas/item-banco/{q.id}").text
+    assert f'data-id="{q.id}"' in item and "Quantos estados tem um flip-flop?" in item and "data-adicionar" in item
+    assert 'data-tags="sistemas digitais"' in item
+    assert cliente.get("/provas/item-banco/9999").status_code == 404

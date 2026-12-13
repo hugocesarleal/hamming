@@ -73,6 +73,7 @@ class Prova(SQLModel, table=True):
     alternativas: int = 5  # bolhas por questão na folha
     nota_maxima: float = 10.0
     embaralhar_questoes: bool = True
+    tags: str = ""  # etiquetas, separadas por vírgula (como nas questões)
     criada_em: datetime = Field(default_factory=_agora)
 
 

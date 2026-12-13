@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icone, trilha %}
+{% from "_ui.html" import icone, trilha, campo_etiquetas %}
 {% block titulo %}{{ 'Editar prova' if p else 'Nova prova' }}{% endblock %}
 {% macro v(nome, padrao='') %}{{ campos[nome] if nome in campos else padrao }}{% endmacro %}
 
@@ -56,6 +56,7 @@
           <label for="instrucoes">Instruções no cabeçalho <span class="opcional">· opcional</span></label>
           <textarea id="instrucoes" name="instrucoes" rows="2" placeholder="Ex.: Leia com atenção. Use caneta azul ou preta.">{{ v('instrucoes', p.instrucoes if p else '') }}</textarea>
         </div>
+        {{ campo_etiquetas('tags', v('tags', p.tags if p else ''), sugestoes, 'Separadas por vírgula. Servem para filtrar a lista de provas, e as questões novas criadas aqui já vêm com elas.') }}
       </div>
     </section>
 
@@ -92,32 +93,17 @@
     </section>
 
     <section class="cartao">
-      <div class="cartao-cab"><h2>Adicionar do banco</h2><a class="btn btn-fantasma btn-p" href="/questoes/nova" target="_blank" rel="noopener">{{ icone('mais', 16) }}Nova questão</a></div>
-      {% if questoes %}
-      <div class="banco-filtros">
+      <div class="cartao-cab"><div><h2>Adicionar do banco</h2><p class="ajuda">Ou crie uma questão aqui mesmo: ela vai para o banco e já entra na prova.</p></div><button type="button" class="btn btn-sec btn-p" id="criar-questao">{{ icone('mais', 16) }}Nova questão</button></div>
+      <div class="banco-filtros {{ 'oculto' if not questoes }}">
         <label class="so-leitor" for="filtro">Filtrar questões</label>
         <input id="filtro" type="search" placeholder="Buscar no banco de questões">
         <label class="so-leitor" for="filtro-tag">Etiqueta</label>
         <select id="filtro-tag"><option value="">Todas as etiquetas</option>{% for t in tags %}<option>{{ t }}</option>{% endfor %}</select>
       </div>
       <ul class="seletor-lista banco-rolagem" id="banco">
-        {% for q in questoes %}
-        <li class="sel-item banco-item {{ 'na-prova' if q.id in ids_sel }}" data-id="{{ q.id }}" data-linhas="{{ info[q.id].linhas }}" data-bolhas="{{ info[q.id].bolhas }}" data-tipo="{{ info[q.id].tipo }}" data-texto="{{ normalizar(q.enunciado ~ ' ' ~ q.tags ~ ' #' ~ q.id) }}" data-tags="{{ q.tags|lower }}">
-          <div class="texto">
-            <div class="enunciado">{{ q.enunciado }}</div>
-            <div class="meta"><span class="num">#{{ q.id }}</span><span class="tipo-q tipo-{{ info[q.id].tipo }}">{{ info[q.id].nome }}</span><span>{{ info[q.id].resumo }}</span>
-              {% for t in q.tags.split(',') if t.strip() %}<span class="etiqueta">{{ t.strip() }}</span>{% endfor %}</div>
-          </div>
-          <div class="controles">
-            <button type="button" class="btn btn-sec btn-p" data-adicionar>{{ icone('mais', 15) }}Adicionar</button>
-            <span class="etiqueta" data-adicionada>{{ icone('check', 13) }}Na prova</span>
-          </div>
-        </li>
-        {% endfor %}
+        {% for q in questoes %}{% include "_item_banco.html" %}{% endfor %}
       </ul>
-      {% else %}
-      <p class="vazio ajuda" style="padding:28px">O banco está vazio. <a href="/questoes/nova">Cadastre questões</a> primeiro.</p>
-      {% endif %}
+      {% if not questoes %}<p class="vazio ajuda" style="padding:28px" id="banco-vazio">O banco está vazio. Use “Nova questão” para criar a primeira.</p>{% endif %}
     </section>
 
     <section class="cartao">
@@ -168,6 +154,10 @@
 </div>
 </form>
 
+<dialog id="dialogo-questao" class="dialogo dialogo-questao" aria-label="Nova questão">
+  <iframe title="Nova questão" id="quadro-questao"></iframe>
+</dialog>
+
 <template id="modelo-item">{{ item_selecionado({'id': '__ID__', 'enunciado': ''}, '1', False, 0)|replace('__ID__', '{ID}') }}</template>
 {% endblock %}
 
@@ -181,7 +171,7 @@
   const modelo = document.getElementById('modelo-item').innerHTML;
   const form = document.getElementById('form-prova');
 
-  function itensBanco() { return banco ? [...banco.querySelectorAll('.banco-item')] : []; }
+  function itensBanco() { return [...banco.querySelectorAll('.banco-item')]; }
 
   function atualizar() {
     const itens = [...naProva.querySelectorAll('.sel-item')];
@@ -253,16 +243,45 @@
   function filtrar() {
     const norm = (x) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const palavras = norm(document.getElementById('filtro').value).split(/\s+/).filter(Boolean);
-    const tag = document.getElementById('filtro-tag').value.toLowerCase();
+    const tag = norm(document.getElementById('filtro-tag').value);
     itensBanco().forEach((li) => {
       const ok = palavras.every((p) => li.dataset.texto.includes(p)) && (!tag || li.dataset.tags.split(',').map((x) => x.trim()).includes(tag));
       li.classList.toggle('oculto', !ok);
     });
   }
-  if (banco) {
-    document.getElementById('filtro').addEventListener('input', filtrar);
-    document.getElementById('filtro-tag').addEventListener('change', filtrar);
-  }
+  document.getElementById('filtro').addEventListener('input', filtrar);
+  document.getElementById('filtro-tag').addEventListener('change', filtrar);
+
+  // Nova questão sem sair da página: o formulário de questão abre numa janela por cima.
+  const janela = document.getElementById('dialogo-questao');
+  const quadro = document.getElementById('quadro-questao');
+  document.getElementById('criar-questao').addEventListener('click', () => {
+    quadro.src = '/questoes/nova?embutida=1&tags=' + encodeURIComponent(form.tags.value);
+    janela.showModal();
+  });
+  janela.addEventListener('close', () => { quadro.src = 'about:blank'; });
+  window.addEventListener('message', async (e) => {
+    if (e.origin !== location.origin || !e.data || !e.data.hamming) return;
+    if (e.data.hamming === 'cancelar') return janela.close();
+    if (e.data.hamming !== 'questao') return;
+    janela.close();
+    const resposta = await fetch('/provas/item-banco/' + encodeURIComponent(e.data.id));
+    if (!resposta.ok) return;
+    const tmp = document.createElement('ul');
+    tmp.innerHTML = (await resposta.text()).trim();
+    const li = tmp.querySelector('.banco-item');
+    banco.prepend(li);
+    document.getElementById('banco-vazio')?.remove();
+    document.querySelector('.banco-filtros').classList.remove('oculto');
+    const select = document.getElementById('filtro-tag');
+    const existentes = new Set([...select.options].map((o) => o.value));
+    li.querySelectorAll('.meta .etiqueta').forEach((t) => {
+      if (!existentes.has(t.textContent)) select.add(new Option(t.textContent, t.textContent));
+    });
+    adicionar(li);
+    naProva.lastElementChild.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    naProva.lastElementChild.classList.add('recem-chegada');
+  });
 
   document.getElementById('nova-chave').addEventListener('click', () => {
     const alfabeto = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';

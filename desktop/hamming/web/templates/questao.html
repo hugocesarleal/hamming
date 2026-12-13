@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icone, trilha %}
+{% from "_ui.html" import icone, trilha, campo_etiquetas %}
 {% set editando = q and q.id %}
 {% block titulo %}{{ 'Questão #' ~ q.id if editando else 'Nova questão' }}{% endblock %}
 {% block conteudo %}
 <div class="cabecalho">
   <div>
-    {{ trilha([('Questões', '/questoes')]) }}
+    {% if not embutida %}{{ trilha([('Questões', '/questoes')]) }}{% endif %}
     <h1>{{ 'Questão #' ~ q.id if editando else 'Nova questão' }}</h1>
   </div>
   {% if editando %}
@@ -15,7 +15,7 @@
   {% endif %}
 </div>
 
-<form method="post" enctype="multipart/form-data" action="{{ '/questoes/' ~ q.id if editando else '/questoes/nova' }}" id="form-questao">
+<form method="post" enctype="multipart/form-data" action="{{ '/questoes/' ~ q.id if editando else '/questoes/nova' }}{{ '?embutida=1' if embutida }}" id="form-questao">
 <div class="grade-lateral">
   <div class="pilha">
     <section class="cartao">
@@ -147,16 +147,13 @@
     <section class="cartao">
       <div class="cartao-cab"><h2>Ajustes</h2></div>
       <div class="corpo campos">
-        <div class="campo">
-          <label for="tags">Etiquetas</label>
-          <input id="tags" type="text" name="tags" value="{{ q.tags if q else '' }}" placeholder="algoritmos, bimestre 1">
-          <span class="ajuda">Separadas por vírgula. Servem para filtrar o banco.</span>
-        </div>
+        {{ campo_etiquetas('tags', q.tags if q else tags_iniciais, sugestoes, 'Separadas por vírgula. Servem para filtrar o banco e a escolha de questões da prova.') }}
         <label class="marcar" id="campo-embaralhar"><input type="checkbox" name="embaralhar" {{ 'checked' if not q or q.embaralhar_alternativas }}>{{ icone('embaralhar', 16) }}<span id="rotulo-embaralhar">Embaralhar alternativas</span></label>
       </div>
       <div class="cartao-rodape">
-        <button type="submit" class="btn">{{ icone('check', 16) }}Salvar questão</button>
-        <a class="btn btn-fantasma" href="/questoes">Cancelar</a>
+        <button type="submit" class="btn">{{ icone('check', 16) }}{{ 'Salvar e pôr na prova' if embutida else 'Salvar questão' }}</button>
+        {% if embutida %}<button type="button" class="btn btn-fantasma" onclick="parent.postMessage({hamming: 'cancelar'}, location.origin)">Cancelar</button>
+        {% else %}<a class="btn btn-fantasma" href="/questoes">Cancelar</a>{% endif %}
       </div>
     </section>
     <section class="cartao">

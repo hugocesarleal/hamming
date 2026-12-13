@@ -23,6 +23,12 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 - **Impressão frente e verso:** ao gerar o PDF, a escolha entre "Só frente" e "Frente e
   verso" é explícita. Em frente e verso, um caderno com número ímpar de páginas ganha uma
   página em branco, para a prova de um aluno nunca dividir folha com a do próximo.
+- **Etiquetas nas provas** (como já havia nas questões), com filtro na lista de provas e na
+  busca. Os formulários de questão e de prova mostram as etiquetas já usadas para marcar com
+  um clique; maiúsculas e acentos não fazem diferença no filtro.
+- **Nova questão sem sair da prova.** Na página da prova, "Nova questão" abre o formulário
+  completo numa janela por cima. Ao salvar, a questão vai para o banco e já entra na prova,
+  com as etiquetas da prova; o que estava preenchido na prova continua lá.
 
 ## [0.5.0] — 2026-12-13
 

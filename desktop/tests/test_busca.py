@@ -42,3 +42,15 @@ def test_busca_nas_telas(cliente):
     assert "Base do sistema" in r.text and "1 resultado" in r.text
     r = cliente.get("/busca", params={"q": "nada-disso"})
     assert "Nada encontrado" in r.text
+
+
+def test_etiquetas():
+    from hamming.busca import etiquetas, juntar_etiquetas, tem_etiqueta, todas_as_etiquetas
+
+    assert etiquetas(" Sistemas  Digitais, bimestre 1,, sistemas digitais ,") == ["Sistemas Digitais", "bimestre 1"]
+    assert juntar_etiquetas("a,  b ,a") == "a, b"
+    assert tem_etiqueta("Lógica, sistemas digitais", "SISTEMAS DIGITAIS")
+    assert tem_etiqueta("lógica", "logica")
+    assert not tem_etiqueta("sistemas digitais", "sistemas")  # etiqueta inteira, não pedaço
+    assert tem_etiqueta("", "")
+    assert todas_as_etiquetas("b, Ácido", None, "a, b") == ["a", "Ácido", "b"]
