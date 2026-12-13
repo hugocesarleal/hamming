@@ -90,7 +90,7 @@ def test_qr_impresso_e_legivel_e_igual_ao_gerado(sessao, prova_pronta):
     folhas = montar_folhas(sessao, prova_pronta)
     img = renderizar(pdf, 0)
     lido = _qr_lido(img)
-    assert lido.startswith("Gerado por Hamming © Hugo Leal\nGP2.")
+    assert lido.startswith("Gerado por Hamming © Hugo Leal\nGP3.")
     assert _conteudo(lido, prova_pronta) == folhas[0].dados
 
 

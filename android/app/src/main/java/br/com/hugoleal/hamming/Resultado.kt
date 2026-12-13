@@ -93,7 +93,7 @@ private const val LADO_PREVIA = 2000
 fun corrigirFolha(img: ImagemCinza, folha: FolhaLocalizada, dados: DadosFolha, lidas: RespostasLidas): FolhaCorrigida {
     val prova = Chaves.id(Qr.lerProvaId(folha.textoQr))
     val resultado = Correcao.corrigir(dados, lidas.respostas, Historico.anuladas[prova].orEmpty())
-    val lay = Layout.layout(dados.questoes, dados.alternativas)
+    val lay = Layout.layout(dados.questoes, dados.alternativas, Qr.versaoLayout(folha.textoQr))
     val exata = folha.paraProva(dados)
     val bolhas = lay.bolhasUsadas(dados).flatMapIndexed { i, linha ->
         linha.mapIndexed { j, b ->

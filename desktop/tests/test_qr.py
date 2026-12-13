@@ -27,7 +27,7 @@ def test_ida_e_volta(prova):
     pid, chave = prova
     dados = DadosFolha(7, 5, "ABCDEX", (6, 5, 4, 3, 2, 1), nome="Ana", turma="2B", pesos=(1, 1, 2, 1, 1, 1))
     texto = codificar(dados, chave, pid)
-    assert texto.startswith("Gerado por Hamming © Hugo Leal\nGP2.")
+    assert texto.startswith("Gerado por Hamming © Hugo Leal\nGP3.")
     assert ler_prova_id(texto) == pid
     assert decodificar(texto, chave) == dados
 

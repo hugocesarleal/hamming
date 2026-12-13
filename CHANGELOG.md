@@ -10,6 +10,13 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 - Celular: a foto da correção (no resultado e no histórico) abre em tela cheia com zoom por
   pinça, arraste e toque duplo. A foto é guardada com mais resolução (2000 px no lado maior).
 
+### Alterado
+- Novo arranjo do gabarito (layout 3): as bolhas ficam sempre em 3 colunas (2 com 6
+  alternativas), encostadas à direita, e o QR cresce no espaço livre à esquerda, de 38 mm até
+  70 mm, sem aumentar a altura do bloco. O QR passa a usar o formato `GP3`; folhas impressas
+  com versões anteriores (`GP2` e `GP1`) continuam sendo corrigidas.
+- Capacidade com 2 ou 3 alternativas por linha passa a ser de 90 linhas (antes 150 e 120).
+
 ## [0.7.2] — 2026-12-13
 
 ### Alterado

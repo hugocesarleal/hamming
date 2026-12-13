@@ -1,7 +1,10 @@
-# Layout do bloco de respostas — versão 2
+# Layout do bloco de respostas — versão 3
 
 Contrato de posições entre o gerador de PDF (Python/Typst) e o leitor (Android).
-Vetores de teste: `vetores/layout.json`.
+Vetores de teste: `vetores/layout.json` (versão 3) e `vetores/layout-v2.json` (versão 2).
+
+O formato do QR diz o layout da folha: `GP3` → versão 3; `GP2` e `GP1` → versão 2. As folhas
+da versão 2 continuam sendo lidas (ver "Versão 2", no fim).
 
 A versão 1 (folha de respostas separada, com marcadores nos cantos da página) foi
 substituída antes de qualquer uso real e não é mais lida.
@@ -44,9 +47,9 @@ giradas e de cabeça para baixo.
 
 | Região | x | y | largura | altura |
 |---|---|---|---|---|
-| QR (com zona de silêncio) | 8 | `6 + (H − 13 − 38) / 2` (centralizado) | 38 | 38 |
-| Divisória (linha fina) | 48 | 6 | — | `H − 13` |
-| Grade de respostas | 50 | `grade_y` (centralizada) | 126 | `linhas × LINHA` |
+| QR (com zona de silêncio) | 5 | `qr_y` (centralizado) | `qr_lado` (38 a 70) | `qr_lado` |
+| Divisória (linha fina) | `5 + qr_lado + 2` | 6 | — | `H − 13` |
+| Grade de respostas | `x_inicio` (encostada à direita) | `grade_y` (centralizada) | `176 − x_inicio` | `linhas × LINHA` |
 | Rodapé (aviso de autoria) | 90 | `H − 6` | 80 | 4 |
 
 ### Rodapé obrigatório
@@ -84,11 +87,15 @@ LINHA      = 6.5    # altura de cada linha
 PASSO      = 6.0    # distância entre centros de bolhas vizinhas
 DIAMETRO   = 4.5    # diâmetro da bolha
 ROTULO     = 9.0    # largura do número da questão, à esquerda das bolhas
-ESPACO     = 4.0    # espaço entre colunas
+ESPACO     = 3.0    # espaço entre colunas
 MARGEM     = 6.0    # do centro dos marcadores de cima até a faixa de conteúdo
-GRADE_X, GRADE_L = 50.0, 126.0
-QR_X, QR_LADO    = 8.0, 38.0
-LINHAS_MIN = 5
+GRADE_FIM  = 176.0  # a grade termina aqui (encostada à direita)
+QR_X       = 5.0
+QR_LADO    = 38.0   # lado mínimo do QR
+QR_MAX     = 70.0   # lado máximo do QR
+FOLGA      = 2.0    # da divisória até o QR e até a grade
+COLUNAS_MAX = 3
+GRADE_L    = GRADE_FIM - (QR_X + QR_LADO + 2 * FOLGA)   # 129
 LINHAS_MAX = 30
 BASE       = 7.0    # do fim do conteúdo ao centro dos marcadores de baixo
 ```
@@ -97,15 +104,16 @@ Cálculo (divisões inteiras com `floor`/`ceil`):
 
 ```
 largura_coluna = ROTULO + a * PASSO
-max_colunas    = floor((GRADE_L + ESPACO) / (largura_coluna + ESPACO))
-linhas         = max(min(q, LINHAS_MIN), ceil(q / max_colunas))   # erro se linhas > LINHAS_MAX
+max_colunas    = min(COLUNAS_MAX, floor((GRADE_L + ESPACO) / (largura_coluna + ESPACO)))
+linhas         = ceil(q / max_colunas)                              # erro se linhas > LINHAS_MAX
 colunas        = ceil(q / linhas)
 H              = MARGEM + max(QR_LADO, linhas * LINHA) + BASE      # altura(linhas)
 faixa          = H - BASE - MARGEM                                  # altura do conteúdo
-qr_y           = MARGEM + (faixa - QR_LADO) / 2                     # QR centralizado
 grade_y        = MARGEM + (faixa - linhas * LINHA) / 2              # grade centralizada
 largura_bloco  = colunas * largura_coluna + (colunas - 1) * ESPACO
-x_inicio       = GRADE_X + (GRADE_L - largura_bloco) / 2           # grade centralizada
+x_inicio       = GRADE_FIM - largura_bloco                          # grade encostada à direita
+qr_lado        = max(QR_LADO, min(QR_MAX, x_inicio - 2 * FOLGA - QR_X, faixa))
+qr_y           = MARGEM + (faixa - qr_lado) / 2                     # QR centralizado
 
 para a questão i (0-based, na ordem da folha) e a alternativa j (0 = A):
     c = i div linhas         # coluna
@@ -116,8 +124,9 @@ para a questão i (0-based, na ordem da folha) e a alternativa j (0 = A):
     rotulo (número da questão) ocupa [x_coluna, x_coluna + ROTULO) na mesma linha
 ```
 
-Ou seja: o bloco usa o máximo de colunas que cabe, para ficar o mais baixo possível, mas
-nunca mais baixo que o QR.
+Ou seja: a grade tem 3 colunas (2 com 6 alternativas, que não cabem em 3), para o bloco
+ficar o mais baixo possível, mas nunca mais baixo que o QR de 38 mm. O QR cresce no espaço
+livre à esquerda da grade, até a altura do conteúdo: ele nunca aumenta o bloco.
 
 Aqui `q` é o número de **linhas** de bolhas (campo `q` do QR) e "questão `i`" é a linha `i`.
 Uma linha com menos bolhas que `a` (V/F, associação ou ordenação; ver `r` em `formato-qr.md`)
@@ -129,8 +138,8 @@ Limites válidos: `1 ≤ q`, `2 ≤ a ≤ 6` e `linhas ≤ LINHAS_MAX`. Capacida
 
 | a | colunas máx. | questões máx. |
 |---|---|---|
-| 2 | 5 | 150 |
-| 3 | 4 | 120 |
+| 2 | 3 | 90 |
+| 3 | 3 | 90 |
 | 4 | 3 | 90 |
 | 5 | 3 | 90 |
 | 6 | 2 | 60 |
@@ -144,14 +153,17 @@ as fotos sintéticas de `spec/amostras/`, geradas por `desktop/tests/gerar_amost
    elas, as que são quadrados cheios (`área / raio máximo² ≈ 2`; numa bolha cheia ≈ π).
    Escolher as 4 maiores que formem um retângulo (visto em perspectiva) com um dos lados
    compatível com 180 mm para o tamanho dos marcadores.
-2. Antes de decifrar o QR, a altura `H` não é conhecida: ela é estimada pela proporção dos
-   lados na foto (modelo pinhole, arredondada para uma altura possível). Isso basta para
-   achar o QR; o recorte dele tem margem para cobrir o erro da estimativa.
+2. Antes de decifrar o QR, a altura `H`, o tamanho do QR e a versão do layout não são
+   conhecidos. `H` é estimada pela proporção dos lados na foto (modelo pinhole, arredondada
+   para uma altura possível). O QR é procurado na maior região que ele pode ocupar num bloco
+   dessa altura (`x` de 5 a 46 ou mais, `lado = min(70, max(38, faixa))`, centralizada na
+   faixa), que contém o QR de qualquer prova nas versões 2 e 3.
 3. Das 4 orientações, vale a que tem o QR na região do QR (primeiro a de região mais
-   "texturizada"). O QR é lido num recorte "desentortado" da sua região; se falhar, nos
-   pixels originais em volta dela.
-4. Decifrar o QR com a chave. Com `q`, `a` e `r`, calcular a altura exata `H`, refazer a
-   homografia e saber quais bolhas cada linha usa.
+   "texturizada", medida em `x` de 8 a 43, que fica dentro do QR em qualquer prova). O QR é
+   lido num recorte "desentortado" da sua região; se falhar, nos pixels originais em volta
+   dela.
+4. Decifrar o QR com a chave. Com o formato (versão do layout), `q`, `a` e `r`, calcular a
+   altura exata `H`, refazer a homografia e saber quais bolhas cada linha usa.
 5. Para cada bolha: escuridão = `1 − média num círculo de raio 0,7 × DIAMETRO/2 ÷ papel`,
    onde "papel" vem de pontos entre as bolhas vizinhas. Assim sombra e luz desigual se
    cancelam.
@@ -167,3 +179,17 @@ só do jeito mais barato; depois que o QR de uma folha é lido, os quadros segui
 texto e escolhem a orientação pela textura da região do QR (sem ZXing). A folha só conta
 como lida quando 3 quadros seguidos dão as mesmas respostas. Depois de "Próxima folha", a
 mesma folha é ignorada até sair do quadro.
+
+## Versão 2 (folhas com QR `GP2` ou `GP1`, só leitura)
+
+Igual à versão 3, com estas diferenças: QR sempre de 38 mm em `x = 8`; divisória em
+`x = 48`; `ESPACO = 4`; a grade é centralizada entre `x = 50` e `x = 176` e usa até 5
+colunas:
+
+```
+max_colunas = floor((126 + 4) / (largura_coluna + 4))
+linhas      = max(min(q, 5), ceil(q / max_colunas))
+x_inicio    = 50 + (126 - largura_bloco) / 2
+```
+
+Capacidade: 150 linhas com a=2, 120 com a=3, 90 com a=4 ou 5, 60 com a=6.

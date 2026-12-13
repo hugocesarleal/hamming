@@ -1,15 +1,18 @@
-# Formato do QR Code — `GP2` (atual) e `GP1` (legado)
+# Formato do QR Code — `GP3` (atual), `GP2` e `GP1` (legados)
 
 Contrato entre o gerador (Python) e o corretor (Android). Qualquer mudança incompatível cria
 um novo prefixo, e o app continua aceitando os anteriores.
 
-- **GP2** (atual): os dados vão em bits ("Corpo compacto", abaixo) e o texto em Base44, que cabe
+- **GP3** (atual): igual ao GP2 em tudo, só muda o nome (no prefixo e no AAD). O nome diz
+  que a folha foi impressa no layout versão 3 (`layout-folha.md`), em que o tamanho e a
+  posição do QR e da grade mudaram.
+- **GP2** (legado, só leitura; folha no layout versão 2): os dados vão em bits ("Corpo compacto", abaixo) e o texto em Base44, que cabe
   no modo alfanumérico do QR. O QR fica cerca de 3,5× menor que no GP1, o que deixa usar o
   nível de correção H e pôr a logo no centro.
 - **GP1** (legado, só leitura): os mesmos dados em JSON e Base64. Provas impressas antes do
   GP2 continuam sendo corrigidas.
 
-Vetores de teste: `vetores/chave.json` e `vetores/qr.json` (válidos nos dois formatos).
+Vetores de teste: `vetores/chave.json` e `vetores/qr.json` (válidos nos três formatos).
 
 ## Texto do QR
 
@@ -17,13 +20,13 @@ Duas linhas separadas por `\n` (LF):
 
 ```
 Gerado por Hamming © Hugo Leal
-GP2.<Base44 do binário>
+GP3.<Base44 do binário>
 ```
 
 - **Linha 1, autoria, em texto aberto.** É sempre exatamente
   `Gerado por Hamming © Hugo Leal`. Qualquer leitor de QR, até a câmera do celular, mostra
   essa linha. Ela é obrigatória.
-- **Linha 2, carga cifrada.** Prefixo `GP2.` + Base44 do binário abaixo (no GP1: `GP1.` +
+- **Linha 2, carga cifrada.** Prefixo `GP3.` (ou `GP2.`) + Base44 do binário abaixo (no GP1: `GP1.` +
   Base64url sem padding).
 
 ### Base44
@@ -72,10 +75,12 @@ O mesmo nos dois formatos:
 | 8–19 | `nonce` | aleatório, um por folha |
 | 20–fim | `cifrado` | AES-256-GCM do JSON, com a tag de 16 bytes no final |
 
-- **AAD** (dado autenticado): o nome do formato em ASCII (`"GP2"` ou `"GP1"`) + os 8 bytes
+- **AAD** (dado autenticado): o nome do formato em ASCII (`"GP3"`, `"GP2"` ou `"GP1"`) + os 8 bytes
   do `prova_id` + o texto oficial da autoria em UTF-8 (`Gerado por Hamming © Hugo Leal`,
   sempre a constante, nunca o que foi lido do QR).
-- O texto cifrado é o **corpo compacto** no GP2 e o JSON no GP1.
+- O texto cifrado é o **corpo compacto** no GP3 e no GP2, e o JSON no GP1. Como o nome entra
+  no AAD, trocar o prefixo de uma folha (de `GP2.` para `GP3.`, por exemplo) dá "chave
+  incorreta".
 - O `prova_id` é exibido como 16 caracteres hexadecimais minúsculos.
 - Para saber qual é a prova **sem a senha**, basta ler os bytes 0–7.
 
@@ -159,7 +164,7 @@ Exemplo:
 {"v":3,"q":5,"a":4,"g":"BDACA","o":[2,5,1,4,3],"m":10,"n":"Maria Souza","t":"1º A"}
 ```
 
-## Corpo compacto (GP2)
+## Corpo compacto (GP3 e GP2)
 
 Uma sequência de bits, do mais significativo para o menos significativo de cada byte, nesta
 ordem. Dois tipos de número:

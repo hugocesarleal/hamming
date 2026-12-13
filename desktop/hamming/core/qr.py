@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
-"""Conteúdo do QR da folha de respostas — formatos GP2 (atual) e GP1 (ver spec/formato-qr.md)."""
+"""Conteúdo do QR da folha de respostas — formatos GP3 (atual), GP2 e GP1 (ver spec/formato-qr.md)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,8 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .marca import ATRIBUICAO
 
-PREFIXO = "GP2."  # formato gerado hoje
+PREFIXO = "GP3."  # formato gerado hoje: corpo do GP2, folha no layout 3
+PREFIXO_GP2 = "GP2."  # provas antigas (layout 2): só leitura
 PREFIXO_GP1 = "GP1."  # provas antigas: só leitura
 ITERACOES_PBKDF2 = 200_000
 TAMANHO_PROVA_ID = 8
@@ -480,9 +481,9 @@ def _normalizar_autoria(linha: str) -> str:
 
 
 def codificar(
-    dados: DadosFolha, chave: bytes, prova_id: bytes, nonce: bytes | None = None, formato: str = "GP2"
+    dados: DadosFolha, chave: bytes, prova_id: bytes, nonce: bytes | None = None, formato: str = "GP3"
 ) -> str:
-    """Monta o texto do QR. ``nonce`` e ``formato="GP1"`` só devem ser usados em testes."""
+    """Monta o texto do QR. ``nonce`` e os formatos antigos só devem ser usados em testes."""
     if len(prova_id) != TAMANHO_PROVA_ID:
         raise ValueError(f"prova_id deve ter {TAMANHO_PROVA_ID} bytes")
     if nonce is None:
@@ -494,22 +495,22 @@ def codificar(
         cifrado = AESGCM(chave).encrypt(nonce, claro, _aad(prova_id, "GP1"))
         texto = base64.urlsafe_b64encode(prova_id + nonce + cifrado).rstrip(b"=").decode("ascii")
         return f"{ATRIBUICAO}\n{PREFIXO_GP1}{texto}"
-    if formato != "GP2":
+    if formato not in ("GP2", "GP3"):
         raise ValueError(f"formato desconhecido: {formato}")
-    cifrado = AESGCM(chave).encrypt(nonce, compactar(dados), _aad(prova_id, "GP2"))
-    return f"{ATRIBUICAO}\n{PREFIXO}{base44(prova_id + nonce + cifrado)}"
+    cifrado = AESGCM(chave).encrypt(nonce, compactar(dados), _aad(prova_id, formato))
+    return f"{ATRIBUICAO}\n{formato}.{base44(prova_id + nonce + cifrado)}"
 
 
 def _binario(texto: str) -> tuple[str, bytes]:
-    """O formato ("GP1" ou "GP2") e o binário da carga."""
+    """O formato ("GP1", "GP2" ou "GP3") e o binário da carga."""
     linhas = texto.replace("\r\n", "\n").strip().split("\n")
     if len(linhas) != 2:
         raise FormatoInvalido("não é um QR do Hamming (esperava autoria + carga)")
     autoria, carga = linhas[0], linhas[1].strip()
     if _normalizar_autoria(autoria) != ATRIBUICAO:
         raise FormatoInvalido("QR sem a autoria oficial do Hamming")
-    if carga.startswith(PREFIXO):
-        formato, binario = "GP2", de_base44(carga[len(PREFIXO):])
+    if carga.startswith((PREFIXO, PREFIXO_GP2)):
+        formato, binario = carga[:3], de_base44(carga[len(PREFIXO):])
     elif carga.startswith(PREFIXO_GP1):
         corpo = carga[len(PREFIXO_GP1):]
         try:
@@ -517,10 +518,15 @@ def _binario(texto: str) -> tuple[str, bytes]:
         except ValueError as erro:
             raise FormatoInvalido("base64 inválido") from erro
     else:
-        raise FormatoInvalido("não é um QR do Hamming (prefixo GP2. ausente)")
+        raise FormatoInvalido("não é um QR do Hamming (prefixo GP3. ausente)")
     if len(binario) < TAMANHO_PROVA_ID + TAMANHO_NONCE + TAMANHO_TAG + 1:
         raise FormatoInvalido("QR curto demais")
     return formato, binario
+
+
+def versao_layout(texto: str) -> int:
+    """Layout da folha impressa com este QR: 3 no GP3; 2 nos formatos anteriores."""
+    return 3 if _binario(texto)[0] == "GP3" else 2
 
 
 def ler_prova_id(texto: str) -> bytes:
@@ -537,7 +543,7 @@ def decodificar(texto: str, chave: bytes) -> DadosFolha:
         claro = AESGCM(chave).decrypt(nonce, cifrado, _aad(prova_id, formato))
     except InvalidTag as erro:
         raise ChaveIncorreta("chave incorreta para esta prova") from erro
-    if formato == "GP2":
+    if formato in ("GP2", "GP3"):
         return descompactar(claro)
     try:
         dados = json.loads(claro.decode("utf-8"))

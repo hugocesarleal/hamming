@@ -26,9 +26,10 @@ class FormatoInvalido(mensagem: String, causa: Throwable? = null) : ErroQr(mensa
 /** A chave não corresponde a esta prova (ou o QR foi alterado). */
 class ChaveIncorreta(mensagem: String, causa: Throwable? = null) : ErroQr(mensagem, causa)
 
-/** Conteúdo do QR da folha de respostas — formatos GP2 (atual) e GP1 (legado); spec/formato-qr.md. */
+/** Conteúdo do QR da folha de respostas — formatos GP3 (atual), GP2 e GP1 (legado); spec/formato-qr.md. */
 object Qr {
-    const val PREFIXO = "GP2."
+    const val PREFIXO = "GP3." // corpo do GP2, folha no layout 3
+    const val PREFIXO_GP2 = "GP2."
     const val PREFIXO_GP1 = "GP1."
     const val ITERACOES_PBKDF2 = 200_000
     const val TAMANHO_PROVA_ID = 8
@@ -138,7 +139,10 @@ object Qr {
     private fun normalizarAutoria(linha: String): String =
         Normalizer.normalize(linha.replace("Â©", "©"), Normalizer.Form.NFC).trim()
 
-    /** O formato ("GP1" ou "GP2") e o binário da carga. */
+    /** Layout da folha impressa com este QR: 3 no GP3; 2 nos formatos anteriores. */
+    fun versaoLayout(texto: String): Int = if (binario(texto).first == "GP3") 3 else 2
+
+    /** O formato ("GP1", "GP2" ou "GP3") e o binário da carga. */
     private fun binario(texto: String): Pair<String, ByteArray> {
         val linhas = texto.replace("\r\n", "\n").trim().split("\n")
         if (linhas.size != 2) throw FormatoInvalido("não é um QR do Hamming (esperava autoria + carga)")
@@ -146,7 +150,8 @@ object Qr {
         val carga = linhas[1].trim()
         if (normalizarAutoria(autoria) != Marca.ATRIBUICAO) throw FormatoInvalido("QR sem a autoria oficial do Hamming")
         val (formato, bin) = when {
-            carga.startsWith(PREFIXO) -> "GP2" to deBase44(carga.substring(PREFIXO.length))
+            carga.startsWith(PREFIXO) || carga.startsWith(PREFIXO_GP2) ->
+                carga.substring(0, 3) to deBase44(carga.substring(PREFIXO.length))
             carga.startsWith(PREFIXO_GP1) -> {
                 val corpo = carga.substring(PREFIXO_GP1.length)
                 "GP1" to try {
@@ -155,7 +160,7 @@ object Qr {
                     throw FormatoInvalido("base64 inválido", e)
                 }
             }
-            else -> throw FormatoInvalido("não é um QR do Hamming (prefixo GP2. ausente)")
+            else -> throw FormatoInvalido("não é um QR do Hamming (prefixo GP3. ausente)")
         }
         if (bin.size < TAMANHO_PROVA_ID + TAMANHO_NONCE + TAMANHO_TAG + 1) throw FormatoInvalido("QR curto demais")
         return formato to bin
@@ -177,7 +182,7 @@ object Qr {
         } catch (e: AEADBadTagException) {
             throw ChaveIncorreta("chave incorreta para esta prova", e)
         }
-        if (formato == "GP2") return Compacto.ler(claro)
+        if (formato == "GP2" || formato == "GP3") return Compacto.ler(claro)
         val json = try {
             Json.ler(String(claro, Charsets.UTF_8))
         } catch (e: Json.Erro) {

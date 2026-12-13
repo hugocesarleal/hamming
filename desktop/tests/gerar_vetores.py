@@ -91,15 +91,22 @@ def vetores_qr() -> dict:
     for n, (nome, dados) in enumerate(_folhas()):
         nonce = bytes([n] * 12)
         validos.append({
-            "caso": nome, "formato": "GP2", "nonce": nonce.hex(), "corpo": compactar(dados).hex(),
+            "caso": nome, "formato": "GP3", "layout": 3, "nonce": nonce.hex(), "corpo": compactar(dados).hex(),
             "texto": codificar(dados, chave, prova_id, nonce), "dados": dados.para_json(),
         })
     # Provas impressas antes do GP2 continuam valendo.
     for n, (nome, dados) in enumerate(_folhas()):
         nonce = bytes([0x40 + n] * 12)
         validos.append({
-            "caso": f"gp1_{nome}", "formato": "GP1", "nonce": nonce.hex(),
+            "caso": f"gp1_{nome}", "formato": "GP1", "layout": 2, "nonce": nonce.hex(),
             "texto": codificar(dados, chave, prova_id, nonce, formato="GP1"), "dados": dados.para_json(),
+        })
+    # Provas impressas no layout 2 (GP2): mesmo corpo do GP3, outro nome no prefixo e no AAD.
+    for n, (nome, dados) in enumerate(_folhas()):
+        nonce = bytes([0x80 + n] * 12)
+        validos.append({
+            "caso": f"gp2_{nome}", "formato": "GP2", "layout": 2, "nonce": nonce.hex(), "corpo": compactar(dados).hex(),
+            "texto": codificar(dados, chave, prova_id, nonce, formato="GP2"), "dados": dados.para_json(),
         })
 
     base = validos[1]["texto"]
@@ -110,6 +117,8 @@ def vetores_qr() -> dict:
     n9 = bytes([9] * 12)
     pirata = gp2(corpo, n9, b"GP2" + prova_id + "Gerado por Outro © Fulano".encode("utf-8"))
     aad_gp1 = gp2(corpo, n9, b"GP1" + prova_id + ATRIBUICAO.encode("utf-8"))
+    # Corpo cifrado com o AAD do GP2, mas com o prefixo GP3 (trocar o prefixo não engana a leitura).
+    aad_gp2 = autoria + "\nGP3." + base44(prova_id + n9 + AESGCM(chave).encrypt(n9, corpo, b"GP2" + prova_id + ATRIBUICAO.encode("utf-8")))
     sobra = gp2(corpo + b"\x00", n9, b"GP2" + prova_id + ATRIBUICAO.encode("utf-8"))
     cortado = gp2(corpo[:3], n9, b"GP2" + prova_id + ATRIBUICAO.encode("utf-8"))
     gp1 = validos[len(_folhas()) + 1]["texto"].split("\n")[1]
@@ -128,6 +137,7 @@ def vetores_qr() -> dict:
         {"caso": "adulterado", "texto": autoria + "\n" + adulterado, "senha": senha, "erro": "chave_incorreta"},
         {"caso": "autoria_no_aad_trocada", "texto": pirata, "senha": senha, "erro": "chave_incorreta"},
         {"caso": "aad_do_gp1_num_gp2", "texto": aad_gp1, "senha": senha, "erro": "chave_incorreta"},
+        {"caso": "aad_do_gp2_num_gp3", "texto": aad_gp2, "senha": senha, "erro": "chave_incorreta"},
         {"caso": "gp1_adulterado", "texto": autoria + "\n" + gp1_adulterado, "senha": senha, "erro": "chave_incorreta"},
         {"caso": "gp1_autoria_no_aad_trocada", "texto": pirata_gp1, "senha": senha, "erro": "chave_incorreta"},
         {"caso": "sem_autoria", "texto": carga, "senha": senha, "erro": "formato_invalido"},
@@ -153,15 +163,16 @@ def vetores_qr() -> dict:
 
 
 def vetores_layout() -> dict:
-    validos = [(1, 5), (3, 5), (16, 5), (20, 5), (26, 5), (30, 4), (90, 5), (120, 3), (150, 2), (60, 6)]
-    invalidos = [(0, 5), (10, 1), (10, 7), (91, 5), (61, 6), (151, 2)]
+    validos = [(1, 5), (2, 5), (3, 5), (4, 6), (10, 5), (16, 5), (20, 5), (26, 5), (28, 6), (30, 4), (90, 5),
+               (90, 3), (90, 2), (60, 6), (8, 2)]
+    invalidos = [(0, 5), (10, 1), (10, 7), (91, 5), (61, 6), (91, 2), (91, 3)]
     return {
         "versao": L.VERSAO_LAYOUT,
         "largura": L.QUADRO_LARGURA,
         "deslocamento_pagina": list(L.DESLOCAMENTO_PAGINA),
         "marcador_lado": L.MARCADOR_LADO,
         "diametro_bolha": L.DIAMETRO,
-        "qr": {"x": L.QR_X, "lado": L.QR_LADO},
+        "qr": {"x": L.QR_X, "lado_minimo": L.QR_LADO, "lado_maximo": L.QR_MAX},
         "capacidade": {str(a): L.capacidade(a) for a in range(2, 7)},
         "validos": [L.layout(q, a).para_json() for q, a in validos],
         "invalidos": [{"questoes": q, "alternativas": a} for q, a in invalidos],

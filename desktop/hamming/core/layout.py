@@ -1,11 +1,12 @@
 # Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
 """Posições do bloco de respostas, em mm, no referencial dos marcadores.
 
-Implementa spec/layout-folha.md (versão 2). O app Android calcula exatamente o mesmo.
+Implementa spec/layout-folha.md (versão 3). O app Android calcula exatamente o mesmo.
 
 O bloco fica no alto da 1ª página do caderno: QR à esquerda, bolhas à direita e um
 marcador preto em cada canto. A largura é fixa; a altura depende de quantas linhas de
-bolhas a prova tem.
+bolhas a prova tem. A grade tem 2 ou 3 colunas, encostada à direita; o QR cresce no espaço
+que sobra à esquerda, sem aumentar a altura do bloco.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from dataclasses import dataclass
 
 from .qr import MAX_ALTERNATIVAS, MIN_ALTERNATIVAS
 
-VERSAO_LAYOUT = 2
+VERSAO_LAYOUT = 3
 
 # Marcadores: centros no referencial; deslocamento até a página A4.
 QUADRO_LARGURA = 180.0
@@ -26,12 +27,15 @@ LINHA = 6.5
 PASSO = 6.0
 DIAMETRO = 4.5
 ROTULO = 9.0
-ESPACO = 4.0
+ESPACO = 3.0
 MARGEM = 6.0  # do centro dos marcadores até o conteúdo (topo)
-GRADE_X, GRADE_L = 50.0, 126.0
-QR_X, QR_LADO = 8.0, 38.0
-DIVISORIA_X = 48.0  # linha fina entre o QR e a grade
-LINHAS_MIN = 5  # com menos linhas, o bloco tem a altura do QR
+GRADE_FIM = 176.0  # a grade fica encostada à direita e termina aqui
+QR_X = 5.0  # começo da região do QR (o QR já traz a zona de silêncio)
+QR_LADO = 38.0  # lado mínimo do QR; ele cresce até QR_MAX com o espaço livre
+QR_MAX = 70.0
+FOLGA_DIVISORIA = 2.0  # da divisória até o QR e até a grade
+COLUNAS_MAX = 3
+GRADE_L = GRADE_FIM - (QR_X + QR_LADO + 2 * FOLGA_DIVISORIA)  # largura máxima da grade
 LINHAS_MAX = 30
 BASE = 7.0  # do fim do conteúdo até o centro dos marcadores de baixo (cabe o rodapé)
 
@@ -79,6 +83,8 @@ class LayoutFolha:
     altura: float  # distância entre os centros dos marcadores de cima e de baixo
     bolhas: tuple[Bolha, ...]
     rotulos: tuple[Rotulo, ...]
+    grade_x: float  # começo da grade
+    qr_lado: float
 
     def bolha(self, questao: int, alternativa: int) -> Bolha:
         return self.bolhas[(questao - 1) * self.alternativas + alternativa]
@@ -90,11 +96,17 @@ class LayoutFolha:
 
     @property
     def grade(self) -> Retangulo:
-        return Retangulo(GRADE_X, grade_y(self.linhas), GRADE_L, self.linhas * LINHA)
+        return Retangulo(self.grade_x, grade_y(self.linhas), GRADE_FIM - self.grade_x, self.linhas * LINHA)
+
+    @property
+    def divisoria_x(self) -> float:
+        """Linha fina logo depois do QR (quando sobra espaço, a grade fica longe dela)."""
+        return QR_X + self.qr_lado + FOLGA_DIVISORIA
 
     @property
     def qr(self) -> Retangulo:
-        return regiao_qr(self.altura)
+        """QR encostado em QR_X e centralizado na altura da faixa."""
+        return Retangulo(QR_X, MARGEM + (_faixa(self.altura) - self.qr_lado) / 2, self.qr_lado, self.qr_lado)
 
     @property
     def rodape(self) -> Retangulo:
@@ -118,7 +130,7 @@ def largura_coluna(alternativas: int) -> float:
 
 
 def max_colunas(alternativas: int) -> int:
-    return math.floor((GRADE_L + ESPACO) / (largura_coluna(alternativas) + ESPACO))
+    return min(COLUNAS_MAX, math.floor((GRADE_L + ESPACO) / (largura_coluna(alternativas) + ESPACO)))
 
 
 def capacidade(alternativas: int) -> int:
@@ -136,11 +148,6 @@ def _faixa(altura_bloco: float) -> float:
     return altura_bloco - BASE - MARGEM
 
 
-def regiao_qr(altura_bloco: float) -> Retangulo:
-    """O QR (com zona de silêncio) fica centralizado na altura da faixa de conteúdo."""
-    return Retangulo(QR_X, MARGEM + (_faixa(altura_bloco) - QR_LADO) / 2, QR_LADO, QR_LADO)
-
-
 def grade_y(linhas: int) -> float:
     """A grade também fica centralizada na faixa (só muda quando é mais baixa que o QR)."""
     return MARGEM + (_faixa(altura(linhas)) - linhas * LINHA) / 2
@@ -151,8 +158,8 @@ def layout(questoes: int, alternativas: int) -> LayoutFolha:
         raise ValueError(f"alternativas deve estar entre {MIN_ALTERNATIVAS} e {MAX_ALTERNATIVAS}")
     if questoes < 1:
         raise ValueError("a folha precisa de pelo menos 1 questão")
-    # O menor bloco possível: o máximo de colunas, mas sem ficar mais baixo que o QR.
-    linhas = max(min(questoes, LINHAS_MIN), math.ceil(questoes / max_colunas(alternativas)))
+    # O menor bloco possível: o máximo de colunas (até 3); o bloco nunca é mais baixo que o QR.
+    linhas = math.ceil(questoes / max_colunas(alternativas))
     if linhas > LINHAS_MAX:
         raise ValueError(
             f"{questoes} questões com {alternativas} alternativas não cabem na folha "
@@ -161,8 +168,11 @@ def layout(questoes: int, alternativas: int) -> LayoutFolha:
     colunas = math.ceil(questoes / linhas)
     lc = largura_coluna(alternativas)
     largura_bloco = colunas * lc + (colunas - 1) * ESPACO
-    x_inicio = GRADE_X + (GRADE_L - largura_bloco) / 2
+    x_inicio = GRADE_FIM - largura_bloco
     y_inicio = grade_y(linhas)
+    # O QR ocupa o espaço livre à esquerda da grade, sem aumentar a altura do bloco.
+    livre = x_inicio - 2 * FOLGA_DIVISORIA - QR_X
+    qr_lado = max(QR_LADO, min(QR_MAX, livre, _faixa(altura(linhas))))
 
     bolhas: list[Bolha] = []
     rotulos: list[Rotulo] = []
@@ -173,7 +183,7 @@ def layout(questoes: int, alternativas: int) -> LayoutFolha:
         rotulos.append(Rotulo(i + 1, x_coluna, y))
         for j in range(alternativas):
             bolhas.append(Bolha(i + 1, j, x_coluna + ROTULO + j * PASSO + PASSO / 2, y))
-    return LayoutFolha(questoes, alternativas, colunas, linhas, altura(linhas), tuple(bolhas), tuple(rotulos))
+    return LayoutFolha(questoes, alternativas, colunas, linhas, altura(linhas), tuple(bolhas), tuple(rotulos), x_inicio, qr_lado)
 
 
 def para_pagina(x: float, y: float) -> tuple[float, float]:

@@ -6,10 +6,11 @@
   "validos": [
     {
       "caso": "minima",
-      "formato": "GP2",
+      "formato": "GP3",
+      "layout": 3,
       "nonce": "000000000000000000000000",
       "corpo": "0204000a20",
-      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10000000000000000000XQHFN6KM7G+W+Z7*CC/MDSJK-ON-JTR1",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP3.7-B+MPWKVM10000000000000000000XQHFN67M7+VOZL0$%4P97-RN2TVP3AD3",
       "dados": {
         "v": 1,
         "q": 1,
@@ -23,10 +24,11 @@
     },
     {
       "caso": "nominal",
-      "formato": "GP2",
+      "formato": "GP3",
+      "layout": 3,
       "nonce": "010101010101010101010101",
       "corpo": "0615300a2c2060680b4d6172696120536f757a610531c2ba2041",
-      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBHBOZW6QPH2%23G84GA.WT8F4",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP3.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBYB4PAW89KB*KQQB8CJ828IN0",
       "dados": {
         "v": 3,
         "q": 5,
@@ -46,10 +48,11 @@
     },
     {
       "caso": "pesos_e_anulada",
-      "formato": "GP2",
+      "formato": "GP3",
+      "layout": 3,
       "nonce": "020202020202020202020202",
       "corpo": "1815c0d5030746344004048f00a140",
-      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10UB0UB0UB0UB0UB0UB0B3QR0KHJ5$N2UP452PUHAI5FL.S7MQ$VBO7W%DKW%PTFLY0",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP3.7-B+MPWKVM10UB0UB0UB0UB0UB0UB0B3QR0KHJ5$N2UP452PUHAD4FI9K:$VYD4+RL5MNA0LWW6O5",
       "dados": {
         "v": 12,
         "q": 5,
@@ -74,10 +77,11 @@
     },
     {
       "caso": "grande",
-      "formato": "GP2",
+      "formato": "GP3",
+      "layout": 3,
       "nonce": "030303030303030303030303",
       "corpo": "3cc9b00a05380a7014e029c05380a7014e029c05380a731c2fbadb2baa9a279a59238a181f79d71b69961759551349140f38d30b289207185103081000244a6fc3a36f20506564726f20646520416c6275717565727175652053616e7427416e6e611333c2ba20416e6f204220e28094204e6f697465",
-      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10NH0NH0NH0NH0NH0NH0OX0:I5H$O0Z8RW5RMM+:3SMEQX5%2IF649VIYXI82557VBZ6/2RJ$X/:KROSG6OZ2T1JTHP76*CYXD.43DCMC:MYM1K%IPQFOSF3A3$EVZ4TO*94U172XECBG-7ZHUR63K-4ZLTHBUGX6JEI/%PGGI%NN$4RV/KNZ9216PDLBB4O:F3ZJA2SETM5FHPUR7MN.L9BW0J:5",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP3.7-B+MPWKVM10NH0NH0NH0NH0NH0NH0OX0:I5H$O0Z8RW5RMM+:3SMEQX5%2IF649VIYXI82557VBZ6/2RJ$X/:KROSG6OZ2T1JTHP76*CYXD.43DCMC:MYM1K%IPQFOSF3A3$EVZ4TO*94U172XECBG-7ZHUR63K-4ZLTHBUGX6JEI/%PGGI%NN$4RV/KNZ9216PDLBB4O:F3ZJX%MAPL99D$0J6+0OR2:S8%RR",
       "dados": {
         "v": 30,
         "q": 50,
@@ -142,10 +146,11 @@
     },
     {
       "caso": "tipos",
-      "formato": "GP2",
+      "formato": "GP3",
+      "layout": 3,
       "nonce": "040404040404040404040404",
       "corpo": "04214e0a0648db0204183040247a24340c380402030100",
-      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10GN0GN0GN0GN0GN0GN0EF0K$40VC6RQM45TITH1893IV80AUEB9DZU9*279ION9F+XAXE5LU9-E214",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP3.7-B+MPWKVM10GN0GN0GN0GN0GN0GN0EF0K$40VC6RQM45TITH1893IV80AUEB9DGX9**015EZYAZEXEIMTFU-51J2",
       "dados": {
         "v": 2,
         "q": 8,
@@ -180,6 +185,7 @@
     {
       "caso": "gp1_minima",
       "formato": "GP1",
+      "layout": 2,
       "nonce": "404040404040404040404040",
       "texto": "Gerado por Hamming © Hugo Leal\nGP1.WhfA_-4AAEJAQEBAQEBAQEBAQEBI3U79fB7IuiV4xRAJlM3gFUv0FqxCbp0kGFxv6zbHA8x7V-SmX6IWVU8MlKHAaKWlTB0EhzSNKHd0",
       "dados": {
@@ -196,6 +202,7 @@
     {
       "caso": "gp1_nominal",
       "formato": "GP1",
+      "layout": 2,
       "nonce": "414141414141414141414141",
       "texto": "Gerado por Hamming © Hugo Leal\nGP1.WhfA_-4AAEJBQUFBQUFBQUFBQUE2IOq21zUdkUQzFD_eigVbKvVhB82Z9jgnTTFdcI5WJA-Z1joaIv7vGJKbVZkcDMkeswlNIDjGv1LHgt3shndapRq--50bNJcxZpQgv7IHp03NntdAquFI4jMU8qnvYCsuLlIj",
       "dados": {
@@ -218,6 +225,7 @@
     {
       "caso": "gp1_pesos_e_anulada",
       "formato": "GP1",
+      "layout": 2,
       "nonce": "424242424242424242424242",
       "texto": "Gerado por Hamming © Hugo Leal\nGP1.WhfA_-4AAEJCQkJCQkJCQkJCQkJ5_1yS4d6_waDG1w3vz6S6GLaEm7dy_l7Mbppr6_PnArYnVsr3MfP1ROQvUxrlsdltZgffwg5CMN6y-qnPJVCwSXIozIbO0hDHlrTtsVBKjtRstvB__xMzxIldCw",
       "dados": {
@@ -245,6 +253,7 @@
     {
       "caso": "gp1_grande",
       "formato": "GP1",
+      "layout": 2,
       "nonce": "434343434343434343434343",
       "texto": "Gerado por Hamming © Hugo Leal\nGP1.WhfA_-4AAEJDQ0NDQ0NDQ0NDQ0OvnRJsw8Y8Ya378UBuDFh4ZKZ17OzX6LxK2gMXHS1_han5k9U2eEKkc1vnUpCgP7tsNwVFSXcdBYchuJ0QYw7JhtpanI8mK5EzMb6-DOOOntnW1yd2YMfF54YDQzFRUejJ34FWO92hp-LMxSEXe3DU3ywhb9RBPC7kwlS4AtNyvTItBoHBDIxi9m2pbSeNGzbGemP47cNfypzUvx7yBegLPUnTw40FjymtaBgnVFpVZStphy-1CzxFuaMekIJa5rANAEZytBsd-tU8FvtaNmthh1PjbcwBvyMnkT4nXsdVQK_IzYmTXIhH3mvwWNKK1G5GyQiWM6z07ON2yuM-RxRPchVw0MlP2cgXmRWYNtcqFB08ujR1Xi-SSwZdQ311_5z9oarirWxdcOOAcllpcyoaqQ0qtCK38SVjm75Leg",
       "dados": {
@@ -312,8 +321,187 @@
     {
       "caso": "gp1_tipos",
       "formato": "GP1",
+      "layout": 2,
       "nonce": "444444444444444444444444",
       "texto": "Gerado por Hamming © Hugo Leal\nGP1.WhfA_-4AAEJERERERERERERERERcAYpeYtgTKyx81-bwLr8dvl1XF0f0KnmQbw7GVfyY0vU6O2G8wMOL7lUKkSjNOC42Bl8JlrjjLPOnOnS9gA1DmTH58wQd30UNr4FWnhOn5Qj5fJkJbMc9ezNIPcCYJvcdpyIiKh9ITXXcATHawk5KMiMYhyoWKrkDgAbGAf0",
+      "dados": {
+        "v": 2,
+        "q": 8,
+        "a": 4,
+        "g": "CBBADCAB",
+        "o": [
+          5,
+          3,
+          4,
+          6
+        ],
+        "m": 10,
+        "p": [
+          1,
+          1,
+          3,
+          2
+        ],
+        "r": "LV444333",
+        "u": [
+          1,
+          1,
+          3,
+          3
+        ],
+        "d": [
+          2,
+          1.5
+        ]
+      }
+    },
+    {
+      "caso": "gp2_minima",
+      "formato": "GP2",
+      "layout": 2,
+      "nonce": "808080808080808080808080",
+      "corpo": "0204000a20",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10S:GS:GS:GS:GS:GS:GZ.N6K1CCFL*8$1K2:L+AG%S61-55MTI4",
+      "dados": {
+        "v": 1,
+        "q": 1,
+        "a": 2,
+        "g": "B",
+        "o": [
+          1
+        ],
+        "m": 10
+      }
+    },
+    {
+      "caso": "gp2_nominal",
+      "formato": "GP2",
+      "layout": 2,
+      "nonce": "818181818181818181818181",
+      "corpo": "0615300a2c2060680b4d6172696120536f757a610531c2ba2041",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10L5HL5HL5HL5HL5HL5H3MN7DMGR3OQT9ZH-8Q::AM236*OGK9ZFIH2A9RQ4UNK6X5MF$B13NR:C3TERAGT",
+      "dados": {
+        "v": 3,
+        "q": 5,
+        "a": 4,
+        "g": "BDACA",
+        "o": [
+          2,
+          5,
+          1,
+          4,
+          3
+        ],
+        "m": 10,
+        "n": "Maria Souza",
+        "t": "1º A"
+      }
+    },
+    {
+      "caso": "gp2_pesos_e_anulada",
+      "formato": "GP2",
+      "layout": 2,
+      "nonce": "828282828282828282828282",
+      "corpo": "1815c0d5030746344004048f00a140",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10EBHEBHEBHEBHEBHEBHCOM/21CBFMA0/25MFIFIL%M49TCJ38PP82O8OU96123NUU2",
+      "dados": {
+        "v": 12,
+        "q": 5,
+        "a": 5,
+        "g": "EAXCB",
+        "o": [
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        "m": 8.5,
+        "p": [
+          1,
+          2,
+          1.5,
+          1,
+          0.5
+        ]
+      }
+    },
+    {
+      "caso": "gp2_grande",
+      "formato": "GP2",
+      "layout": 2,
+      "nonce": "838383838383838383838383",
+      "corpo": "3cc9b00a05380a7014e029c05380a7014e029c05380a731c2fbadb2baa9a279a59238a181f79d71b69961759551349140f38d30b289207185103081000244a6fc3a36f20506564726f20646520416c6275717565727175652053616e7427416e6e611333c2ba20416e6f204220e28094204e6f697465",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM107HH7HH7HH7HH7HH7HHP8M.KDHEQ5NUFLT*8KN$AX%0/*4:SOU$V.IFKQWTX0K*VT03/IIS/DI2DAPI-WTY.PM:FQ:GJ44ACTYVK7AA2TF-E2V$BOU9Q031/W60DRU2.49EODSC4%5A+2SW$6RQD*4IE:9L9OCJIGFX4BGFV9GR4.%WC98X4G$VA%/KH%U6DXXYRMIDF*MR3056VK-E8+P.-3Y/E",
+      "dados": {
+        "v": 30,
+        "q": 50,
+        "a": 5,
+        "g": "ABCDEABCDEABCDEABCDEABCDEABCDEABCDEABCDEABCDEABCDE",
+        "o": [
+          50,
+          49,
+          48,
+          47,
+          46,
+          45,
+          44,
+          43,
+          42,
+          41,
+          40,
+          39,
+          38,
+          37,
+          36,
+          35,
+          34,
+          33,
+          32,
+          31,
+          30,
+          29,
+          28,
+          27,
+          26,
+          25,
+          24,
+          23,
+          22,
+          21,
+          20,
+          19,
+          18,
+          17,
+          16,
+          15,
+          14,
+          13,
+          12,
+          11,
+          10,
+          9,
+          8,
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        "m": 10,
+        "n": "João Pedro de Albuquerque Sant'Anna",
+        "t": "3º Ano B — Noite"
+      }
+    },
+    {
+      "caso": "gp2_tipos",
+      "formato": "GP2",
+      "layout": 2,
+      "nonce": "848484848484848484848484",
+      "corpo": "04214e0a0648db0204183040247a24340c380402030100",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM100NH0NH0NH0NH0NH0NHKOXAOFJ-248I*HKWJ7+/8*HI8D9U+N13K-EG:5XNUK6$GBBK--RZ:2DCMK5",
       "dados": {
         "v": 2,
         "q": 8,
@@ -349,25 +537,25 @@
   "variantes": [
     {
       "caso": "crlf",
-      "texto": "Gerado por Hamming © Hugo Leal\r\nGP2.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBHBOZW6QPH2%23G84GA.WT8F4",
+      "texto": "Gerado por Hamming © Hugo Leal\r\nGP3.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBYB4PAW89KB*KQQB8CJ828IN0",
       "igual_a": "nominal"
     },
     {
       "caso": "utf8_lido_como_latin1",
-      "texto": "Gerado por Hamming Â© Hugo Leal\nGP2.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBHBOZW6QPH2%23G84GA.WT8F4",
+      "texto": "Gerado por Hamming Â© Hugo Leal\nGP3.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBYB4PAW89KB*KQQB8CJ828IN0",
       "igual_a": "nominal"
     }
   ],
   "invalidos": [
     {
       "caso": "senha_errada",
-      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBHBOZW6QPH2%23G84GA.WT8F4",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP3.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBYB4PAW89KB*KQQB8CJ828IN0",
       "senha": "avaliação 1",
       "erro": "chave_incorreta"
     },
     {
       "caso": "adulterado",
-      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.ABAJXTK2GNXPDN-IZ22LYD8NBHBOZW6QPH2%23G84GA.WT8F4",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP3.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.ABAJXTK2GNXPDN-IZ22LYD8NBYB4PAW89KB*KQQB8CJ828IN0",
       "senha": "Avaliação 1",
       "erro": "chave_incorreta"
     },
@@ -380,6 +568,12 @@
     {
       "caso": "aad_do_gp1_num_gp2",
       "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10P81P81P81P81P81P81TEUYKQTJT:ICEFDWOS2:N9MG--K$9RDBJL*H%SQ*LU59QCE3T8V1X7.B9O6PA6E",
+      "senha": "Avaliação 1",
+      "erro": "chave_incorreta"
+    },
+    {
+      "caso": "aad_do_gp2_num_gp3",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP3.7-B+MPWKVM10P81P81P81P81P81P81TEUYKQTJT:ICEFDWOS2:N9MG--K$9RDBJL*H%SQ2+K3+HJ48*3F+EHG65:$SD01",
       "senha": "Avaliação 1",
       "erro": "chave_incorreta"
     },
@@ -397,25 +591,25 @@
     },
     {
       "caso": "sem_autoria",
-      "texto": "GP2.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBHBOZW6QPH2%23G84GA.WT8F4",
+      "texto": "GP3.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBYB4PAW89KB*KQQB8CJ828IN0",
       "senha": "Avaliação 1",
       "erro": "formato_invalido"
     },
     {
       "caso": "autoria_trocada",
-      "texto": "Gerado por Outro © Fulano\nGP2.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBHBOZW6QPH2%23G84GA.WT8F4",
+      "texto": "Gerado por Outro © Fulano\nGP3.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBYB4PAW89KB*KQQB8CJ828IN0",
       "senha": "Avaliação 1",
       "erro": "formato_invalido"
     },
     {
       "caso": "sem_prefixo",
-      "texto": "Gerado por Hamming © Hugo Leal\n7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBHBOZW6QPH2%23G84GA.WT8F4",
+      "texto": "Gerado por Hamming © Hugo Leal\n7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBYB4PAW89KB*KQQB8CJ828IN0",
       "senha": "Avaliação 1",
       "erro": "formato_invalido"
     },
     {
       "caso": "outro_prefixo",
-      "texto": "Gerado por Hamming © Hugo Leal\nGP9.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBHBOZW6QPH2%23G84GA.WT8F4",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP9.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBYB4PAW89KB*KQQB8CJ828IN0",
       "senha": "Avaliação 1",
       "erro": "formato_invalido"
     },
@@ -427,19 +621,19 @@
     },
     {
       "caso": "base44_minuscula",
-      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPaKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBHBOZW6QPH2%23G84GA.WT8F4",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP3.7-B+MPaKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBYB4PAW89KB*KQQB8CJ828IN0",
       "senha": "Avaliação 1",
       "erro": "formato_invalido"
     },
     {
       "caso": "base44_tamanho",
-      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBHBOZW6QPH2%23G84GA.WT8F40",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP3.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBYB4PAW89KB*KQQB8CJ828IN00",
       "senha": "Avaliação 1",
       "erro": "formato_invalido"
     },
     {
       "caso": "base44_estouro",
-      "texto": "Gerado por Hamming © Hugo Leal\nGP2.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBHBOZW6QPH2%23G84GA.WT8F4:::",
+      "texto": "Gerado por Hamming © Hugo Leal\nGP3.7-B+MPWKVM10%50%50%50%50%50%501U6505T.TF0F3.EBAJXTK2GNXPDN-IZ22LYD8NBYB4PAW89KB*KQQB8CJ828IN0:::",
       "senha": "Avaliação 1",
       "erro": "formato_invalido"
     },

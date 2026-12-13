@@ -4,6 +4,7 @@ package br.com.hugoleal.hamming.nucleo.leitura
 import br.com.hugoleal.hamming.nucleo.Correcao
 import br.com.hugoleal.hamming.nucleo.DadosFolha
 import br.com.hugoleal.hamming.nucleo.Layout
+import br.com.hugoleal.hamming.nucleo.Qr
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
@@ -32,7 +33,7 @@ class FolhaLocalizada(
 
     /** A mesma folha, com a altura exata do bloco desta prova (que só o QR decifrado diz). */
     fun paraProva(dados: DadosFolha): FolhaLocalizada {
-        val exata = Layout.layout(dados.questoes, dados.alternativas).altura
+        val exata = Layout.layout(dados.questoes, dados.alternativas, Qr.versaoLayout(textoQr)).altura
         return if (exata == altura) this else FolhaLocalizada(cantos, textoQr, exata)
     }
 }
@@ -168,7 +169,7 @@ object LeitorFolha {
     /** Desvio padrão do cinza na região do QR, a 2 px/mm: alto no QR, baixo no papel. */
     private fun texturaDoQr(img: ImagemCinza, f: FolhaLocalizada): Double {
         val h = f.homografia
-        val r = Layout.regiaoQr(f.altura)
+        val r = Layout.nucleoQr(f.altura)
         var soma = 0.0
         var soma2 = 0.0
         var n = 0
@@ -355,7 +356,7 @@ object LeitorFolha {
     }
 
     fun lerBolhas(folha: FolhaLocalizada, img: ImagemCinza, dados: DadosFolha): RespostasLidas {
-        val lay = Layout.layout(dados.questoes, dados.alternativas)
+        val lay = Layout.layout(dados.questoes, dados.alternativas, Qr.versaoLayout(folha.textoQr))
         val h = folha.paraProva(dados).homografia
         val porLinha = lay.bolhasUsadas(dados).map { linha -> linha.map { escuridao(h, img, it.x, it.y) } }
         val todas = porLinha.flatten().sorted()

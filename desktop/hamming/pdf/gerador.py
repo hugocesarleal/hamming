@@ -59,7 +59,7 @@ def dados_layout(questoes: int, alternativas: int) -> dict:
         "qr": _ret(lay.qr),
         # divisória fina entre o QR e a grade, na altura da faixa de conteúdo
         "divisoria": {
-            "x": L.para_pagina(L.DIVISORIA_X, 0)[0],
+            "x": L.para_pagina(lay.divisoria_x, 0)[0],
             "y": L.para_pagina(0, L.MARGEM)[1],
             "a": lay.altura - L.BASE - L.MARGEM,
         },
@@ -93,7 +93,7 @@ _ICONE = (
 
 
 def _gerar_qr(texto: str) -> segno.QRCode:
-    """GP2: autoria em modo byte (UTF-8 com ECI) + carga em modo alfanumérico, nível H."""
+    """GP3/GP2: autoria em modo byte (UTF-8 com ECI) + carga em modo alfanumérico, nível H."""
     autoria, carga = texto.split("\n")
     segmentos = [(autoria + "\n", segno.consts.MODE_BYTE)]
     if carga.startswith("GP1."):  # base64 tem minúsculas: não cabe no alfanumérico

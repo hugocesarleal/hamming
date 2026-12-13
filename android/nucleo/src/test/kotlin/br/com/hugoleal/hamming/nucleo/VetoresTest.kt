@@ -49,6 +49,7 @@ class VetoresTest {
             val texto = c.texto("texto")
             assertEquals(Marca.ATRIBUICAO, texto.split("\n")[0])
             assertArrayEquals(hex(v.texto("prova_id")), Qr.lerProvaId(texto))
+            assertEquals(c.texto("caso"), (c["layout"] as Number).toInt(), Qr.versaoLayout(texto))
             assertEquals(c.texto("caso"), DadosFolha.deJson(c.mapa("dados")), Qr.decodificar(texto, chave))
             if (c["corpo"] != null) assertEquals(c.texto("caso"), DadosFolha.deJson(c.mapa("dados")), Compacto.ler(hex(c.texto("corpo"))))
             assertTrue(texto.split("\n")[1].startsWith(c.texto("formato") + "."))
@@ -80,9 +81,15 @@ class VetoresTest {
     }
 
     @Test
-    fun layout() {
-        val v = carregar("layout.json") as Map<String, Any?>
-        assertEquals(Layout.VERSAO_LAYOUT.toLong(), v["versao"])
+    fun layout() = verificarLayout("layout.json", Layout.VERSAO_LAYOUT)
+
+    /** Folhas já impressas no layout 2 continuam sendo lidas. */
+    @Test
+    fun layoutAnterior() = verificarLayout("layout-v2.json", 2)
+
+    private fun verificarLayout(arquivo: String, versao: Int) {
+        val v = carregar(arquivo) as Map<String, Any?>
+        assertEquals(versao.toLong(), v["versao"])
         assertEquals(Layout.QUADRO_LARGURA, v["largura"].num(), 0.0)
         assertEquals(Layout.MARCADOR_LADO, v["marcador_lado"].num(), 0.0)
         assertEquals(Layout.DIAMETRO, v["diametro_bolha"].num(), 0.0)
@@ -90,19 +97,30 @@ class VetoresTest {
         assertEquals(Layout.DESLOCAMENTO_X, desl[0].num(), 0.0)
         assertEquals(Layout.DESLOCAMENTO_Y, desl[1].num(), 0.0)
         val qr = v.mapa("qr")
-        assertEquals(Layout.QR_X, qr["x"].num(), 0.0)
-        assertEquals(Layout.QR_LADO, qr["lado"].num(), 0.0)
-        for ((a, cap) in v.mapa("capacidade")) assertEquals("a=$a", (cap as Number).toInt(), Layout.capacidade(a.toInt()))
+        assertEquals(if (versao == 2) Layout.V2.QR_X else Layout.QR_X, qr["x"].num(), 0.0)
+        if (versao == 2) assertEquals(Layout.QR_LADO, qr["lado"].num(), 0.0)
+        else {
+            assertEquals(Layout.QR_LADO, qr["lado_minimo"].num(), 0.0)
+            assertEquals(Layout.QR_MAX, qr["lado_maximo"].num(), 0.0)
+        }
+        for ((a, cap) in v.mapa("capacidade")) assertEquals("a=$a", (cap as Number).toInt(), Layout.capacidade(a.toInt(), versao))
 
         for (e in v.lista("validos") as List<Map<String, Any?>>) {
             val q = (e["questoes"] as Number).toInt()
             val a = (e["alternativas"] as Number).toInt()
-            val l = Layout.layout(q, a)
+            val l = Layout.layout(q, a, versao)
             assertEquals((e["colunas"] as Number).toInt(), l.colunas)
             assertEquals((e["linhas"] as Number).toInt(), l.linhas)
             assertEquals(e["altura"].num(), l.altura, 1e-9)
             val r = e.mapa("qr")
-            assertEquals(Retangulo(r["x"].num(), r["y"].num(), r["largura"].num(), r["altura"].num()), Layout.regiaoQr(l.altura))
+            val esperado = Retangulo(r["x"].num(), r["y"].num(), r["largura"].num(), r["altura"].num())
+            assertEquals(esperado.x, l.qr.x, 1e-9)
+            assertEquals(esperado.y, l.qr.y, 1e-9)
+            assertEquals(esperado.largura, l.qr.largura, 1e-9)
+            // a região procurada antes de decifrar contém o QR de verdade
+            val busca = Layout.regiaoQr(l.altura)
+            assertTrue(busca.x <= l.qr.x && l.qr.x + l.qr.largura <= busca.x + busca.largura + 5)
+            assertTrue(busca.y <= l.qr.y + 1e-9 && l.qr.y + l.qr.altura <= busca.y + busca.altura + 1e-9)
             val bolhas = e.lista("bolhas") as List<List<Any?>>
             assertEquals(bolhas.size, l.bolhas.size)
             for ((b, esperado) in l.bolhas.zip(bolhas)) {
@@ -114,7 +132,7 @@ class VetoresTest {
         }
         for (c in v.lista("invalidos") as List<Map<String, Any?>>) {
             try {
-                Layout.layout((c["questoes"] as Number).toInt(), (c["alternativas"] as Number).toInt())
+                Layout.layout((c["questoes"] as Number).toInt(), (c["alternativas"] as Number).toInt(), versao)
                 fail("layout $c deveria falhar")
             } catch (_: IllegalArgumentException) {
             }

@@ -28,7 +28,16 @@ class LeituraTest {
     }
 
     @Test
-    fun todasAsAmostras() {
+    fun todasAsAmostras() = lerAmostras(pasta)
+
+    /** Fotos de folhas no layout 2 (QR GP2), impressas antes do layout 3. */
+    @Test
+    fun amostrasDoLayoutAnterior() {
+        val anteriores = File(pasta, "layout2")
+        if (anteriores.isDirectory) lerAmostras(anteriores)
+    }
+
+    private fun lerAmostras(pasta: File) {
         val casos = Json.ler(File(pasta, "amostras.json").readText(Charsets.UTF_8)) as List<Map<String, Any?>>
         assertTrue(casos.size >= 8)
         val falhas = ArrayList<String>()

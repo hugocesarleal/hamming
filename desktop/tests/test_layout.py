@@ -4,12 +4,12 @@ import pytest
 from hamming.core import layout as L
 
 
-@pytest.mark.parametrize("a,esperado", [(2, 150), (3, 120), (4, 90), (5, 90), (6, 60)])
+@pytest.mark.parametrize("a,esperado", [(2, 90), (3, 90), (4, 90), (5, 90), (6, 60)])
 def test_capacidade(a, esperado):
     assert L.capacidade(a) == esperado
 
 
-@pytest.mark.parametrize("q,a", [(1, 2), (5, 5), (16, 5), (26, 5), (90, 5), (150, 2), (60, 6), (37, 3)])
+@pytest.mark.parametrize("q,a", [(1, 2), (5, 5), (16, 5), (26, 5), (90, 5), (90, 2), (60, 6), (37, 3), (28, 6), (4, 6)])
 def test_tudo_dentro_da_grade_e_sem_sobreposicao(q, a):
     lay = L.layout(q, a)
     r = L.DIAMETRO / 2
@@ -22,7 +22,10 @@ def test_tudo_dentro_da_grade_e_sem_sobreposicao(q, a):
     for rot in lay.rotulos:
         assert g.x <= rot.x
     # a grade não encosta no QR nem nos marcadores da direita
-    assert lay.qr.x + lay.qr.largura < L.DIVISORIA_X < g.x
+    assert lay.qr.x + lay.qr.largura < lay.divisoria_x < g.x
+    assert L.QR_LADO <= lay.qr.largura <= L.QR_MAX
+    assert lay.qr.altura <= max(L.QR_LADO, lay.linhas * L.LINHA)  # o QR não aumenta o bloco
+    assert lay.qr.x >= L.MARCADOR_LADO / 2
     assert lay.qr.y >= L.MARCADOR_LADO / 2 and lay.qr.y + lay.qr.altura < lay.rodape.y
     assert g.x + g.largura <= L.QUADRO_LARGURA - L.MARCADOR_LADO / 2
     assert g.y >= L.MARCADOR_LADO / 2
@@ -33,9 +36,21 @@ def test_bloco_o_mais_baixo_possivel():
     lay = L.layout(16, 5)  # 3 colunas de 6
     assert (lay.colunas, lay.linhas) == (3, 6)
     assert lay.altura == pytest.approx(L.MARGEM + max(L.QR_LADO, 6 * L.LINHA) + L.BASE)
-    pequeno = L.layout(3, 5)  # poucas linhas: uma coluna, altura do QR
-    assert (pequeno.colunas, pequeno.linhas) == (1, 3)
+    pequeno = L.layout(3, 5)  # poucas linhas: espalhadas em 3 colunas, altura do QR
+    assert (pequeno.colunas, pequeno.linhas) == (3, 1)
     assert pequeno.altura == L.MARGEM + L.QR_LADO + L.BASE
+    assert (L.layout(4, 5).colunas, L.layout(4, 5).linhas) == (2, 2)
+
+
+@pytest.mark.parametrize("q,a,colunas", [(10, 5, 3), (45, 5, 3), (28, 6, 2), (60, 6, 2), (90, 2, 3), (2, 6, 2)])
+def test_duas_ou_tres_colunas(q, a, colunas):
+    assert L.layout(q, a).colunas == colunas
+
+
+def test_qr_cresce_com_o_espaco_livre():
+    assert L.layout(28, 6).qr.largura == L.QR_MAX  # 2 colunas e 14 linhas: espaço de sobra
+    assert L.layout(45, 5).qr.largura > L.QR_LADO  # 3 colunas: um pouco maior
+    assert L.layout(10, 5).qr.largura == L.QR_LADO  # bloco baixo: o QR limita a altura
 
 
 @pytest.mark.parametrize("q", [3, 16, 40, 90])
@@ -54,7 +69,7 @@ def test_ordem_por_coluna():
     assert lay.bolha(11, 0).y == lay.bolha(1, 0).y
 
 
-@pytest.mark.parametrize("q,a", [(91, 5), (61, 6), (151, 2)])
+@pytest.mark.parametrize("q,a", [(91, 5), (61, 6), (91, 2)])
 def test_acima_da_capacidade(q, a):
     with pytest.raises(ValueError):
         L.layout(q, a)
