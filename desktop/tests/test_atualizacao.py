@@ -39,6 +39,12 @@ class GitHubFalso:
         return io.BytesIO(INSTALADOR)
 
 
+@pytest.fixture(autouse=True)
+def windows(monkeypatch):
+    """Os testes abaixo descrevem o Windows; os do Linux ligam LINUX por conta própria."""
+    monkeypatch.setattr("hamming.atualizacao.LINUX", False)
+
+
 def esperar_download(at):
     for _ in range(200):
         if not at.baixando:
@@ -137,3 +143,85 @@ def test_notas_da_release_em_html_seguro():
     assert "<h3>Adicionado</h3>" in h and "<li><strong>Novo</strong> <code>x</code> continua</li>" in h
     assert "<script>" not in h and "&lt;script&gt;" in h
     assert '<a href="https://github.com/a"' in h and 'href="javascript' not in h
+
+
+# ---------------------------------------------------------------------- Linux (AppImage)
+
+APPIMAGE_NOVO = b"\x7fELF" + b"appimage de mentira" * 1000
+
+
+def release_linux(tag):
+    r = release(tag)
+    nome = f"Hamming-{tag[1:]}-x86_64.AppImage"
+    r["assets"].append({"name": nome, "browser_download_url": f"{BASE}/{tag}/{nome}", "size": len(APPIMAGE_NOVO),
+                        "digest": "sha256:" + hashlib.sha256(APPIMAGE_NOVO).hexdigest()})
+    return r
+
+
+class GitHubLinux(GitHubFalso):
+    def __call__(self, url):
+        resposta = super().__call__(url)
+        return io.BytesIO(APPIMAGE_NOVO) if url.endswith(".AppImage") else resposta
+
+
+def test_no_linux_procura_o_appimage(monkeypatch):
+    monkeypatch.setattr("hamming.atualizacao.LINUX", True)
+    n = mais_nova([release_linux("v0.9.0")], "0.8.1")
+    assert n.nome_arquivo == "Hamming-0.9.0-x86_64.AppImage"
+    assert n.sha256 == hashlib.sha256(APPIMAGE_NOVO).hexdigest()
+    # release sem AppImage: avisa a versão, mas sem arquivo para baixar
+    assert mais_nova([release("v0.9.0")], "0.8.1").instalador is None
+
+
+def test_no_linux_troca_o_appimage_em_uso_e_reabre(monkeypatch, tmp_path):
+    import os
+    import subprocess
+
+    monkeypatch.setattr("hamming.atualizacao.LINUX", True)
+    monkeypatch.setattr("hamming.atualizacao.instalado", lambda: True)
+    atual = tmp_path / "Hamming-0.8.1-x86_64.AppImage"
+    atual.write_bytes(b"antigo")
+    monkeypatch.setenv("APPIMAGE", str(atual))
+    abertos = []
+    monkeypatch.setattr(subprocess, "Popen", lambda cmd, **kw: abertos.append(cmd))
+
+    at = Atualizador("0.8.1", abrir=GitHubLinux([release_linux("v0.9.0")]))
+    at.procurar()
+    assert at.destino() == tmp_path / "Hamming-0.9.0-x86_64.AppImage"  # ao lado do atual
+    at.baixar()
+    esperar_download(at)
+    assert at.abrir_instalador()
+    novo = tmp_path / "Hamming-0.9.0-x86_64.AppImage"
+    assert novo.read_bytes() == APPIMAGE_NOVO
+    if os.name != "nt":
+        assert os.access(novo, os.X_OK)
+    assert not atual.exists()  # o antigo sai
+    assert abertos and abertos[0][-1] == str(novo)
+
+
+def test_atalho_no_menu(tmp_path):
+    from pathlib import PurePosixPath
+
+    from hamming.linux import integrar_ao_menu
+
+    exe = PurePosixPath("/home/ana/Aplicativos/Hamming-0.9.0-x86_64.AppImage")
+    base = tmp_path / "share"
+    assert integrar_ao_menu(exe, base)
+    texto = (base / "applications" / "hamming.desktop").read_text(encoding="utf-8")
+    assert f'Exec="{exe}"' in texto and "Icon=hamming" in texto and "Name=Hamming" in texto
+    assert (base / "icons" / "hicolor" / "256x256" / "apps" / "hamming.png").read_bytes()[:4] == b"\x89PNG"
+    assert not integrar_ao_menu(exe, base)  # nada mudou
+    assert integrar_ao_menu(PurePosixPath("/home/ana/outro.AppImage"), base)  # o AppImage mudou de lugar
+
+
+def test_pasta_de_documentos_do_linux(monkeypatch, tmp_path):
+    from hamming import config
+
+    monkeypatch.setattr(config.sys, "platform", "linux")
+    monkeypatch.setattr(config.Path, "home", lambda: tmp_path)
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    (tmp_path / ".config").mkdir()
+    (tmp_path / ".config" / "user-dirs.dirs").write_text('XDG_DOCUMENTS_DIR="$HOME/Documentos"\n', encoding="utf-8")
+    assert config.pasta_documentos() == tmp_path / "Documentos"
+    (tmp_path / "Documents" / "Hamming").mkdir(parents=True)  # quem já usava ~/Documents continua lá
+    assert config.pasta_documentos() == tmp_path / "Documents"

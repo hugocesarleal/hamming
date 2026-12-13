@@ -20,10 +20,15 @@
       {% if n.notas %}<div class="corpo"><div class="notas-versao">{{ n.notas|notas_html|safe }}</div></div>{% endif %}
       <div class="cartao-rodape">
         {% if not n.instalador %}
-          <p class="ajuda">Instalador indisponível para esta versão. Consulte a <a href="{{ n.pagina }}" target="_blank" rel="noopener">página da versão</a>.</p>
+          <p class="ajuda">{{ 'Versão para Linux indisponível' if linux else 'Instalador indisponível' }} para esta versão. Consulte a <a href="{{ n.pagina }}" target="_blank" rel="noopener">página da versão</a>.</p>
         {% elif at.arquivo %}
+          {% if linux %}
+          <form method="post" action="/atualizacao/instalar"><button class="btn">{{ icone('check', 16) }}{{ 'Atualizar agora' if appimage else 'Preparar o arquivo' }}</button></form>
+          <span class="ajuda">Baixado em <span class="mono">{{ at.arquivo }}</span>{% if appimage %}. O Hamming será fechado e aberto de novo na versão nova; seus dados são preservados.{% endif %}</span>
+          {% else %}
           <form method="post" action="/atualizacao/instalar"><button class="btn">{{ icone('check', 16) }}{{ 'Instalar agora' if instalado else 'Abrir o instalador' }}</button></form>
           <span class="ajuda">Baixado em <span class="mono">{{ at.arquivo }}</span>{% if instalado %}. O Hamming será fechado durante a instalação; seus dados são preservados.{% endif %}</span>
+          {% endif %}
         {% elif at.baixando %}
           <div class="progresso-download"><progress id="progresso" max="{{ n.tamanho or 1 }}" value="{{ at.baixados }}"></progress>
             <span class="ajuda" id="progresso-texto">Baixando…</span></div>

@@ -47,6 +47,14 @@ def main() -> None:
             webbrowser.open(url)
         return
 
+    if sys.platform.startswith("linux"):
+        from .linux import integrar_ao_menu
+
+        try:
+            integrar_ao_menu()  # atalho no menu de aplicativos, quando roda do AppImage
+        except OSError:
+            pass
+
     print(f"Hamming {__version__} · {ATRIBUICAO}")
     print(f"Dados em: {pasta_dados()}")
     print(f"Abrindo {url}  (Ctrl+C ou o botão \"Encerrar o Hamming\" para fechar)")

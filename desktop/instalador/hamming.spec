@@ -1,7 +1,12 @@
 # Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
 # Receita do PyInstaller: gera dist/Hamming/Hamming.exe (pasta com tudo, sem precisar de
-# Python instalado). Roda pelo construir.ps1, que depois monta o instalador.
+# Python instalado). Roda pelo construir.ps1, que depois monta o instalador; no Linux, pelo
+# linux/construir.sh, que monta o AppImage.
+import sys
+
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+
+windows = sys.platform == "win32"
 
 pasta = SPECPATH
 dados = collect_data_files("hamming")
@@ -21,8 +26,8 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="Hamming",
-    icon=pasta + "/../hamming/web/static/hamming.ico",
-    console=False,  # sem janela preta; fecha pelo botão "Encerrar o Hamming"
-    version=pasta + "/versao.txt",
+    icon=pasta + "/../hamming/web/static/hamming.ico" if windows else None,
+    console=not windows,  # Windows: sem janela preta; fecha pelo botão "Encerrar o Hamming"
+    version=pasta + "/versao.txt" if windows else None,
 )
 coll = COLLECT(exe, a.binaries, a.datas, name="Hamming")

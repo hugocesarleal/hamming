@@ -2,9 +2,14 @@
 """Procura versão nova do Hamming nas releases do GitHub e baixa o instalador.
 
 Ao abrir, o app pergunta ao GitHub (sem login, só leitura) qual é a release mais nova. Se
-for mais nova que esta, as páginas mostram um aviso; o professor pode baixar o instalador
-(``Hamming-X.Y.Z-instalador.exe``) para a pasta Downloads e abri-lo dali mesmo. O arquivo
-só é aberto se o tamanho e o SHA-256 baterem com o que o GitHub informa.
+for mais nova que esta, as páginas mostram um aviso; o professor pode baixar a versão nova e
+instalá-la dali mesmo. O arquivo só é usado se o tamanho e o SHA-256 baterem com o que o
+GitHub informa.
+
+- Windows: ``Hamming-X.Y.Z-instalador.exe``, baixado para Downloads e aberto (assistente
+  de instalação).
+- Linux: ``Hamming-X.Y.Z-x86_64.AppImage``, baixado ao lado do AppImage em uso, que é
+  trocado pelo novo; o Hamming fecha e abre de novo já na versão nova.
 """
 
 from __future__ import annotations
@@ -14,6 +19,8 @@ import html
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import threading
 import urllib.request
@@ -28,6 +35,13 @@ REPO = "hugocesarleal/hamming"
 URL_RELEASES = f"https://api.github.com/repos/{REPO}/releases?per_page=20"
 PAGINA_RELEASES = f"https://github.com/{REPO}/releases"
 INSTALADOR = re.compile(r"^Hamming-(\d+\.\d+\.\d+)-instalador\.exe$")
+APPIMAGE = re.compile(r"^Hamming-(\d+\.\d+\.\d+)-x86_64\.AppImage$")
+LINUX = sys.platform.startswith("linux")
+
+
+def padrao_do_sistema() -> re.Pattern:
+    """Nome do arquivo da release que serve para este sistema."""
+    return APPIMAGE if LINUX else INSTALADOR
 
 #: url → arquivo aberto para leitura (com .read(n)); trocado nos testes.
 Abrir = Callable[[str], BinaryIO]
@@ -51,8 +65,9 @@ class Novidade:
     sha256: str | None = None
 
 
-def mais_nova(releases: list, atual: str = __version__) -> Novidade | None:
+def mais_nova(releases: list, atual: str = __version__, padrao: re.Pattern | None = None) -> Novidade | None:
     """A release mais nova que ``atual`` (rascunhos não contam), ou None."""
+    padrao = padrao or padrao_do_sistema()
     melhor, versao_melhor = None, numero(atual) or (0, 0, 0)
     for r in releases if isinstance(releases, list) else []:
         if not isinstance(r, dict) or r.get("draft"):
@@ -72,7 +87,7 @@ def mais_nova(releases: list, atual: str = __version__) -> Novidade | None:
     for a in melhor.get("assets") or []:
         nome = str(a.get("name", ""))
         url = str(a.get("browser_download_url", ""))
-        if INSTALADOR.match(nome) and _url_do_github(url):
+        if padrao.match(nome) and _url_do_github(url):
             digest = str(a.get("digest") or "")
             novidade.instalador = url
             novidade.nome_arquivo = nome
@@ -93,8 +108,14 @@ def _abrir(url: str) -> BinaryIO:
 
 
 def instalado() -> bool:
-    """Rodando pelo instalador (Hamming.exe), e não pela pasta do projeto."""
+    """Rodando pelo instalador (Hamming.exe ou AppImage), e não pela pasta do projeto."""
     return bool(getattr(sys, "frozen", False))
+
+
+def appimage() -> Path | None:
+    """O arquivo AppImage em uso (Linux), ou None."""
+    caminho = os.environ.get("APPIMAGE")
+    return Path(caminho) if LINUX and instalado() and caminho and Path(caminho).is_file() else None
 
 
 def pasta_downloads() -> Path:
@@ -142,7 +163,12 @@ class Atualizador:
     # ------------------------------------------------------------------ baixar
     def destino(self) -> Path | None:
         n = self.novidade
-        return (self._pasta or pasta_downloads()) / n.nome_arquivo if n and n.nome_arquivo else None
+        if not n or not n.nome_arquivo:
+            return None
+        atual = appimage()
+        if self._pasta is None and atual and os.access(atual.parent, os.W_OK):
+            return atual.parent / n.nome_arquivo  # o novo AppImage fica no lugar do atual
+        return (self._pasta or pasta_downloads()) / n.nome_arquivo
 
     def baixar(self) -> None:
         """Baixa o instalador (em segundo plano: acompanhe por ``situacao()``)."""
@@ -178,10 +204,28 @@ class Atualizador:
             self.baixando = False
 
     def abrir_instalador(self) -> bool:
-        """Abre o instalador baixado (o Windows mostra o assistente de instalação)."""
+        """Windows: abre o instalador baixado (assistente de instalação). Linux: deixa o AppImage
+        novo executável e, se o Hamming roda de um AppImage, troca o antigo pelo novo e agenda
+        a abertura do novo (quem chama encerra este)."""
         if not self.arquivo or not self.arquivo.is_file():
             return False
-        os.startfile(self.arquivo)  # type: ignore[attr-defined]  # só existe no Windows
+        if not LINUX:
+            os.startfile(self.arquivo)  # type: ignore[attr-defined]  # só existe no Windows
+            return True
+        self.arquivo.chmod(0o755)
+        atual = appimage()
+        if atual is None:
+            return True
+        novo = self.arquivo
+        if novo.parent != atual.parent:  # não deu para baixar ao lado do atual
+            novo = atual.parent / self.arquivo.name
+            shutil.copyfile(self.arquivo, novo)
+            novo.chmod(0o755)
+        if novo != atual:
+            atual.unlink(missing_ok=True)
+        # abre o novo depois que este fechar (a porta precisa estar livre)
+        subprocess.Popen(["sh", "-c", 'sleep 2; exec "$0"', str(novo)], start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return True
 
     def situacao(self) -> dict:

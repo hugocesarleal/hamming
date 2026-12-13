@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Hamming
+Comment=Provas de múltipla escolha embaralhadas, com correção pelo celular
+Exec=Hamming
+Icon=hamming
+Terminal=false
+Categories=Education;Office;

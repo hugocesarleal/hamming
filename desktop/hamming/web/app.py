@@ -38,7 +38,8 @@ from ..db import (
 )
 from ..pdf import ErroPDF, gerar_pdf_alunos, gerar_pdf_professor, validar_markup
 from ..pdf.formulas import ErroFormula, formula_svg, sem_formatacao, tem_formula, validar_formulas
-from ..atualizacao import Atualizador, instalado, notas_html
+from .. import atualizacao
+from ..atualizacao import Atualizador, appimage, instalado, notas_html
 from ..backup import ClienteGitHub, ErroArquivo, ErroGitHub, backup_zip, fazer_backup, ler_zip, restaurar, restaurar_arquivos
 from .. import etiquetas as E_tags
 from ..busca import combina, juntar_etiquetas, normalizar, tem_etiqueta, termos, todas_as_etiquetas
@@ -867,6 +868,7 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
     @app.get("/atualizacao", response_class=HTMLResponse)
     def pagina_atualizacao(request: Request, s: Session = Depends(sessao)):
         return pagina(request, "atualizacao.html", at=atualizador, instalado=instalado(),
+                      linux=atualizacao.LINUX, appimage=appimage() is not None,
                       auto=preferencia(s, "atualizacao_auto", "1") == "1",
                       pulada=preferencia(s, "atualizacao_pular", ""))
 
@@ -888,8 +890,17 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
 
     @app.post("/atualizacao/instalar", response_class=HTMLResponse)
     def instalar_atualizacao():
+        reabrir = atualizacao.LINUX and appimage() is not None
         if not atualizador.abrir_instalador():
             return _ir("/atualizacao", "Baixe o instalador primeiro.", erro=True)
+        if atualizacao.LINUX and not reabrir:
+            return _ir("/atualizacao", f"Versão nova salva em {atualizador.arquivo}. Abra esse arquivo para usá-la.")
+        if reabrir:
+            # o AppImage novo abre sozinho quando este fechar; a página espera por ele
+            parar = getattr(app.state, "encerrar", None)
+            if parar:
+                parar()
+            return HTMLResponse(PAGINA_REINICIANDO)
         if instalado():
             # fecha este Hamming para o instalador poder trocar os arquivos
             parar = getattr(app.state, "encerrar", None)
@@ -933,6 +944,25 @@ h1{font-family:Georgia,serif;color:#1E3A2F}p{color:#5C6660;line-height:1.5}</sty
 <body><main><h1>Atualizando o Hamming</h1>
 <p>Conclua a instalação na janela do instalador. Seus dados são preservados.</p>
 <p>Esta aba pode ser fechada.</p></main></body></html>
+"""
+
+
+PAGINA_REINICIANDO = """<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Atualizando o Hamming</title>
+<style>body{font-family:system-ui,sans-serif;background:#F6F2EA;color:#1D2420;display:grid;
+place-items:center;min-height:90vh;margin:0}main{max-width:440px;text-align:center}
+h1{font-family:Georgia,serif;color:#1E3A2F}p{color:#5C6660;line-height:1.5}</style></head>
+<body><main><h1>Atualizando o Hamming</h1>
+<p>O Hamming está sendo reaberto na versão nova. Seus dados são preservados.</p>
+<p id="estado">Aguarde alguns segundos…</p></main>
+<script>
+const voltar = async () => {
+  try { const r = await fetch("/saude", {cache: "no-store"}); if (r.ok) { location.href = "/atualizacao"; return; } }
+  catch (e) {}
+  setTimeout(voltar, 1000);
+};
+setTimeout(voltar, 4000);
+</script></body></html>
 """
 
 

@@ -1,0 +1,42 @@
+# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Monta o AppImage do Hamming para Linux, testa e anexa à release publicada.
+name: Linux (AppImage)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  appimage:
+    runs-on: ubuntu-22.04  # glibc 2.35: roda no Ubuntu 22.04+, Mint 21+, Debian 12+, Fedora 36+
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Dependências
+        run: python -m pip install -e ".[dev]" pyinstaller
+      - name: Testes
+        run: python -m pytest -q
+      - name: Montar o AppImage
+        run: bash instalador/linux/construir.sh
+        env:
+          PYTHON: python
+      - name: Testar o AppImage
+        run: python instalador/linux/testar.py dist/Hamming-*-x86_64.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: desktop/dist/Hamming-*-x86_64.AppImage
+      - name: Anexar à release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/Hamming-*-x86_64.AppImage --clobber
