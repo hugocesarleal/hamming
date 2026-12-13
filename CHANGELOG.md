@@ -6,6 +6,18 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+## [0.7.2] — 2026-12-13
+
+### Alterado
+- Paginação do caderno com menos espaços em branco: em cada versão embaralhada, quando a
+  próxima questão não cabe no espaço que resta na coluna, entra no lugar dela uma das
+  seguintes que caiba. Questões fixas continuam na mesma posição, e provas sem embaralhamento
+  mantêm a ordem definida.
+- Questões de múltipla escolha e de ordenação mais altas (em geral, com figura) não deixam
+  mais a coluna vazia: o enunciado, a figura e os dois primeiros itens ficam juntos e os
+  demais continuam na coluna seguinte.
+- Mensagens de validação do editor de questões e de provas revisadas.
+
 ### Corrigido
 - Questão aberta com muitas linhas no início do caderno pulava a coluna da esquerda e as
   linhas passavam do rodapé. Agora o enunciado, a figura e as primeiras linhas ficam juntos e
