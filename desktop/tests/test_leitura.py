@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Leitura das fotos no PC, com as mesmas amostras do app Android (spec/amostras)."""
 
 import json

@@ -6,6 +6,13 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+### Alterado
+- O Hamming passa a ser software livre, sob a GNU General Public License versão 3
+  (`LICENSE`), com termos adicionais em `NOTICE`: o aviso "Gerado por Hamming © Hugo Leal"
+  nas folhas e no QR deve ser mantido, versões modificadas devem ser identificadas como tais
+  e o nome e o logotipo não são licenciados como marca. Os dois apps mostram a licença no
+  rodapé.
+
 ## [0.10.0] — 2026-12-13
 
 ### Adicionado

@@ -1,5 +1,5 @@
 @echo off
-rem Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+rem Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 rem Abre o Hamming com dois cliques. Na primeira vez, prepara o Python do programa
 rem (pasta desktop\.venv) Toda vez que abre sem o atalho na área de trabalho, oferece criá-lo.
 setlocal

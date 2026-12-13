@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 # Receita do PyInstaller: gera dist/Hamming/Hamming.exe (pasta com tudo, sem precisar de
 # Python instalado). Roda pelo construir.ps1, que depois monta o instalador; no Linux, pelo
 # linux/construir.sh, que monta o AppImage.

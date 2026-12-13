@@ -1,0 +1,38 @@
+Hamming
+Copyright (c) 2026 Hugo Leal
+
+Este programa é software livre: você pode redistribuí-lo e/ou modificá-lo nos termos da
+GNU General Public License, versão 3 (GPL-3.0), publicada pela Free Software Foundation,
+com os termos adicionais abaixo. O texto completo da licença está em LICENSE.
+
+Este programa é distribuído na esperança de ser útil, mas SEM NENHUMA GARANTIA, nem mesmo
+a garantia implícita de COMERCIABILIDADE ou de ADEQUAÇÃO A UM FIM ESPECÍFICO. Ver a
+GPL-3.0 para mais detalhes.
+
+Termos adicionais (seção 7 da GPL-3.0)
+--------------------------------------
+
+1. Autoria (seção 7, alínea b). Cópias e versões modificadas devem preservar o aviso de
+   autoria "Gerado por Hamming © Hugo Leal", impresso no canto inferior direito de toda
+   folha de respostas e gravado na primeira linha do QR Code da folha
+   (spec/layout-folha.md e spec/formato-qr.md), e o aviso de copyright exibido no rodapé
+   dos aplicativos.
+
+2. Origem (seção 7, alínea c). Versões modificadas devem ser identificadas como diferentes
+   da original e não podem ser apresentadas como a versão oficial do Hamming.
+
+3. Nome e marca (seção 7, alínea e). Esta licença não concede direitos de uso do nome
+   "Hamming" nem do logotipo (docs/marca/) como marca, exceto para indicar a origem do
+   software, como exige o item 1.
+
+Componentes de terceiros mantêm as próprias licenças: as fontes em
+desktop/hamming/web/static/fontes/ (SIL Open Font License 1.1) e o Gradle Wrapper em
+android/ (Apache License 2.0).
+
+---
+
+This program is free software: you can redistribute it and/or modify it under the terms
+of the GNU General Public License version 3 (GPL-3.0), with the additional terms above
+(section 7 b, c and e): keep the "Gerado por Hamming © Hugo Leal" attribution on answer
+sheets and in the QR code, mark modified versions as such, and no trademark rights to the
+"Hamming" name and logo. It comes WITHOUT ANY WARRANTY. See LICENSE.

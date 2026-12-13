@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Gera fotos sintéticas de gabaritos preenchidos, para testar o leitor do celular.
 
 Parte da 1ª página de verdade do caderno (o mesmo PDF que o professor imprime), preenche as

@@ -1,4 +1,4 @@
-; Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+; Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 ; Instalador do Hamming para Windows (Inno Setup 6). Monte com o construir.ps1.
 ; Instala só para o usuário (sem pedir administrador), em %LOCALAPPDATA%\Programs\Hamming.
 ; Os dados (banco e imagens) ficam em Documentos\Hamming e não são apagados ao desinstalar.
@@ -13,7 +13,7 @@ AppName=Hamming
 AppVersion={#Versao}
 AppVerName=Hamming {#Versao}
 AppPublisher=Hugo Leal
-AppCopyright=Copyright (c) 2026 Hugo Leal. Todos os direitos reservados.
+AppCopyright=Copyright (c) 2026 Hugo Leal. Licença GPL-3.0.
 DefaultDirName={autopf}\Hamming
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest

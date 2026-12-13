@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Posições do bloco de respostas, em mm, no referencial dos marcadores.
 
 Implementa spec/layout-folha.md (versão 3). O app Android calcula exatamente o mesmo.

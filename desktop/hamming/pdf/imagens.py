@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Preparo das imagens das questões para o PDF.
 
 No modo preto e branco, a conversão é feita aqui, e não pela impressora: impressoras

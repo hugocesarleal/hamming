@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+// Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 plugins {
     id("com.android.application") version "8.13.2" apply false
     id("org.jetbrains.kotlin.android") version "2.0.21" apply false

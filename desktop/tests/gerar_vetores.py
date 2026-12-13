@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Gera os vetores de teste de spec/vetores/ a partir da implementação Python.
 
 Uso (dentro de desktop/):  python tests/gerar_vetores.py

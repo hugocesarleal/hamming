@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Correção no PC a partir das fotos das folhas de respostas (para quem não usa o app Android).
 
 O professor fotografa as folhas com qualquer celular, passa as fotos para o computador e as

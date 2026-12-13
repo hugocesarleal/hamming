@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. -->
+<!-- Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE. -->
 <!-- Planilhas de notas geradas para compartilhar (cache do app). -->
 <paths>
     <cache-path name="planilhas" path="planilhas/" />

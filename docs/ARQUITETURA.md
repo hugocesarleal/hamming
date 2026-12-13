@@ -7,7 +7,7 @@ professor e no celular Android.
 O nome vem da **distância de Hamming**: o número de posições em que duas sequências
 diferem. É exatamente o que a correção mede entre as respostas do aluno e o gabarito.
 
-Copyright © 2026 Hugo Leal. Todos os direitos reservados (ver `LICENSE`).
+Copyright © 2026 Hugo Leal. Software livre sob a GPL-3.0 (ver `LICENSE` e `NOTICE`).
 
 ## Visão geral
 

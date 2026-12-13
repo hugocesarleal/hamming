@@ -3,6 +3,8 @@ name = "hamming"
 version = "0.10.0"
 description = "Hamming — gera provas embaralhadas com folha de respostas e QR Code cifrado"
 requires-python = ">=3.11"
+license = {text = "GPL-3.0-only"}
+authors = [{name = "Hugo Leal"}]
 dependencies = [
     "cryptography>=43",
     "fastapi>=0.115",

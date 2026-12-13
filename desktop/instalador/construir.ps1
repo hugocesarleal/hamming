@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 # Monta o instalador do Hamming para Windows:
 #   1. PyInstaller: dist\Hamming\Hamming.exe (com o Python e as bibliotecas dentro);
 #   2. Inno Setup 6: dist\Hamming-<versão>-instalador.exe.
@@ -22,7 +22,7 @@ VSVersionInfo(
     StringStruct('CompanyName', 'Hugo Leal'),
     StringStruct('FileDescription', 'Hamming: gerador de provas'),
     StringStruct('FileVersion', '$versao'),
-    StringStruct('LegalCopyright', 'Copyright (c) 2026 Hugo Leal. Todos os direitos reservados.'),
+    StringStruct('LegalCopyright', 'Copyright (c) 2026 Hugo Leal. Licença GPL-3.0.'),
     StringStruct('ProductName', 'Hamming'),
     StringStruct('ProductVersion', '$versao')])]),
     VarFileInfo([VarStruct('Translation', [0x0416, 1200])])]

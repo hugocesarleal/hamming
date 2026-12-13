@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Backup completo do Hamming: num repositório privado do GitHub ou num arquivo .zip.
 
 Os dois usam os mesmos arquivos: uma questão por JSON (``questoes/00012.json``), as imagens

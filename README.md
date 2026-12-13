@@ -105,7 +105,11 @@ Versionamento semântico; histórico no [CHANGELOG](CHANGELOG.md) e processo em
 
 ## Licença
 
-Copyright © 2026 Hugo Leal. **Todos os direitos reservados.** Nenhuma licença de uso,
-cópia ou modificação é concedida sem autorização por escrito. Ver [LICENSE](LICENSE).
+Copyright © 2026 Hugo Leal. Software livre sob a
+[GNU General Public License, versão 3](LICENSE) (GPL-3.0), com os termos adicionais de
+[NOTICE](NOTICE): pode usar, estudar, modificar e redistribuir, desde que as versões
+redistribuídas também sejam GPL-3.0 com o código-fonte disponível.
 
-Toda folha de respostas traz a indicação *"Gerado por Hamming © Hugo Leal"*.
+Termos adicionais: toda folha de respostas mantém a indicação *"Gerado por Hamming © Hugo
+Leal"* (também na 1ª linha do QR); versões modificadas devem ser identificadas como tais; o
+nome "Hamming" e o logotipo não são licenciados como marca.

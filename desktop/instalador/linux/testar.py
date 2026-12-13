@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Teste do AppImage pronto: abre o programa com uma prova de exemplo, gera o PDF e lê o QR.
 
 Uso: python instalador/linux/testar.py dist/Hamming-X.Y.Z-x86_64.AppImage

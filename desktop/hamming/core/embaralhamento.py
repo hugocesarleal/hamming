@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Gera as versões de uma prova de forma determinística.
 
 A versão ``k`` de uma prova com a seed ``s`` é sempre a mesma, em qualquer máquina e

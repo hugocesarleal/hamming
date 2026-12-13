@@ -1,6 +1,6 @@
 # Marca Hamming
 
-Copyright © 2026 Hugo Leal. Todos os direitos reservados.
+Copyright © 2026 Hugo Leal. O nome "Hamming" e o logotipo não são licenciados como marca pela GPL-3.0 (ver `NOTICE`, item 3).
 
 ## O símbolo
 

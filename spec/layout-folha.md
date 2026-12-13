@@ -63,7 +63,7 @@ Gerado por Hamming © Hugo Leal
 - alinhado à direita em x = 170, centralizado verticalmente na região do rodapé;
 - fonte sem serifa, ~6 pt, cinza escuro (`#555555`, ou preto no modo preto e branco);
 - fica 6 mm à esquerda do marcador inferior direito, para não atrapalhar a detecção dele;
-- não é configurável e não pode ser removido (ver `LICENSE`).
+- não é configurável e não pode ser removido (termo adicional da licença, ver `NOTICE`).
 
 O leitor ignora essa região.
 

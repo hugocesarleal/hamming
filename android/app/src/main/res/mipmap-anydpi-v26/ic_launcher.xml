@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. -->
+<!-- Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/ic_launcher_fundo" />
     <foreground android:drawable="@drawable/ic_launcher_simbolo" />

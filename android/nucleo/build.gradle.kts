@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+// Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 // Núcleo do app: Kotlin puro (sem Android), para rodar os testes na JVM com os mesmos
 // vetores de spec/vetores/ que o Python usa.
 plugins {

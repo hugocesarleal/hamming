@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Cálculo da nota a partir das respostas lidas (spec/formato-qr.md, seção Correção).
 
 O app Android implementa a mesma regra; ``spec/vetores/correcao.json`` garante que os

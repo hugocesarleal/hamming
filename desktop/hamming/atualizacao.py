@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Procura versão nova do Hamming nas releases do GitHub e baixa o instalador.
 
 Ao abrir, o app pergunta ao GitHub (sem login, só leitura) qual é a release mais nova. Se

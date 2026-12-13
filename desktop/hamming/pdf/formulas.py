@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Fórmulas em LaTeX no texto das questões: ``\\( … \\)`` na linha, ``\\[ … \\]`` destacada.
 
 A conversão para o PDF é feita pelo pacote Typst ``mitex``, que vai junto com o Hamming em

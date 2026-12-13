@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 # Monta dist/Hamming-X.Y.Z-x86_64.AppImage (Linux x86_64). Precisa de Python com o Hamming e
 # o PyInstaller instalados (pip install -e . pyinstaller). Baixa o appimagetool na 1ª vez.
 set -euo pipefail

@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Etiquetas de questões e provas: cor de cada uma, e renomear, juntar e apagar em todo lugar."""
 
 from __future__ import annotations

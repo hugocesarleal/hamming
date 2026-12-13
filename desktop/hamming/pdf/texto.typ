@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+// Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 // Texto das questões: simples, com quebras de linha, fórmulas em LaTeX entre \( \) (na
 // linha) ou \[ \] (destacada) e formatação pelos botões do editor: <b>negrito</b>,
 // <i>itálico</i>, <u>sublinhado</u> e <cor=#C0392B>cor da letra</cor>. A conversão do LaTeX é do pacote mitex (pdf/pacotes, Apache-2.0).

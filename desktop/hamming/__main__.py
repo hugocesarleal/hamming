@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Inicia o Hamming: ``python -m hamming`` abre o app no navegador.
 
 Também é o que o atalho da área de trabalho chama (com ``pythonw``, sem janela). Se o

@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Conteúdo do QR da folha de respostas — formatos GP3 (atual), GP2 e GP1 (ver spec/formato-qr.md)."""
 
 from __future__ import annotations

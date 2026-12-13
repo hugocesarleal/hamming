@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Atalho do Hamming no menu de aplicativos do Linux, quando ele roda de um AppImage."""
 
 from __future__ import annotations

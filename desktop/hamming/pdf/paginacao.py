@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Ordem das questões de cada versão que evita espaços grandes em branco no caderno.
 
 As questões sorteadas entram nas colunas na ordem do sorteio; quando a próxima não cabe no

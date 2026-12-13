@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+// Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 package br.com.hugoleal.hamming.nucleo
 
 /** Cálculo da nota (spec/formato-qr.md, seção Correção). Igual a `core/correcao.py`. */

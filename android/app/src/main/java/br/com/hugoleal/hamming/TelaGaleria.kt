@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+// Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 package br.com.hugoleal.hamming
 
 import android.content.Context
@@ -159,7 +159,7 @@ fun TelaGaleria() {
                 Text("Toque em uma folha para ver a correção.", color = Cores.suave, fontSize = 13.sp)
             }
         }
-        Text("© 2026 Hugo Leal", color = Cores.suave, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("© 2026 Hugo Leal · Software livre (GPL-3.0)", color = Cores.suave, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
 

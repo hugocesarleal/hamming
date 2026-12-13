@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+// Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 // Cadernos de prova + folhas de respostas. Os dados vêm de dados.json, montado por
 // hamming/pdf/gerador.py. Todas as posições da folha (em mm na página) vêm do Python,
 // que as calcula com hamming/core/layout.py — o mesmo contrato que o app Android usa.

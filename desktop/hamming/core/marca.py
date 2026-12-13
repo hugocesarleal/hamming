@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Identidade do software: nome, autoria e o aviso impresso nas folhas de respostas."""
 
 NOME = "Hamming"
@@ -15,4 +15,7 @@ ATRIBUICAO = f"Gerado por {NOME} © {AUTOR}"
 RODAPE_FOLHA = ATRIBUICAO
 
 #: Copyright do próprio software (rodapé do app no PC e no celular). O "Gerado por" é só da prova.
-COPYRIGHT = f"© {ANO_COPYRIGHT} {AUTOR}. Todos os direitos reservados."
+COPYRIGHT = f"© {ANO_COPYRIGHT} {AUTOR}"
+#: Licença (LICENSE e NOTICE na raiz do repositório): GPL-3.0 com termos adicionais de autoria.
+LICENCA = "GPL-3.0"
+LICENCA_URL = "https://github.com/hugocesarleal/hamming/blob/main/NOTICE"

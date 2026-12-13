@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Leitura da foto de uma folha de respostas (spec/layout-folha.md, seção Leitura).
 
 Mesmo algoritmo do app Android (``android/nucleo/.../leitura``), para corrigir no PC as

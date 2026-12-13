@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Garante que o código Python continua batendo com os vetores salvos em spec/vetores/.
 
 Se este teste falhar, ou o código quebrou o contrato com o app Android, ou a spec mudou

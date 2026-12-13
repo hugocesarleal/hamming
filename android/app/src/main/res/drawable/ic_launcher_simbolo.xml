@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. -->
+<!-- Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
     <path android:fillColor="#FFF3C4" android:pathData="M33.63,48.54a3.99,3.99 0 1,0 7.98,0a3.99,3.99 0 1,0 -7.98,0" />
     <path android:fillColor="#FFF3C4" android:pathData="M55.47,48.54a3.99,3.99 0 1,0 7.98,0a3.99,3.99 0 1,0 -7.98,0" />

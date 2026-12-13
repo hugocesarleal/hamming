@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+# Copyright (c) 2026 Hugo Leal. Licenciado sob a GPL-3.0. Ver LICENSE e NOTICE.
 """Interface web local do Hamming (aberta no navegador do próprio PC)."""
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from sqlmodel import Session, func, select
 from .. import __version__
 from ..config import caminho_banco, pasta_imagens
 from ..core import layout as L
-from ..core.marca import ATRIBUICAO, COPYRIGHT, NOME
+from ..core.marca import ATRIBUICAO, COPYRIGHT, LICENCA, LICENCA_URL, NOME
 from ..core.qr import formatar_chave, letras, sugerir_senha
 from .. import correcoes as C
 from ..db import (
@@ -132,7 +132,7 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
         lista_etiquetas=etiquetas_de,
         paleta_etiquetas=E_tags.PALETA,
     )
-    modelos.env.globals.update(versao=__version__, autoria=ATRIBUICAO, copyright=COPYRIGHT, nome=NOME, letras=letras, tem_formula=tem_formula, normalizar=normalizar)
+    modelos.env.globals.update(versao=__version__, autoria=ATRIBUICAO, copyright=COPYRIGHT, licenca=LICENCA, licenca_url=LICENCA_URL, nome=NOME, letras=letras, tem_formula=tem_formula, normalizar=normalizar)
     # Carrega todas as páginas já na abertura e não as relê do disco: um Hamming aberto antes de
     # uma atualização continua inteiro na versão dele (antes, misturava páginas novas com o
     # código antigo e dava "Internal Server Error").
