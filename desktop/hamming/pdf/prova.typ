@@ -98,18 +98,32 @@
 #let rotulo(t) = text(weight: "bold", font: sans)[#t]
 
 #let LINHAS-JUNTAS = 2
+#let ITENS-JUNTOS = 2
+#let ALTURA-DIVISIVEL = 70mm
 #let linha-resposta() = {
   v(7.5mm, weak: false)
   line(length: 100%, stroke: 0.4pt + luma(150))
 }
 
-#let corpo-questao(q) = {
+// Alternativas (múltipla escolha) ou itens (ordenação), como pares (rótulo, texto).
+#let itens-lista(q) = if q.tipo == "multipla" {
+  q.alternativas.map(a => (rotulo[(#a.letra)], a.texto))
+} else if q.tipo == "ordenacao" {
+  q.itens.map(i => (rotulo[(#i.letra)], i.texto))
+} else { () }
+
+#let lista(pares, q) = grid(
+  columns: (7mm, 1fr),
+  row-gutter: 7pt,
+  ..pares.map(p => (p.at(0), conteudo(p.at(1), q.markup))).flatten(),
+)
+
+// `ate`: mostra só os primeiros itens da lista (o restante vem depois, ver `questao`).
+#let corpo-questao(q, ate: none) = {
+  let pares = itens-lista(q)
+  if ate != none { pares = pares.slice(0, calc.min(ate, pares.len())) }
   if q.tipo == "multipla" {
-    grid(
-      columns: (7mm, 1fr),
-      row-gutter: 7pt,
-      ..q.alternativas.map(a => (rotulo[(#a.letra)], conteudo(a.texto, q.markup))).flatten(),
-    )
+    lista(pares, q)
   } else if q.tipo == "vf" {
     dica[Marque *V* (verdadeiro) ou *F* (falso) no gabarito.]
   } else if q.tipo == "associacao" {
@@ -127,11 +141,7 @@
   } else if q.tipo == "ordenacao" {
     dica[Coloque em ordem: no gabarito, marque em cada item (a, b, …) a sua posição na sequência (1 = primeiro).]
     v(4pt)
-    grid(
-      columns: (7mm, 1fr),
-      row-gutter: 7pt,
-      ..q.itens.map(i => (rotulo[(#i.letra)], conteudo(i.texto, q.markup))).flatten(),
-    )
+    lista(pares, q)
   } else {
     dica[Questão aberta: responda aqui no caderno.]
     for _ in range(calc.min(q.linhas_resposta, LINHAS-JUNTAS)) { linha-resposta() }
@@ -139,7 +149,7 @@
   }
 }
 
-#let questao-inteira(q) = grid(
+#let questao-inteira(q, ate: none) = grid(
   columns: (8mm, 1fr),
   text(12pt, weight: "bold", fill: destaque, font: sans)[#q.numero],
   [
@@ -149,7 +159,7 @@
       align(center, image(q.imagem.arquivo, width: q.imagem.largura * 1mm))
     }
     #v(6pt)
-    #corpo-questao(q)
+    #corpo-questao(q, ate: ate)
   ],
 )
 
@@ -160,8 +170,36 @@
     #block(breakable: false, width: 100%, questao-inteira(q))
     #pad(left: 8mm)[#for _ in range(q.linhas_resposta - calc.min(q.linhas_resposta, LINHAS-JUNTAS)) { linha-resposta() }]
   ]
+} else if q.tipo in ("multipla", "ordenacao") {
+  // Questão alta (em geral, com figura): se não couber no espaço que resta na coluna, o
+  // enunciado, a figura e os primeiros itens ficam juntos e os demais itens seguem na coluna
+  // seguinte, em vez de a questão inteira pular de coluna e deixar um vazio grande.
+  context {
+    let largura = (210 - 2 * MX - COLUNAS-GUTTER) / 2 * 1mm
+    let altura = measure(questao-inteira(q), width: largura).height
+    let pares = itens-lista(q)
+    if altura <= ALTURA-DIVISIVEL or pares.len() <= ITENS-JUNTOS {
+      block(breakable: false, width: 100%, above: 16pt, questao-inteira(q))
+    } else {
+      block(breakable: true, width: 100%, above: 16pt)[
+        #block(breakable: false, width: 100%, below: 7pt, questao-inteira(q, ate: ITENS-JUNTOS))
+        #block(breakable: true, width: 100%, above: 7pt, inset: (left: 8mm), lista(pares.slice(ITENS-JUNTOS), q))
+      ]
+    }
+  }
 } else {
   block(breakable: false, width: 100%, above: 16pt, questao-inteira(q))
+}
+
+// Medidas para a paginação (pdf/paginacao.py): altura de cada questão na largura da coluna,
+// altura da parte que não se divide e linhas de resposta que podem ir para a coluna seguinte.
+#let medida(q) = context {
+  let largura = (210 - 2 * MX - COLUNAS-GUTTER) / 2 * 1mm
+  let altura = measure(questao-inteira(q), width: largura).height
+  let divisivel = q.tipo in ("multipla", "ordenacao") and itens-lista(q).len() > ITENS-JUNTOS and altura > ALTURA-DIVISIVEL
+  let cabeca = if divisivel { measure(questao-inteira(q, ate: ITENS-JUNTOS), width: largura).height } else { altura }
+  let linhas = if q.tipo == "aberta" { q.linhas_resposta - calc.min(q.linhas_resposta, LINHAS-JUNTAS) } else { 0 }
+  [#metadata((id: q.id, altura: altura.mm(), cabeca: cabeca.mm(), linhas: linhas))<medida>]
 }
 
 #let em-mm(v) = v * 1mm
@@ -228,6 +266,10 @@
       text(9.5pt)[#conteudo(d.instrucoes, false)])
   }
   columns(2, gutter: COLUNAS-GUTTER * 1mm)[
+    #if i == 0 {
+      context [#metadata(here().position().y.mm())<topo-colunas>]
+      for q in f.questoes { medida(q) }
+    }
     #for q in f.questoes { questao(q) }
   ]
   [#metadata(none)<fim-caderno>]

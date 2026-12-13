@@ -265,9 +265,14 @@ def test_igualar_cadernos():
 
 
 @pytest.mark.parametrize("frente_verso", [False, True])
-def test_todos_os_alunos_com_o_mesmo_numero_de_paginas(sessao, frente_verso):
+def test_todos_os_alunos_com_o_mesmo_numero_de_paginas(sessao, frente_verso, monkeypatch):
     """Embaralhar pode deixar um caderno maior; todos saem com o tamanho do maior."""
     import tempfile
+
+    import hamming.pdf.paginacao as paginacao
+
+    # sem o ajuste de ordem da paginação, que aqui igualaria os cadernos
+    monkeypatch.setattr(paginacao, "ordens_sem_vazios", lambda *a: {})
     from pathlib import Path
 
     import typst
@@ -281,7 +286,8 @@ def test_todos_os_alunos_com_o_mesmo_numero_de_paginas(sessao, frente_verso):
     sessao.add(prova)
     sessao.commit()
     for k in range(9):
-        q = criar_questao(sessao, longa if k in (0, 4) else curta)
+        # a longa com 2 alternativas não se divide entre colunas
+        q = criar_questao(sessao, longa, n=2) if k in (0, 4) else criar_questao(sessao, curta)
         sessao.add(ProvaQuestao(prova_id=prova.id, questao_id=q.id, ordem=k))
     sessao.commit()
     with tempfile.TemporaryDirectory() as pasta:

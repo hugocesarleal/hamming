@@ -194,11 +194,16 @@ def gerar_versao(
     numero: int,
     alternativas: int = 5,
     embaralhar_questoes: bool = True,
+    ordem_fechadas: Sequence[int] | None = None,
 ) -> Versao:
     """Gera a versão ``numero`` (1-based) da prova.
 
     ``alternativas`` é o número de bolhas por questão na folha. Questões com menos
     alternativas apenas não usam as últimas letras.
+
+    ``ordem_fechadas`` (índices em ``questoes``) substitui a ordem sorteada das questões
+    fechadas, por exemplo para a paginação evitar espaços em branco. As fixas continuam no
+    lugar e o sorteio das alternativas não muda.
     """
     validar(questoes, alternativas)
     if numero < 1:
@@ -211,7 +216,19 @@ def gerar_versao(
     fechadas = [i for i, q in enumerate(questoes) if q.fechada]
     numero_original = {i: n for n, i in enumerate(abertas + fechadas, start=1)}
     if embaralhar_questoes:
-        fechadas = sorteio.embaralhar_livres(fechadas, [questoes[i].fixa for i in fechadas])
+        fechadas_sorteadas = sorteio.embaralhar_livres(fechadas, [questoes[i].fixa for i in fechadas])
+    else:
+        fechadas_sorteadas = list(fechadas)
+    if ordem_fechadas is not None:
+        ordem_fechadas = list(ordem_fechadas)
+        if sorted(ordem_fechadas) != sorted(fechadas):
+            raise ValueError("ordem_fechadas precisa ter exatamente as questões fechadas")
+        if any(questoes[i].fixa and ordem_fechadas[k] != i
+               for k, i in enumerate(fechadas_sorteadas)):
+            raise ValueError("ordem_fechadas não pode mover uma questão fixa")
+        fechadas = ordem_fechadas
+    else:
+        fechadas = fechadas_sorteadas
 
     ab = letras(MAX_ALTERNATIVAS)
     resultado: list[QuestaoNaVersao] = []

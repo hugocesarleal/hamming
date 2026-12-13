@@ -161,6 +161,7 @@ def _dados_documento(prova: Prova, folhas: list[Folha], pasta: Path, modo: Modo,
                 "questoes": [
                     {
                         "numero": qi.numero,
+                        "id": qi.questao.id,
                         "tipo": qi.tipo,
                         "enunciado": qi.questao.enunciado,
                         "markup": qi.questao.markup,

@@ -157,8 +157,25 @@ def validar_prova(sessao: Session, prova: Prova) -> None:
         raise ErroProva("A turma escolhida não tem alunos.")
 
 
-def montar_folhas(sessao: Session, prova: Prova) -> list[Folha]:
-    """Gera todas as versões da prova: uma por aluno da turma, ou ``prova.versoes``."""
+def montar_folhas(sessao: Session, prova: Prova, paginar: bool = True) -> list[Folha]:
+    """Gera todas as versões da prova: uma por aluno da turma, ou ``prova.versoes``.
+
+    Com ``paginar`` e questões embaralhadas, a ordem das questões fechadas de cada versão é
+    ajustada para evitar espaços grandes em branco no caderno (``pdf/paginacao.py``). O
+    resultado é determinístico: o PDF, o gabarito do professor e a página da prova coincidem.
+    """
+    folhas = _montar_folhas(sessao, prova, {})
+    if not (paginar and prova.embaralhar_questoes):
+        return folhas
+    from .pdf.paginacao import ordens_sem_vazios  # o pdf importa este módulo
+
+    fixas = {q.id for pq, q in questoes_da_prova(sessao, prova.id) if pq.fixa}
+    ordens = ordens_sem_vazios(prova, folhas, fixas)
+    return _montar_folhas(sessao, prova, ordens) if ordens else folhas
+
+
+def _montar_folhas(sessao: Session, prova: Prova, ordens: dict[int, list[int]]) -> list[Folha]:
+    """``ordens``: versão → ids das questões fechadas na ordem desejada."""
     validar_prova(sessao, prova)
     itens = questoes_da_prova(sessao, prova.id)
     alternativas = {q.id: alternativas_de(sessao, q.id) for _, q in itens}
@@ -172,10 +189,13 @@ def montar_folhas(sessao: Session, prova: Prova) -> list[Folha]:
     chave = derivar_chave(prova.chave, pid)
     alt_por_id = {a.id: a for lista in alternativas.values() for a in lista}
     abertas_pesos = tuple(pq.peso for pq, q in itens if q.tipo == E.ABERTA)
+    indice_por_questao = {q.id: i for i, (pq, q) in enumerate(itens)}
 
     folhas: list[Folha] = []
     for numero, aluno in enumerate(alunos, start=1):
-        versao = E.gerar_versao(bases, seed, numero, prova.alternativas, prova.embaralhar_questoes)
+        ordem = ordens.get(numero)
+        indices = [indice_por_questao[qid] for qid in ordem] if ordem else None
+        versao = E.gerar_versao(bases, seed, numero, prova.alternativas, prova.embaralhar_questoes, indices)
         impressas = []
         for pos, qv in enumerate(versao.questoes, start=1):
             pq, q = por_pq[qv.id]
