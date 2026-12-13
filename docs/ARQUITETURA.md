@@ -125,7 +125,7 @@ A especificação completa e normativa está em [`spec/formato-qr.md`](../spec/f
 Ciclo de vida da chave:
 
 1. **Ao criar a prova (PC):** o app sugere uma chave aleatória fácil de digitar
-   (ex.: `K7QM-2XPA-9TRD`). Você pode trocar por uma sua. Ela é mostrada na tela da prova
+   de 12 letras e números (ex.: `K7QM-2XPA-9TRD`; sem 0, O, 1, I e L). Você pode trocar por outra no mesmo formato. Ela é mostrada na tela da prova
    e numa página "só do professor" no PDF. Nunca vai nos cadernos dos alunos.
 2. **Todas as folhas da prova** (todas as versões, todos os alunos) são cifradas com essa
    mesma chave.

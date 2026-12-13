@@ -52,6 +52,10 @@ class FolhaCorrigida(
     val duvidosas: List<Int>,
     val resultado: Resultado,
     val bolhas: List<BolhaNaFoto>,
+    /** `prova_id` em hexadecimal. */
+    val prova: String,
+    /** Identifica a folha impressa no histórico ([Historico.idDaFolha]). */
+    val idFolha: String,
 )
 
 /** Maior lado da prévia mostrada na tela. */
@@ -75,7 +79,8 @@ fun corrigirFolha(img: ImagemCinza, folha: FolhaLocalizada, dados: DadosFolha, l
         (0xFF shl 24) or (v shl 16) or (v shl 8) or v
     }
     val previa = Bitmap.createBitmap(argb, pequena.largura, pequena.altura, Bitmap.Config.ARGB_8888)
-    return FolhaCorrigida(previa, 1.0 / fator, dados, lidas.respostas, lidas.duvidosas, resultado, bolhas)
+    val prova = Chaves.id(Qr.lerProvaId(folha.textoQr))
+    return FolhaCorrigida(previa, 1.0 / fator, dados, lidas.respostas, lidas.duvidosas, resultado, bolhas, prova, Historico.idDaFolha(folha.textoQr))
 }
 
 @Composable
@@ -90,8 +95,8 @@ fun ResumoDaNota(e: FolhaCorrigida) {
             Text(d.nome ?: "Folha sem nome", style = MaterialTheme.typography.titleMedium)
             Text(listOfNotNull(d.turma, "versão ${d.versao}").joinToString(" · "), color = Cores.suave)
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("%.1f".format(r.nota), fontFamily = Serifa, fontWeight = FontWeight.SemiBold, fontSize = 40.sp, color = Cores.verdeEscuro)
-                Text(" / %.1f".format(d.notaMaxima), color = Cores.suave, modifier = Modifier.padding(bottom = 8.dp))
+                Text("%.1f".format(java.util.Locale("pt", "BR"), r.nota), fontFamily = Serifa, fontWeight = FontWeight.SemiBold, fontSize = 40.sp, color = Cores.verdeEscuro)
+                Text(" / %.1f".format(java.util.Locale("pt", "BR"), d.notaMaxima), color = Cores.suave, modifier = Modifier.padding(bottom = 8.dp))
             }
             Text("${r.acertos} de ${d.questoes} linhas certas")
             if (r.abertasPendentes) Text("Questões abertas ainda sem nota (contam 0).", color = Cores.terracota)
@@ -177,15 +182,4 @@ private fun legivel(d: DadosFolha, i: Int, c: Char): String = when (c) {
     Correcao.MULTIPLA -> "várias"
     'X' -> "anulada"
     else -> Qr.rotulosDoTipo(d.tipoDaLinha(i), d.alternativas).getOrNull("ABCDEF".indexOf(c))?.toString() ?: c.toString()
-}
-
-/**
- * Chaves já digitadas nesta sessão, por prova (a derivação PBKDF2 leva ~1 s: é feita uma
- * vez só). Guardar no aparelho fica para a fase 5.
- */
-object Chaves {
-    private val porProva = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
-    private fun id(provaId: ByteArray) = provaId.joinToString("") { "%02x".format(it) }
-    fun da(provaId: ByteArray): ByteArray? = porProva[id(provaId)]
-    fun guardar(provaId: ByteArray, chave: ByteArray) { porProva[id(provaId)] = chave }
 }

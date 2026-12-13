@@ -29,7 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -123,6 +123,7 @@ private fun CameraAoVivo() {
                 is Passo.Pronta -> {
                     pausada.set(true)
                     folha = corrigirFolha(passo.imagem, passo.folha, passo.dados, passo.lidas)
+                    Historico.registrar(folha)
                 }
                 is Passo.FaltaChave -> pausada.set(true)
                 else -> {}
@@ -211,10 +212,10 @@ private fun CameraAoVivo() {
 }
 
 private fun textoDoPasso(p: Passo?): String = when (p) {
-    null, Passo.SemFolha -> "Enquadre a folha de respostas inteira, com os 4 quadrados pretos."
-    is Passo.SemQr -> "Achei a folha. Aproxime um pouco para ler o QR Code."
-    is Passo.JaLida -> "Folha já corrigida. Coloque a próxima."
-    is Passo.ChaveErrada -> "A chave digitada não abre esta prova."
+    null, Passo.SemFolha -> "Enquadre o gabarito, com os 4 quadrados pretos aparecendo."
+    is Passo.SemQr -> "Achei o gabarito. Aproxime um pouco para ler o QR Code."
+    is Passo.JaLida -> "Prova já corrigida. Coloque a próxima."
+    is Passo.ChaveErrada -> "O código digitado não abre esta prova."
     is Passo.Lendo -> "Lendo… segure firme (${p.iguais}/${p.total})"
     is Passo.Pronta -> "Pronto!"
     is Passo.FaltaChave -> ""
@@ -229,38 +230,41 @@ private fun Aviso(texto: String) {
 
 @Composable
 private fun PedirChave(passo: Passo.FaltaChave, aoConfirmar: (ByteArray) -> Unit) {
-    var senha by remember(passo.textoQr) { mutableStateOf("") }
+    var codigo by remember(passo.textoQr) { mutableStateOf("") }
     var erro by remember(passo.textoQr) { mutableStateOf<String?>(null) }
     var testando by remember(passo.textoQr) { mutableStateOf(false) }
     val escopo = rememberCoroutineScope()
+    fun testar(c: String) {
+        if (testando || c.length != Qr.TAMANHO_CHAVE) return
+        testando = true
+        escopo.launch {
+            val chave = withContext(Dispatchers.Default) {
+                val k = Qr.derivarChave(Qr.formatarChave(c), passo.provaId)
+                try {
+                    Qr.decodificar(passo.textoQr, k)
+                    k
+                } catch (e: ChaveIncorreta) {
+                    null
+                }
+            }
+            testando = false
+            if (chave == null) erro = "Código incorreto para esta prova." else aoConfirmar(chave)
+        }
+    }
     Surface(color = Cores.cartao, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Folha de uma prova nova", style = MaterialTheme.typography.titleMedium)
-            Text("Digite a chave da prova (está no PDF do professor). Só é pedida uma vez.", color = Cores.suave)
-            OutlinedTextField(
-                value = senha, onValueChange = { senha = it.uppercase(); erro = null },
-                label = { Text("Chave da prova") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = Mono),
-                isError = erro != null,
-                supportingText = erro?.let { { Text(it) } },
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Prova nova", style = MaterialTheme.typography.titleMedium)
+            Text("Digite o código da prova (está no PDF do professor). Só é pedido uma vez.", color = Cores.suave)
+            CampoChave(
+                codigo, { codigo = it; erro = null }, Modifier.fillMaxWidth(),
+                erro = erro != null, habilitado = !testando, aoCompletar = ::testar,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(enabled = senha.isNotBlank() && !testando, onClick = {
-                    testando = true
-                    escopo.launch {
-                        val chave = withContext(Dispatchers.Default) {
-                            val k = Qr.derivarChave(senha, passo.provaId)
-                            try {
-                                Qr.decodificar(passo.textoQr, k)
-                                k
-                            } catch (e: ChaveIncorreta) {
-                                null
-                            }
-                        }
-                        testando = false
-                        if (chave == null) erro = "Chave incorreta para esta prova." else aoConfirmar(chave)
-                    }
-                }) { Text(if (testando) "Conferindo…" else "Usar chave") }
+            Text(
+                erro ?: if (testando) "Conferindo o código…" else "12 letras e números",
+                color = if (erro != null) Cores.terracota else Cores.suave, fontSize = 13.sp,
+            )
+            Button(enabled = codigo.length == Qr.TAMANHO_CHAVE && !testando, onClick = { testar(codigo) }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (testando) "Conferindo…" else "Usar código")
             }
         }
     }

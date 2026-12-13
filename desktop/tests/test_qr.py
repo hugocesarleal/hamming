@@ -89,3 +89,15 @@ def test_sugerir_senha():
     assert len(grupos) == 3 and all(len(g) == 4 for g in grupos)
     assert set(s.replace("-", "")) <= set(ALFABETO_SUGESTAO)
     assert sugerir_senha() != s
+
+
+def test_formatar_chave():
+    from hamming.core.qr import formatar_chave, sugerir_senha
+
+    assert formatar_chave("k7qm 2xpa-9trd") == "K7QM-2XPA-9TRD"
+    assert formatar_chave("K7QM2XPA9TRD") == "K7QM-2XPA-9TRD"
+    s = sugerir_senha()
+    assert formatar_chave(s) == s
+    for ruim in ("K7QM-2XPA-9TR", "K7QM-2XPA-9TRDX", "K7QM-2XPA-9TR0", "K7QM-2XPA-9TRI", ""):
+        with pytest.raises(ValueError):
+            formatar_chave(ruim)

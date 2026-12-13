@@ -19,7 +19,7 @@ from .. import __version__
 from ..config import caminho_banco, pasta_imagens
 from ..core import layout as L
 from ..core.marca import ATRIBUICAO
-from ..core.qr import letras, sugerir_senha
+from ..core.qr import formatar_chave, letras, sugerir_senha
 from ..db import (
     Aluno,
     Alternativa,
@@ -431,7 +431,10 @@ def criar_app(engine=None) -> FastAPI:
         turma_id = int(form["turma_id"]) if form.get("turma_id") else None
         if form.get("destino") == "avulsas":
             turma_id = None
-        chave = str(form.get("chave", "")).strip()
+        try:
+            chave = formatar_chave(str(form.get("chave", "")))
+        except ValueError:
+            chave = ""
 
         problema = None
         if not titulo:
@@ -439,7 +442,8 @@ def criar_app(engine=None) -> FastAPI:
         elif not escolhidas:
             problema = "Escolha pelo menos uma questão."
         elif not chave:
-            problema = "A prova precisa de uma chave."
+            problema = ("A chave da prova é um código de 12 letras e números (sem 0, O, 1, I e L), "
+                        "como K7QM-2XPA-9TRD. Use o botão ao lado para gerar uma.")
         elif nota_maxima <= 0 or versoes < 1 or versoes > 500:
             problema = "Nota máxima deve ser maior que zero e versões entre 1 e 500."
         elif form.get("destino") == "turma" and turma_id is None:

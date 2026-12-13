@@ -5,7 +5,7 @@ Projeto Android Studio (Kotlin). Abra a pasta `android/` no Android Studio.
 | Módulo | O que é |
 |---|---|
 | `nucleo/` | Kotlin puro, sem Android: lê o QR GP1 (AES-256-GCM + PBKDF2), calcula `layout(q, a)`, lê a folha numa foto (`leitura/`) e corrige. Igual ao núcleo Python, conferido pelos vetores de `../spec/vetores/` e pelas fotos de `../spec/amostras/`. |
-| `app/` | O app: corrige pela câmera ao vivo (CameraX) ou por uma foto da galeria e mostra a nota, a foto com as bolhas lidas e a tabela linha a linha. |
+| `app/` | O app: abre na câmera (CameraX) e corrige ao vivo, ou por uma foto da galeria; mostra a nota, a foto com as bolhas lidas e a tabela linha a linha. Guarda o código de cada prova (pedido em 12 caixinhas, só na primeira folha) e um histórico de correções agrupado por prova, com foto, que pode ser renomeado e apagado. |
 
 ## Testes
 

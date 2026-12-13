@@ -61,7 +61,18 @@ chave = PBKDF2-HMAC-SHA256(
 ```
 
 - "senha" aqui é a **chave da prova**: uma só por prova, igual para todas as folhas e versões.
-  O PC sugere uma aleatória (`XXXX-XXXX-XXXX`, alfabeto sem 0/O/1/I/L), mas aceita qualquer texto.
+
+### Formato da chave
+
+A chave da prova é um **código de 12 caracteres** do alfabeto
+`23456789ABCDEFGHJKMNPQRSTUVWXYZ` (sem 0/O e 1/I/L, que se confundem). O PC sorteia um e
+recusa outros formatos; o celular pede os 12 caracteres em caixinhas, como um código de
+verificação.
+
+Antes da derivação, o código digitado passa por `formatar_chave`: tira espaços e traços,
+passa para maiúsculas, confere os 12 caracteres e o alfabeto e volta como `XXXX-XXXX-XXXX`
+(ex.: `k7qm 2xpa 9trd` → `K7QM-2XPA-9TRD`). É esse texto, com os traços, que entra no PBKDF2;
+por isso a derivação abaixo é a mesma de antes do formato fixo.
 - Senha vazia (depois do trim) é inválida.
 - O app pede a senha só na primeira folha de um `prova_id` desconhecido e guarda a `chave`
   derivada para as folhas seguintes. Nunca guarda a senha em si.

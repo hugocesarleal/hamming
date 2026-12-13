@@ -78,7 +78,7 @@ def test_fluxo_completo_ate_o_pdf(cliente, engine):
     with Session(engine) as s:
         ids = [q.id for q in s.exec(select(Questao)).all()]
     tid = turma_url.rsplit("/", 1)[1]
-    form = {"titulo": "Prova 1", "chave": "ABCD-EFGH-JKLM", "turma_id": tid, "nota_maxima": "10",
+    form = {"titulo": "Prova 1", "chave": "ABCD-EFGH-JKMN", "turma_id": tid, "nota_maxima": "10",
             "versoes": "1", "embaralhar_questoes": "on", "data": "2027-03-15"}
     for pos, qid in enumerate(reversed(ids), start=1):
         form[f"q_{qid}"] = "on"
@@ -88,7 +88,7 @@ def test_fluxo_completo_ate_o_pdf(cliente, engine):
     assert r.status_code == 303, r.text
     url = r.headers["location"].split("?")[0]
     pagina = cliente.get(url).text
-    assert "ABCD-EFGH-JKLM" in pagina and "Preto e branco" in pagina
+    assert "ABCD-EFGH-JKMN" in pagina and "Preto e branco" in pagina
 
     with Session(engine) as s:
         prova = s.exec(select(Prova)).one()
@@ -107,7 +107,7 @@ def test_fluxo_completo_ate_o_pdf(cliente, engine):
 
 
 def test_prova_sem_questoes_mostra_erro(cliente):
-    r = cliente.post("/provas/nova", data={"titulo": "Vazia", "chave": "X", "versoes": "3"})
+    r = cliente.post("/provas/nova", data={"titulo": "Vazia", "chave": "K7QM-2XPA-9TRD", "versoes": "3"})
     assert "Escolha pelo menos uma questão" in r.text
 
 
@@ -115,7 +115,7 @@ def test_questao_em_prova_nao_pode_ser_excluida(cliente, engine):
     _questao(cliente, "Usada")
     with Session(engine) as s:
         qid = s.exec(select(Questao)).one().id
-    cliente.post("/provas/nova", data={"titulo": "P", "chave": "K", "versoes": "1", f"q_{qid}": "on"})
+    cliente.post("/provas/nova", data={"titulo": "P", "chave": "K7QM-2XPA-9TRD", "versoes": "1", f"q_{qid}": "on"})
     r = cliente.post(f"/questoes/{qid}/excluir", follow_redirects=False)
     assert "erro=" in r.headers["location"]
 
@@ -147,7 +147,7 @@ def test_tipos_de_questao_pela_web(cliente, engine):
     lista = cliente.get("/questoes").text
     assert "Associação de colunas" in lista and "2 itens × 3 opções" in lista
 
-    dados = {"titulo": "Mista", "chave": "K", "versoes": "2", "destino": "avulsas"}
+    dados = {"titulo": "Mista", "chave": "K7QM-2XPA-9TRD", "versoes": "2", "destino": "avulsas"}
     dados.update({f"q_{i}": "on" for i in ids.values()})
     r = cliente.post("/provas/nova", data=dados, follow_redirects=False)
     assert r.status_code == 303, r.text
@@ -173,5 +173,17 @@ def test_tipos_de_questao_validacoes(cliente):
 def test_prova_so_com_abertas_e_recusada(cliente, engine):
     cliente.post("/questoes/nova", data={"tipo": "aberta", "enunciado": "Explique."})
     qid = _ids(engine)["aberta"]
-    r = cliente.post("/provas/nova", data={"titulo": "P", "chave": "K", "versoes": "1", "destino": "avulsas", f"q_{qid}": "on"})
+    r = cliente.post("/provas/nova", data={"titulo": "P", "chave": "K7QM-2XPA-9TRD", "versoes": "1", "destino": "avulsas", f"q_{qid}": "on"})
     assert "pelo menos uma questão de marcar" in r.text
+
+
+def test_chave_fora_do_formato_e_recusada(cliente, sessao):
+    from conftest import criar_questao
+
+    q = criar_questao(sessao, "Q", n=4, correta=0)
+    r = cliente.post("/provas/nova", data={"titulo": "P", "chave": "minha senha", "versoes": "1",
+                                           "destino": "avulsas", f"q_{q.id}": "on"})
+    assert "12 letras e números" in r.text
+    r = cliente.post("/provas/nova", data={"titulo": "P", "chave": "k7qm 2xpa 9trd", "versoes": "1",
+                                           "destino": "avulsas", f"q_{q.id}": "on"}, follow_redirects=False)
+    assert r.status_code in (302, 303)

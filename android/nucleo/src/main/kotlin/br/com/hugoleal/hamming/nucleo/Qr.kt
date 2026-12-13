@@ -57,6 +57,22 @@ object Qr {
         else -> "123456".take(bolhasDoTipo(tipoLinha, alternativas))
     }
 
+    /** Símbolos do código da prova: sem 0/O e 1/I/L, que se confundem. */
+    const val ALFABETO_CHAVE = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+    const val TAMANHO_CHAVE = 12
+
+    /**
+     * Código da prova digitado (com ou sem traços e espaços, maiúsculas ou minúsculas) no
+     * formato que entra na derivação: `XXXX-XXXX-XXXX`. Ver "Formato da chave" em
+     * spec/formato-qr.md.
+     */
+    fun formatarChave(codigo: String): String {
+        val c = codigo.uppercase().filter { it.isLetterOrDigit() }
+        require(c.length == TAMANHO_CHAVE) { "o código da prova tem $TAMANHO_CHAVE caracteres" }
+        require(c.all { it in ALFABETO_CHAVE }) { "o código da prova só usa letras e números sem 0, O, 1, I e L" }
+        return c.chunked(4).joinToString("-")
+    }
+
     fun normalizarSenha(senha: String): String {
         val n = Normalizer.normalize(senha, Normalizer.Form.NFC).trim()
         require(n.isNotEmpty()) { "a senha não pode ser vazia" }

@@ -57,6 +57,7 @@ fun TelaGaleria() {
     var chave by remember { mutableStateOf("") }
     var estado by remember { mutableStateOf<EstadoGaleria>(EstadoGaleria.Vazio) }
     val escopo = rememberCoroutineScope()
+    val foco = androidx.compose.ui.platform.LocalFocusManager.current
     val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             foto = uri
@@ -70,21 +71,21 @@ fun TelaGaleria() {
     ) {
         Text("Corrigir foto da galeria", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Escolha a foto da folha de respostas, com os 4 quadrados pretos aparecendo, e digite a chave da prova.",
+            "Escolha a foto do gabarito, com os 4 quadrados pretos aparecendo. O código da prova só é pedido na primeira vez.",
             color = Cores.suave,
         )
         OutlinedButton(onClick = {
+            foco.clearFocus()
             escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }) { Text(if (foto == null) "Escolher foto" else "Trocar foto") }
-        OutlinedTextField(
-            value = chave, onValueChange = { chave = it.uppercase() },
-            label = { Text("Chave da prova") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = Mono),
-        )
+        Text("Código da prova", color = Cores.suave, fontSize = 13.sp)
+        CampoChave(chave, { chave = it }, Modifier.fillMaxWidth(), focar = false)
+        Text("Pode deixar em branco se esta prova já foi corrigida neste celular.", color = Cores.suave, fontSize = 13.sp)
         Button(
-            enabled = foto != null && chave.isNotBlank() && estado != EstadoGaleria.Lendo,
+            enabled = foto != null && (chave.isEmpty() || chave.length == Qr.TAMANHO_CHAVE) && estado != EstadoGaleria.Lendo,
             onClick = {
                 val uri = foto ?: return@Button
+                foco.clearFocus()
                 estado = EstadoGaleria.Lendo
                 escopo.launch { estado = withContext(Dispatchers.Default) { corrigirFoto(contexto, uri, chave) } }
             },
@@ -100,7 +101,7 @@ fun TelaGaleria() {
             }
             else -> {}
         }
-        Text(Marca.ATRIBUICAO, color = Cores.suave, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("© 2026 Hugo Leal", color = Cores.suave, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -125,14 +126,20 @@ private fun corrigirFoto(contexto: Context, uri: Uri, senha: String): EstadoGale
     bmp.recycle()
     val folha = LeitorFolha.localizar(img)
     val pid = Qr.lerProvaId(folha.textoQr)
-    val chave = Qr.derivarChave(senha, pid)
+    val chave = if (senha.isEmpty()) {
+        Chaves.da(pid) ?: throw FolhaNaoEncontrada("Prova nova neste celular: digite o código da prova.")
+    } else {
+        Qr.derivarChave(Qr.formatarChave(senha), pid)
+    }
     val dados = Qr.decodificar(folha.textoQr, chave)
     Chaves.guardar(pid, chave)
-    EstadoGaleria.Ok(corrigirFolha(img, folha, dados, LeitorFolha.lerBolhas(folha, img, dados)))
+    val corrigida = corrigirFolha(img, folha, dados, LeitorFolha.lerBolhas(folha, img, dados))
+    Historico.registrar(corrigida)
+    EstadoGaleria.Ok(corrigida)
 } catch (e: FolhaNaoEncontrada) {
     EstadoGaleria.Falha(e.message ?: "Não achei a folha na foto.")
 } catch (e: ChaveIncorreta) {
-    EstadoGaleria.Falha("Chave incorreta para esta prova.")
+    EstadoGaleria.Falha("Código incorreto para esta prova.")
 } catch (e: ErroQr) {
     EstadoGaleria.Falha("O QR desta folha não é do Hamming: ${e.message}")
 } catch (e: IllegalArgumentException) {

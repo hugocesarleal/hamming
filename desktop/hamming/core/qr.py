@@ -63,6 +63,22 @@ def sugerir_senha(grupos: int = 3, tamanho: int = 4) -> str:
     )
 
 
+TAMANHO_CHAVE = 12
+
+
+def formatar_chave(codigo: str) -> str:
+    """Código da prova no formato que entra na derivação: ``XXXX-XXXX-XXXX``.
+
+    Aceita traços, espaços e minúsculas. Ver "Formato da chave" em spec/formato-qr.md.
+    """
+    c = "".join(ch for ch in codigo.upper() if ch.isalnum())
+    if len(c) != TAMANHO_CHAVE:
+        raise ValueError(f"o código da prova tem {TAMANHO_CHAVE} caracteres (letras e números)")
+    if any(ch not in ALFABETO_SUGESTAO for ch in c):
+        raise ValueError("o código da prova só usa letras e números sem 0, O, 1, I e L")
+    return "-".join(c[i : i + 4] for i in range(0, TAMANHO_CHAVE, 4))
+
+
 def normalizar_senha(senha: str) -> str:
     normalizada = unicodedata.normalize("NFC", senha).strip()
     if not normalizada:

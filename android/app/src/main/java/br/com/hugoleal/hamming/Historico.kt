@@ -1,0 +1,167 @@
+// Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
+package br.com.hugoleal.hamming
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import br.com.hugoleal.hamming.nucleo.Correcao
+import br.com.hugoleal.hamming.nucleo.DadosFolha
+import br.com.hugoleal.hamming.nucleo.Json
+import br.com.hugoleal.hamming.nucleo.leitura.Ponto
+import java.io.File
+import java.security.MessageDigest
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Uma folha corrigida, guardada no histórico. */
+class Registro(
+    /** Identifica a folha impressa (hash do texto do QR): corrigir de novo substitui. */
+    val id: String,
+    val quando: Long,
+    /** `prova_id` em hexadecimal. */
+    val prova: String,
+    val dados: DadosFolha,
+    val respostas: String,
+    val duvidosas: List<Int>,
+    val escalaPrevia: Double,
+    val bolhas: List<BolhaNaFoto>,
+) {
+    val resultado by lazy { Correcao.corrigir(dados, respostas) }
+}
+
+/**
+ * Histórico de correções, no armazenamento privado do app:
+ * `historico/historico.json` (registros e nomes das provas) e uma prévia em JPEG por folha.
+ *
+ * Guarda o gabarito decifrado de cada folha (para mostrar a correção depois sem pedir a
+ * chave de novo). Nada sai do celular.
+ */
+object Historico {
+    /** Mais recente primeiro. Só mexer na thread principal. */
+    val registros = mutableStateListOf<Registro>()
+
+    /** Nome que o professor deu a cada prova (`prova_id` → nome). */
+    val nomesDasProvas = mutableStateMapOf<String, String>()
+
+    private var pasta: File? = null
+    private val principal = Handler(Looper.getMainLooper())
+
+    fun iniciar(contexto: Context) {
+        if (pasta != null) return
+        val p = File(contexto.filesDir, "historico").apply { mkdirs() }
+        pasta = p
+        val arquivo = File(p, "historico.json")
+        if (!arquivo.exists()) return
+        try {
+            val raiz = JSONObject(arquivo.readText())
+            raiz.optJSONObject("provas")?.let { provas ->
+                for (k in provas.keys()) nomesDasProvas[k] = provas.getString(k)
+            }
+            val lista = raiz.optJSONArray("registros") ?: JSONArray()
+            for (i in 0 until lista.length()) lerRegistro(lista.getJSONObject(i))?.let { registros.add(it) }
+        } catch (e: Exception) {
+            android.util.Log.e("Hamming", "histórico ilegível", e)
+        }
+    }
+
+    fun idDaFolha(textoQr: String): String =
+        MessageDigest.getInstance("SHA-256").digest(textoQr.toByteArray()).take(12).joinToString("") { "%02x".format(it) }
+
+    /** Guarda uma correção (pode ser chamado fora da thread principal). */
+    fun registrar(folha: FolhaCorrigida) {
+        val p = pasta ?: return
+        val r = Registro(
+            folha.idFolha, System.currentTimeMillis(), folha.prova, folha.dados,
+            folha.respostas, folha.duvidosas, folha.escalaPrevia, folha.bolhas,
+        )
+        File(p, "${r.id}.jpg").outputStream().use { folha.previa.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+        principal.post {
+            registros.removeAll { it.id == r.id }
+            registros.add(0, r)
+            salvar()
+        }
+    }
+
+    fun apagar(r: Registro) {
+        registros.removeAll { it.id == r.id }
+        pasta?.let { File(it, "${r.id}.jpg").delete() }
+        salvar()
+    }
+
+    fun renomearProva(prova: String, nome: String) {
+        if (nome.isBlank()) nomesDasProvas.remove(prova) else nomesDasProvas[prova] = nome.trim()
+        salvar()
+    }
+
+    fun previa(r: Registro): Bitmap? = pasta?.let { BitmapFactory.decodeFile(File(it, "${r.id}.jpg").path) }
+
+    /** Monta de novo a folha corrigida, para mostrar com as mesmas telas da correção. */
+    fun folha(r: Registro): FolhaCorrigida? {
+        val bmp = previa(r) ?: return null
+        return FolhaCorrigida(bmp, r.escalaPrevia, r.dados, r.respostas, r.duvidosas, r.resultado, r.bolhas, r.prova, r.id)
+    }
+
+    private fun salvar() {
+        val p = pasta ?: return
+        val raiz = JSONObject()
+        raiz.put("versao", 1)
+        raiz.put("provas", JSONObject(nomesDasProvas.toMap()))
+        raiz.put("registros", JSONArray(registros.map { escreverRegistro(it) }))
+        val tmp = File(p, "historico.json.tmp")
+        tmp.writeText(raiz.toString())
+        tmp.renameTo(File(p, "historico.json"))
+    }
+
+    private fun escreverRegistro(r: Registro) = JSONObject().apply {
+        put("id", r.id)
+        put("quando", r.quando)
+        put("prova", r.prova)
+        put("dados", dadosParaJson(r.dados))
+        put("respostas", r.respostas)
+        put("duvidosas", JSONArray(r.duvidosas))
+        put("escala", r.escalaPrevia)
+        put("bolhas", JSONArray(r.bolhas.map { b -> JSONArray(listOf(b.centro.x, b.centro.y, b.raio, if (b.marcada) 1 else 0)) }))
+    }
+
+    private fun lerRegistro(o: JSONObject): Registro? = try {
+        val bolhas = o.getJSONArray("bolhas")
+        val duvidosas = o.getJSONArray("duvidosas")
+        @Suppress("UNCHECKED_CAST")
+        Registro(
+            id = o.getString("id"),
+            quando = o.getLong("quando"),
+            prova = o.getString("prova"),
+            dados = DadosFolha.deJson(Json.ler(o.getJSONObject("dados").toString()) as Map<String, Any?>),
+            respostas = o.getString("respostas"),
+            duvidosas = (0 until duvidosas.length()).map { duvidosas.getInt(it) },
+            escalaPrevia = o.getDouble("escala"),
+            bolhas = (0 until bolhas.length()).map {
+                val b = bolhas.getJSONArray(it)
+                BolhaNaFoto(Ponto(b.getDouble(0), b.getDouble(1)), b.getDouble(2), b.getInt(3) == 1)
+            },
+        )
+    } catch (e: Exception) {
+        android.util.Log.w("Hamming", "registro ilegível", e)
+        null
+    }
+
+    /** O mesmo JSON do QR (spec/formato-qr.md), para ler de volta com [DadosFolha.deJson]. */
+    private fun dadosParaJson(d: DadosFolha) = JSONObject().apply {
+        put("v", d.versao)
+        put("q", d.questoes)
+        put("a", d.alternativas)
+        put("g", d.gabarito)
+        put("o", JSONArray(d.ordemOriginal))
+        put("m", d.notaMaxima)
+        d.pesos?.let { put("p", JSONArray(it)) }
+        d.nome?.let { put("n", it) }
+        d.turma?.let { put("t", it) }
+        d.tiposLinha?.let { put("r", it) }
+        d.linhasPorQuestao?.let { put("u", JSONArray(it)) }
+        d.abertas?.let { put("d", JSONArray(it)) }
+    }
+}
