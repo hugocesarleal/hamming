@@ -32,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +74,8 @@ fun TelaHistorico() {
         return
     }
     val daProva = provaAberta?.let { pr -> Historico.registros.filter { it.prova == pr } }
+    // ao trocar ou fechar a prova, a próxima abre nas notas (não nas questões)
+    LaunchedEffect(provaAberta, daProva.isNullOrEmpty()) { if (daProva.isNullOrEmpty()) vendoQuestoes = false }
     if (!daProva.isNullOrEmpty()) {
         if (vendoQuestoes) {
             BackHandler { vendoQuestoes = false }

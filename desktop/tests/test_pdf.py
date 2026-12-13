@@ -270,7 +270,10 @@ def test_todos_os_alunos_com_o_mesmo_numero_de_paginas(sessao, frente_verso):
     import tempfile
     from pathlib import Path
 
-    from hamming.pdf.gerador import _dados_documento, _paginas_por_caderno
+    import typst
+
+    from hamming.pdf.formulas import pasta_pacotes
+    from hamming.pdf.gerador import _dados_documento, _paginas_por_caderno, _preparar
 
     curta, longa = "Quanto é 2 + 2?", "Leia o texto com atenção antes de responder. " * 45
     prova = nova_prova(titulo="Tamanhos", versoes=6, alternativas=4)
@@ -283,10 +286,40 @@ def test_todos_os_alunos_com_o_mesmo_numero_de_paginas(sessao, frente_verso):
     sessao.commit()
     with tempfile.TemporaryDirectory() as pasta:
         folhas = montar_folhas(sessao, prova)
-        tamanhos = _paginas_por_caderno(_dados_documento(prova, folhas, Path(pasta), "cor", frente_verso), Path(pasta))
+        _preparar("prova.typ", _dados_documento(prova, folhas, Path(pasta), "cor", frente_verso), Path(pasta))
+        compilador = typst.Compiler(str(Path(pasta) / "main.typ"), root=pasta, package_path=pasta_pacotes())
+        tamanhos = _paginas_por_caderno(compilador)
     assert len(set(tamanhos)) > 1, f"o teste precisa de cadernos de tamanhos diferentes: {tamanhos}"
     alvo = max(tamanhos) + (max(tamanhos) % 2 if frente_verso else 0)
     doc = pdfium.PdfDocument(gerar_pdf_alunos(sessao, prova, frente_verso=frente_verso))
     assert len(doc) == alvo * 6
     inicios = [i for i in range(len(doc)) if "Versão:" in doc[i].get_textpage().get_text_range()]
     assert inicios == [alvo * k for k in range(6)]
+
+
+def test_resumo_do_enunciado_nao_corta_formula():
+    from hamming.pdf.gerador import _resumo
+
+    texto = "a" * 80 + r" \(\frac{x^2+1}{x-1}\) depois vem mais texto " + "b" * 40
+    r = _resumo(texto)
+    assert r.endswith("…") and r.count(r"\(") == r.count(r"\)")
+    assert _resumo("curto") == "curto"
+    longa = "a" * 80 + r" \(" + "x+" * 200 + r"1\) fim"
+    assert r"\(" not in _resumo(longa)  # fórmula enorme: corta antes dela
+
+
+def test_pdf_do_professor_lista_questoes_com_markup_cortada(sessao):
+    from hamming.pdf import gerar_pdf_professor
+
+    prova = nova_prova(titulo="Markup", versoes=1, alternativas=4)
+    sessao.add(prova)
+    sessao.commit()
+    # o corte em 90 caracteres cai dentro de #strong[…]: o resumo não pode quebrar o PDF
+    q1 = criar_questao(sessao, "*Leia* " + "com calma " * 8 + "#strong[a parte importante do enunciado]", markup=True)
+    q2 = criar_questao(sessao, "Quanto vale $x^2$ quando *x = 3*?", markup=True)
+    for k, q in enumerate([q1, q2]):
+        sessao.add(ProvaQuestao(prova_id=prova.id, questao_id=q.id, ordem=k))
+    sessao.commit()
+    texto = pdfium.PdfDocument(gerar_pdf_professor(sessao, prova))[0].get_textpage().get_text_range()
+    assert "Quanto vale" in texto and "*x = 3*" not in texto  # marcação interpretada
+    assert "Leia" in texto

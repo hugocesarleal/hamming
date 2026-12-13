@@ -47,7 +47,7 @@ estes números nas estatísticas por questão e para anular uma questão depois 
   stroke: 0.4pt + luma(170),
   inset: 5pt,
   table.header([*Nº*], [*Enunciado*], [*Tipo*], [*Peso*]),
-  ..d.questoes.map(q => ([#q.numero], com-formulas(q.enunciado), text(9pt)[#q.tipo], [#q.peso])).flatten(),
+  ..d.questoes.map(q => ([#q.numero], if q.markup { eval(q.enunciado, mode: "markup") } else { com-formulas(q.enunciado) }, text(9pt)[#q.tipo], [#q.peso])).flatten(),
 )
 
 #v(12pt)

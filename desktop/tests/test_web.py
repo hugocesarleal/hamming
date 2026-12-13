@@ -277,3 +277,23 @@ def test_nova_questao_dentro_da_prova(cliente, engine):
     assert f'data-id="{q.id}"' in item and "Quantos estados tem um flip-flop?" in item and "data-adicionar" in item
     assert 'data-tags="sistemas digitais"' in item
     assert cliente.get("/provas/item-banco/9999").status_code == 404
+
+
+def test_recusa_pedidos_de_outros_sites(cliente, engine):
+    """CSRF e DNS rebinding: um site qualquer não pode mexer no Hamming pelo navegador."""
+    _questao(cliente, "Não pode sumir")
+    with Session(engine) as s:
+        qid = s.exec(select(Questao)).one().id
+    url = f"/questoes/{qid}/excluir"
+    for cab in [{"origin": "https://site-malicioso.example"}, {"referer": "http://evil.example/pagina"},
+                {"sec-fetch-site": "cross-site"}, {"origin": "null"}]:
+        assert cliente.post(url, headers=cab, follow_redirects=False).status_code == 403, cab
+    # outro nome de host (DNS rebinding): nem leitura
+    assert cliente.get("/provas", headers={"host": "evil.example:8765"}).status_code == 403
+    assert cliente.post("/encerrar", headers={"origin": "http://evil.example"}).status_code == 403
+    with Session(engine) as s:
+        assert s.get(Questao, qid) is not None
+    # as próprias páginas continuam funcionando
+    assert cliente.post(url, headers={"origin": "http://127.0.0.1:8765", "sec-fetch-site": "same-origin"},
+                        follow_redirects=False).status_code == 303
+    assert cliente.get("/provas", headers={"host": "localhost:8765"}).status_code == 200

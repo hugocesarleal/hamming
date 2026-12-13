@@ -86,15 +86,27 @@ object Estatisticas {
             for (j in abertas) porOriginal.getOrPut(j) { HashMap() }
         }
 
-        // grupos de cima e de baixo pela nota final
-        val ordem = folhas.indices.sortedByDescending { folhas[it].resultado.nota }
+        // Desempenho de cada folha só no que já foi corrigido (abertas sem nota ficam de fora,
+        // senão quem ainda espera a nota cairia no grupo de baixo).
+        val desempenho = DoubleArray(folhas.size) { f ->
+            var pontos = 0.0
+            var total = 0.0
+            for ((o, marcas) in porOriginal) {
+                val m = marcas[f] ?: continue
+                pontos += m.credito * pesos.getValue(o)
+                total += pesos.getValue(o)
+            }
+            if (total == 0.0) 0.0 else pontos / total
+        }
         return porOriginal.map { (o, marcas) ->
             val n = marcas.size
             val disc = if (n >= MIN_FOLHAS_DISCRIMINACAO) {
-                val quem = ordem.filter { it in marcas }
                 val g = maxOf(1, Math.round(n * FRACAO_DO_GRUPO).toInt())
-                quem.take(g).sumOf { marcas.getValue(it).credito } / g -
-                    quem.takeLast(g).sumOf { marcas.getValue(it).credito } / g
+                val quem = marcas.keys.toList()
+                val cima = grupo(quem.sortedByDescending { desempenho[it] }, g) { desempenho[it] }
+                val baixo = grupo(quem.sortedBy { desempenho[it] }, g) { desempenho[it] }
+                cima.entries.sumOf { (f, w) -> w * marcas.getValue(f).credito } / g -
+                    baixo.entries.sumOf { (f, w) -> w * marcas.getValue(f).credito } / g
             } else null
             EstatisticaQuestao(
                 original = o,
@@ -111,5 +123,22 @@ object Estatisticas {
                 discriminacao = disc,
             )
         }
+    }
+
+    /**
+     * Peso de cada folha num grupo dos [g] primeiros de [ordenadas]. Empatados na fronteira
+     * dividem as vagas que sobram, para o resultado não depender da ordem da correção.
+     */
+    private fun grupo(ordenadas: List<Int>, g: Int, valor: (Int) -> Double): Map<Int, Double> {
+        val pesos = HashMap<Int, Double>()
+        var i = 0
+        while (i < ordenadas.size && i < g) {
+            var j = i
+            while (j < ordenadas.size && Math.abs(valor(ordenadas[j]) - valor(ordenadas[i])) < 1e-9) j++
+            val fracao = (minOf(j, g) - i).toDouble() / (j - i)
+            for (t in i until j) pesos[ordenadas[t]] = fracao
+            i = j
+        }
+        return pesos
     }
 }

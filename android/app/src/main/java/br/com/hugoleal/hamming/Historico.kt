@@ -115,6 +115,8 @@ object Historico {
             for (i in 0 until lista.length()) lerRegistro(lista.getJSONObject(i))?.let { registros.add(it) }
         } catch (e: Exception) {
             android.util.Log.e("Hamming", "histórico ilegível", e)
+            // a próxima gravação sobrescreveria o arquivo: guarda uma cópia para não perder nada
+            arquivo.copyTo(File(p, "historico-ilegivel-${System.currentTimeMillis()}.json"), overwrite = true)
         }
     }
 

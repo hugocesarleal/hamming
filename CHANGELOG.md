@@ -30,6 +30,23 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
   completo numa janela por cima. Ao salvar, a questão vai para o banco e já entra na prova,
   com as etiquetas da prova; o que estava preenchido na prova continua lá.
 
+### Segurança
+- O app do PC só aceita pedidos das próprias páginas, neste computador. Antes, um site
+  malicioso aberto no navegador podia mandar o Hamming apagar questões, encerrar ou trocar o
+  repositório do backup (e mandar as questões para outro lugar), e um ataque de "DNS
+  rebinding" podia ler as páginas, inclusive os códigos das provas.
+
+### Corrigido
+- Estatísticas: os grupos "melhores" e "piores" passam a considerar só o que já foi corrigido.
+  Antes, folhas esperando a nota de uma questão aberta caíam no grupo de baixo e podiam
+  gerar o aviso falso "os alunos com as maiores notas erraram mais que os outros". Empates na
+  divisa dos grupos não dependem mais da ordem em que as folhas foram corrigidas.
+- PDF do professor: o resumo do enunciado não corta mais uma fórmula no meio, e questões em
+  marcação Typst aparecem formatadas.
+- O PDF dos alunos com páginas igualadas é gerado sem compilar tudo duas vezes.
+- Celular: se o arquivo do histórico ficar ilegível, o app guarda uma cópia antes de gravar
+  de novo (nada se perde).
+
 ## [0.5.0] — 2026-12-13
 
 Fase 5: telas do app para corrigir a turma inteira, e a logo do Hamming no QR.

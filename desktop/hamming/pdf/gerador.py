@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import shutil
 import tempfile
 from importlib.resources import files
@@ -214,18 +215,12 @@ def _compilar(modelo: str, dados: dict, pasta: Path) -> bytes:
         raise ErroPDF(f"Não foi possível gerar o PDF: {erro}") from erro
 
 
-def _paginas_por_caderno(dados: dict, pasta: Path) -> list[int]:
+def _paginas_por_caderno(compilador) -> list[int]:
     """Quantas páginas cada caderno ocupa (sem as páginas em branco de separação)."""
-    _preparar("prova.typ", dados, pasta)
-    try:
-        def paginas(rotulo: str) -> list[int]:
-            texto = typst.query(str(pasta / "main.typ"), rotulo, field="value", root=str(pasta), package_path=pasta_pacotes())
-            return [int(v) for v in json.loads(texto)]
+    def paginas(rotulo: str) -> list[int]:
+        return [int(v) for v in json.loads(compilador.query(rotulo, field="value"))]
 
-        inicio, fim = paginas("<pagina-inicio>"), paginas("<pagina-fim>")
-    except Exception as erro:
-        raise ErroPDF(f"Não foi possível gerar o PDF: {erro}") from erro
-    return [f - i + 1 for i, f in zip(inicio, fim)]
+    return [f - i + 1 for i, f in zip(paginas("<pagina-inicio>"), paginas("<pagina-fim>"))]
 
 
 def igualar_cadernos(tamanhos: list[int], frente_verso: bool) -> tuple[int, list[int]]:
@@ -246,17 +241,29 @@ def gerar_pdf_alunos(sessao: Session, prova: Prova, modo: Modo = "cor", frente_v
     pasta = Path(tempfile.mkdtemp(prefix="hamming-"))
     try:
         dados = _dados_documento(prova, folhas, pasta, modo, frente_verso)
-        _, brancas = igualar_cadernos(_paginas_por_caderno(dados, pasta), frente_verso)
-        for f, n in zip(dados["folhas"], brancas):
-            f["paginas_em_branco"] = n
-        return _compilar("prova.typ", dados, pasta)
+        _preparar("prova.typ", dados, pasta)
+        try:
+            # O mesmo compilador nas duas passadas: a segunda reaproveita quase tudo da primeira.
+            compilador = typst.Compiler(str(pasta / "main.typ"), root=str(pasta), package_path=pasta_pacotes())
+            _, brancas = igualar_cadernos(_paginas_por_caderno(compilador), frente_verso)
+            return compilador.compile(format="pdf", sys_inputs={"brancas": ",".join(map(str, brancas))})
+        except Exception as erro:  # typst.TypstError e afins
+            raise ErroPDF(f"Não foi possível gerar o PDF: {erro}") from erro
     finally:
         shutil.rmtree(pasta, ignore_errors=True)
 
 
 def _resumo(texto: str, tamanho: int = 90) -> str:
+    """Começo do enunciado, sem cortar uma fórmula \\( … \\) ou \\[ … \\] no meio."""
     texto = " ".join(texto.split())
-    return texto if len(texto) <= tamanho else texto[: tamanho - 1].rstrip() + "…"
+    if len(texto) <= tamanho:
+        return texto
+    corte = tamanho - 1
+    for m in re.finditer(r"\\\((.*?)\\\)|\\\[(.*?)\\\]", texto):
+        if m.start() < corte < m.end():
+            corte = m.end() if m.end() <= tamanho + 60 else m.start()
+            break
+    return texto[:corte].rstrip() + "…"
 
 
 def questoes_originais(folha: Folha) -> list[dict]:
@@ -266,10 +273,15 @@ def questoes_originais(folha: Folha) -> list[dict]:
     por_numero = {qi.numero: qi for qi in abertas}
     for k, qi in enumerate(fechadas):
         por_numero[folha.dados.ordem_original[k]] = qi
+    def markup_valido(qi) -> bool:
+        # cortar a marcação no meio pode quebrá-la: aí o resumo sai como texto simples
+        return qi.questao.markup and validar_markup(_resumo(qi.questao.enunciado)) is None
+
     return [
         {
             "numero": n,
             "enunciado": _resumo(qi.questao.enunciado),
+            "markup": markup_valido(qi),
             "tipo": TIPO_NOME.get(qi.tipo, qi.tipo),
             "peso": f"{qi.peso:g}".replace(".", ","),
         }

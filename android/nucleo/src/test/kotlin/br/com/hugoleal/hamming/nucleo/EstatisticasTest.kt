@@ -72,4 +72,30 @@ class EstatisticasTest {
         assertEquals(listOf(Alerta.POUCOS_ACERTARAM), q2.alertas)
         assertTrue(Estatisticas.porQuestao(folhas, anuladas = setOf(2)).first { it.original == 2 }.alertas.isEmpty())
     }
+
+    @Test
+    fun abertaSemNotaNaoPoeAFolhaNoGrupoDeBaixo() {
+        // 1 aberta (peso 4) + 4 fechadas. Os 3 com a aberta já lançada erraram a questão 5;
+        // os 3 ainda sem nota na aberta acertaram tudo. Pela nota final (aberta pendente = 0)
+        // os que esperam a nota cairiam no grupo de baixo e a questão 5 daria um alarme falso.
+        val d = DadosFolha(1, 4, "ABCD", listOf(2, 3, 4, 5), abertas = listOf(4.0))
+        val folhas = listOf(
+            folha(d, "ABCA", abertas = listOf(1.0)), folha(d, "ABCA", abertas = listOf(1.0)), folha(d, "ABCA", abertas = listOf(1.0)),
+            folha(d, "ABCD"), folha(d, "ABCD"), folha(d, "ABCD"),
+        )
+        val q5 = Estatisticas.porQuestao(folhas).first { it.original == 5 }
+        assertEquals(1.0, q5.discriminacao!!, 1e-12)
+        assertTrue(q5.alertas.isEmpty())
+    }
+
+    @Test
+    fun empateNaFronteiraNaoDependeDaOrdem() {
+        val d = DadosFolha(1, 4, "AB", listOf(1, 2))
+        // quatro folhas empatadas: a questão 1 é certa em duas delas, a 2 nas outras duas
+        val a = listOf("AA", "AA", "BB", "BB", "AB", "--").map { folha(d, it) }
+        val b = listOf("BB", "--", "AA", "AB", "BB", "AA").map { folha(d, it) }
+        val ea = Estatisticas.porQuestao(a)
+        val eb = Estatisticas.porQuestao(b)
+        for (o in 1..2) assertEquals(ea.first { it.original == o }.discriminacao!!, eb.first { it.original == o }.discriminacao!!, 1e-12)
+    }
 }

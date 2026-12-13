@@ -197,6 +197,9 @@
     align(right + horizon, text(6pt, fill: luma(85))[#d.autoria])))
 }
 
+// Páginas em branco no fim de cada caderno, calculadas pelo gerador.py numa primeira passada
+// (vêm por sys.inputs para o mesmo compilador reaproveitar o trabalho da primeira passada).
+#let brancas = sys.inputs.at("brancas", default: "").split(",").filter(x => x != "").map(int)
 #for (i, f) in d.folhas.enumerate() {
   if i > 0 { pagebreak(to: if d.frente_verso { "odd" } else { none }) }
   [#metadata(none)<inicio-caderno>]
@@ -218,7 +221,7 @@
   [#metadata(none)<fim-caderno>]
   context [#metadata(here().page())<pagina-fim>]
   // páginas em branco para todos os cadernos terem o mesmo tamanho (gerador.py)
-  for _ in range(f.at("paginas_em_branco", default: 0)) {
+  for _ in range(brancas.at(i, default: 0)) {
     pagebreak()
     place(center + horizon, text(9pt, fill: luma(120))[Página deixada em branco])
   }

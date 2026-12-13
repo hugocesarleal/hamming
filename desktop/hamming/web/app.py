@@ -7,10 +7,10 @@ import re
 import uuid
 from datetime import date, datetime
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, func, select
@@ -56,10 +56,50 @@ def _nome_arquivo(texto: str) -> str:
     return limpo[:60] or "prova"
 
 
+#: Nomes pelos quais o próprio PC chama o Hamming ("testserver" é o dos testes).
+HOSTS_LOCAIS = {"127.0.0.1", "localhost", "[::1]", "::1", "testserver"}
+METODOS_SEGUROS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _host_local(endereco: str | None) -> bool:
+    if not endereco:
+        return False
+    host = urlsplit(endereco if "//" in endereco else f"//{endereco}").hostname or ""
+    return host in HOSTS_LOCAIS or f"[{host}]" in HOSTS_LOCAIS
+
+
+def pedido_confiavel(metodo: str, cabecalhos) -> bool:
+    """O pedido veio do próprio Hamming, no navegador deste PC?
+
+    O Hamming é um servidor local sem senha. Sem esta checagem, qualquer site aberto no
+    navegador poderia mandar o Hamming apagar questões ou trocar o repositório do backup
+    (CSRF), ou ler as páginas por "DNS rebinding". Por isso: o endereço pedido tem de ser
+    local, e um envio de formulário tem de vir de uma página local.
+    """
+    if not _host_local(cabecalhos.get("host")):
+        return False
+    if metodo in METODOS_SEGUROS:
+        return True
+    if cabecalhos.get("sec-fetch-site") == "cross-site":
+        return False
+    origem = cabecalhos.get("origin")
+    if origem is not None:
+        return origem != "null" and _host_local(origem)
+    referer = cabecalhos.get("referer")
+    return referer is None or _host_local(referer)
+
+
 def criar_app(engine=None) -> FastAPI:
     engine = engine or criar_engine(caminho_banco())
     app = FastAPI(title="Hamming", docs_url=None, redoc_url=None, openapi_url=None)
     app.mount("/static", StaticFiles(directory=AQUI / "static"), name="static")
+
+    @app.middleware("http")
+    async def so_deste_pc(request: Request, seguir):
+        if not pedido_confiavel(request.method, request.headers):
+            return PlainTextResponse("Pedido recusado: o Hamming só aceita pedidos das próprias páginas, neste computador.",
+                                     status_code=403)
+        return await seguir(request)
     modelos = Jinja2Templates(directory=AQUI / "templates")
     modelos.env.globals.update(versao=__version__, autoria=ATRIBUICAO, copyright=COPYRIGHT, nome=NOME, letras=letras, tem_formula=tem_formula, normalizar=normalizar)
 
