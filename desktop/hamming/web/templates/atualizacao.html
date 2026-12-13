@@ -7,7 +7,7 @@
 <div class="cabecalho">
   <div>
     <h1>Atualizações</h1>
-    <p class="meta">Você está com o Hamming <strong class="mono">{{ versao }}</strong>. As versões novas são publicadas no GitHub.</p>
+    <p class="meta">Versão instalada: <strong>{{ versao }}</strong>.</p>
   </div>
 </div>
 
@@ -20,10 +20,10 @@
       {% if n.notas %}<div class="corpo"><div class="notas-versao">{{ n.notas|notas_html|safe }}</div></div>{% endif %}
       <div class="cartao-rodape">
         {% if not n.instalador %}
-          <p class="ajuda">Esta versão ainda não tem o instalador para Windows. Baixe pela <a href="{{ n.pagina }}" target="_blank" rel="noopener">página da versão</a>.</p>
+          <p class="ajuda">Instalador indisponível para esta versão. Consulte a <a href="{{ n.pagina }}" target="_blank" rel="noopener">página da versão</a>.</p>
         {% elif at.arquivo %}
           <form method="post" action="/atualizacao/instalar"><button class="btn">{{ icone('check', 16) }}{{ 'Instalar agora' if instalado else 'Abrir o instalador' }}</button></form>
-          <span class="ajuda">Baixado em <span class="mono">{{ at.arquivo }}</span>{% if instalado %}. O Hamming fecha e o instalador troca os arquivos; suas provas e questões ficam como estão.{% endif %}</span>
+          <span class="ajuda">Baixado em <span class="mono">{{ at.arquivo }}</span>{% if instalado %}. O Hamming será fechado durante a instalação; seus dados são preservados.{% endif %}</span>
         {% elif at.baixando %}
           <div class="progresso-download"><progress id="progresso" max="{{ n.tamanho or 1 }}" value="{{ at.baixados }}"></progress>
             <span class="ajuda" id="progresso-texto">Baixando…</span></div>
@@ -34,9 +34,8 @@
         {% if at.erro_download %}<p class="erro-campo">{{ at.erro_download }}</p>{% endif %}
       </div>
       {% if not instalado and n.instalador %}
-      <div class="corpo"><p class="ajuda">Você abre o Hamming pela pasta do projeto. O instalador põe uma cópia
-        instalada do Hamming no computador, que usa as mesmas provas e questões. Para atualizar a pasta do
-        projeto, use <code>git pull</code>.</p></div>
+      <div class="corpo"><p class="ajuda">Esta cópia é executada a partir do código-fonte. O instalador cria uma instalação
+        separada, com os mesmos dados. Para atualizar o código-fonte, use <code>git pull</code>.</p></div>
       {% endif %}
       {% else %}
       <div class="cartao-cab"><div><h2>{{ icone('atualizar', 18) }}
@@ -44,7 +43,7 @@
         {% elif at.estado == 'procurando' %}Procurando versão nova…
         {% elif at.estado == 'erro' %}Não deu para procurar agora
         {% else %}Procurar versão nova{% endif %}</h2>
-        <p class="ajuda">{% if at.estado == 'erro' %}{{ at.erro }}{% else %}O Hamming pergunta ao GitHub qual é a versão mais recente.{% endif %}</p></div></div>
+        <p class="ajuda">{% if at.estado == 'erro' %}{{ at.erro }}{% else %}Consulta a versão mais recente publicada no GitHub.{% endif %}</p></div></div>
       <div class="cartao-rodape">
         <form method="post" action="/atualizacao/procurar"><button class="btn btn-sec">{{ icone('atualizar', 16) }}Procurar agora</button></form>
       </div>
@@ -54,10 +53,10 @@
 
   <aside class="pilha">
     <section class="cartao">
-      <div class="cartao-cab"><div><h2>Ao abrir o Hamming</h2></div></div>
+      <div class="cartao-cab"><div><h2>Ao iniciar</h2></div></div>
       <form method="post" action="/atualizacao/opcoes" class="corpo campos">
-        <label class="check"><input type="checkbox" name="auto" {{ 'checked' if auto }} onchange="this.form.requestSubmit()"> Procurar versão nova sozinho</label>
-        <p class="ajuda">Só pergunta ao GitHub o número da versão mais recente. Nenhuma prova, questão ou nome de aluno sai do computador.</p>
+        <label class="check"><input type="checkbox" name="auto" {{ 'checked' if auto }} onchange="this.form.requestSubmit()"> Verificar atualizações automaticamente</label>
+        <p class="ajuda">Apenas o número da versão é consultado. Nenhum dado sai do computador.</p>
       </form>
     </section>
   </aside>

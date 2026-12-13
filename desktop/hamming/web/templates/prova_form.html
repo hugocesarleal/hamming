@@ -32,7 +32,7 @@
   <div>
     {{ trilha([('Provas', '/provas')] + ([(p.titulo, '/provas/' ~ p.id)] if p else [])) }}
     <h1>{{ 'Editar prova' if p else 'Nova prova' }}</h1>
-    {% if p %}<p class="meta">{{ icone('alerta', 16) }} Se esta prova já foi impressa, mudar as questões ou o código faz as folhas impressas deixarem de valer.</p>{% endif %}
+    {% if p %}<p class="meta">{{ icone('alerta', 16) }} Alterar as questões ou o código invalida as folhas já impressas.</p>{% endif %}
   </div>
 </div>
 
@@ -54,20 +54,20 @@
         </div>
         <div class="campo">
           <label for="instrucoes">Instruções no cabeçalho <span class="opcional">· opcional</span></label>
-          <textarea id="instrucoes" name="instrucoes" rows="2" placeholder="Ex.: Leia com atenção. Use caneta azul ou preta.">{{ v('instrucoes', p.instrucoes if p else '') }}</textarea>
+          <textarea id="instrucoes" name="instrucoes" rows="2" placeholder="Leia com atenção. Use caneta azul ou preta.">{{ v('instrucoes', p.instrucoes if p else '') }}</textarea>
         </div>
-        {{ campo_etiquetas('tags', v('tags', p.tags if p else ''), sugestoes, 'Tecle Enter para pôr cada uma. Servem para filtrar a lista de provas, e as questões novas criadas aqui já vêm com elas.') }}
+        {{ campo_etiquetas('tags', v('tags', p.tags if p else ''), sugestoes, 'Pressione Enter para adicionar. Novas questões criadas nesta prova herdam as etiquetas.') }}
       </div>
     </section>
 
     <section class="cartao">
-      <div class="cartao-cab"><div><h2>Para quem</h2><p class="ajuda">Cada aluno recebe uma versão com questões e alternativas embaralhadas.</p></div></div>
+      <div class="cartao-cab"><div><h2>Para quem</h2><p class="ajuda">Cada aluno recebe uma versão embaralhada.</p></div></div>
       <div class="corpo campos">
         <div class="escolhas">
           <label class="escolha"><input type="radio" name="destino" value="turma" {{ 'checked' if destino == 'turma' }} {{ 'disabled' if not turmas }}>
-            <span><strong>Uma turma cadastrada</strong><span class="ajuda">{{ 'O nome de cada aluno sai impresso no caderno.' if turmas else 'Você ainda não tem turmas.' }}</span></span></label>
+            <span><strong>Uma turma cadastrada</strong><span class="ajuda">{{ 'O nome de cada aluno é impresso no caderno.' if turmas else 'Nenhuma turma cadastrada.' }}</span></span></label>
           <label class="escolha"><input type="radio" name="destino" value="avulsas" {{ 'checked' if destino == 'avulsas' }}>
-            <span><strong>Folhas sem nome</strong><span class="ajuda">O aluno escreve o nome. Você escolhe quantas versões.</span></span></label>
+            <span><strong>Folhas sem nome</strong><span class="ajuda">Nome preenchido pelo aluno; número de versões à sua escolha.</span></span></label>
         </div>
         <div class="campo" data-destino="turma">
           <label for="turma_id">Turma</label>
@@ -85,15 +85,15 @@
     </section>
 
     <section class="cartao">
-      <div class="cartao-cab"><div><h2>Questões da prova</h2><p class="ajuda">A ordem aqui é a da versão original. Use as setas para reordenar.</p></div></div>
+      <div class="cartao-cab"><div><h2>Questões da prova</h2><p class="ajuda">Ordem da versão original.</p></div></div>
       <ul class="seletor-lista" id="na-prova">
         {% for pq, q in selecionadas %}{{ item_selecionado(q, '%g' % pq.peso, pq.fixa, loop.index) }}{% endfor %}
       </ul>
-      <p class="vazio ajuda {{ 'oculto' if selecionadas }}" id="na-prova-vazio" style="padding:28px">Nenhuma questão ainda. Adicione do banco logo abaixo.</p>
+      <p class="vazio ajuda {{ 'oculto' if selecionadas }}" id="na-prova-vazio" style="padding:28px">Nenhuma questão selecionada.</p>
     </section>
 
     <section class="cartao">
-      <div class="cartao-cab"><div><h2>Adicionar do banco</h2><p class="ajuda">Ou crie uma questão aqui mesmo: ela vai para o banco e já entra na prova.</p></div><button type="button" class="btn btn-sec btn-p" id="criar-questao">{{ icone('mais', 16) }}Nova questão</button></div>
+      <div class="cartao-cab"><div><h2>Adicionar do banco</h2><p class="ajuda">Questões criadas aqui são salvas no banco e incluídas na prova.</p></div><button type="button" class="btn btn-sec btn-p" id="criar-questao">{{ icone('mais', 16) }}Nova questão</button></div>
       <div class="banco-filtros {{ 'oculto' if not questoes }}">
         <label class="so-leitor" for="filtro">Filtrar questões</label>
         <input id="filtro" type="search" placeholder="Buscar no banco de questões">
@@ -105,7 +105,7 @@
       <ul class="seletor-lista banco-rolagem" id="banco">
         {% for q in questoes %}{% include "_item_banco.html" %}{% endfor %}
       </ul>
-      {% if not questoes %}<p class="vazio ajuda" style="padding:28px" id="banco-vazio">O banco está vazio. Use “Nova questão” para criar a primeira.</p>{% endif %}
+      {% if not questoes %}<p class="vazio ajuda" style="padding:28px" id="banco-vazio">O banco de questões está vazio.</p>{% endif %}
     </section>
 
     <section class="cartao">
@@ -123,10 +123,10 @@
               <input id="chave" class="input-mono" type="text" name="chave" required maxlength="16" autocomplete="off" spellcheck="false" pattern="[2-9A-HJKMNP-Za-hjkmnp-z\- ]{12,16}" title="12 letras e números, sem 0, O, 1, I e L" value="{{ v('chave', p.chave if p else chave_sugerida) }}">
               <button type="button" class="btn btn-sec btn-icone" id="nova-chave" aria-label="Gerar outro código" title="Gerar outro código" style="min-height:40px;width:40px">{{ icone('atualizar', 16) }}</button>
             </div>
-            <span class="ajuda">Protege o gabarito guardado no QR Code. O celular pede este código na primeira correção da prova.</span>
+            <span class="ajuda">Protege o gabarito cifrado no QR Code. Solicitado pelo celular na primeira correção.</span>
           </div>
         </div>
-        <label class="marcar"><input type="checkbox" name="embaralhar_questoes" {{ 'checked' if (campos.get('embaralhar_questoes') == 'on') or (not campos and (not p or p.embaralhar_questoes)) }}>{{ icone('embaralhar', 16) }}Embaralhar a ordem das questões <span class="ajuda">· as de posição fixa ficam no lugar</span></label>
+        <label class="marcar"><input type="checkbox" name="embaralhar_questoes" {{ 'checked' if (campos.get('embaralhar_questoes') == 'on') or (not campos and (not p or p.embaralhar_questoes)) }}>{{ icone('embaralhar', 16) }}Embaralhar a ordem das questões <span class="ajuda">· questões fixas mantêm a posição</span></label>
       </div>
     </section>
   </div>

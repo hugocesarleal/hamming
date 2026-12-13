@@ -82,7 +82,7 @@ fun TelaCamera() {
     if (!permitida) {
         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Corrigir com a câmera", style = MaterialTheme.typography.headlineSmall)
-            Text("O Hamming precisa da câmera para ler as folhas. Nada sai do celular.", color = Cores.suave)
+            Text("O Hamming usa a câmera para ler as folhas. As imagens não saem do aparelho.", color = Cores.suave)
             Button(onClick = { pedir.launch(Manifest.permission.CAMERA) }) { Text("Permitir câmera") }
         }
         return
@@ -212,11 +212,11 @@ private fun CameraAoVivo() {
 }
 
 private fun textoDoPasso(p: Passo?): String = when (p) {
-    null, Passo.SemFolha -> "Enquadre o gabarito, com os 4 quadrados pretos aparecendo."
-    is Passo.SemQr -> "Achei o gabarito. Aproxime um pouco para ler o QR Code."
-    is Passo.JaLida -> "Prova já corrigida. Coloque a próxima."
-    is Passo.ChaveErrada -> "O código digitado não abre esta prova."
-    is Passo.Lendo -> "Lendo… segure firme (${p.iguais}/${p.total})"
+    null, Passo.SemFolha -> "Enquadre o gabarito com os quatro marcadores visíveis."
+    is Passo.SemQr -> "Aproxime a câmera para ler o QR Code."
+    is Passo.JaLida -> "Folha já corrigida. Posicione a próxima."
+    is Passo.ChaveErrada -> "Código incorreto para esta prova."
+    is Passo.Lendo -> "Lendo… mantenha a câmera parada (${p.iguais}/${p.total})"
     is Passo.Pronta -> "Pronto!"
     is Passo.FaltaChave -> ""
 }
@@ -254,13 +254,13 @@ private fun PedirChave(passo: Passo.FaltaChave, aoConfirmar: (ByteArray) -> Unit
     Surface(color = Cores.cartao, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Prova nova", style = MaterialTheme.typography.titleMedium)
-            Text("Digite o código da prova (está no PDF do professor). Só é pedido uma vez.", color = Cores.suave)
+            Text("Informe o código da prova, impresso no PDF do professor.", color = Cores.suave)
             CampoChave(
                 codigo, { codigo = it; erro = null }, Modifier.fillMaxWidth(),
                 erro = erro != null, habilitado = !testando, aoCompletar = ::testar,
             )
             Text(
-                erro ?: if (testando) "Conferindo o código…" else "12 letras e números",
+                erro ?: if (testando) "Verificando o código…" else "12 letras e números",
                 color = if (erro != null) Cores.terracota else Cores.suave, fontSize = 13.sp,
             )
             Button(enabled = codigo.length == Qr.TAMANHO_CHAVE && !testando, onClick = { testar(codigo) }, modifier = Modifier.fillMaxWidth()) {

@@ -98,8 +98,7 @@ fun TelaGaleria() {
     ) {
         Text("Corrigir fotos da galeria", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Escolha uma foto ou várias (a turma inteira, até $MAXIMO_FOTOS de uma vez), com os 4 quadrados pretos aparecendo. " +
-                "O código da prova só é pedido na primeira vez.",
+            "Até $MAXIMO_FOTOS fotos por vez. Os quatro marcadores do gabarito devem estar visíveis.",
             color = Cores.suave,
         )
         OutlinedButton(enabled = !lendo, onClick = {
@@ -108,7 +107,7 @@ fun TelaGaleria() {
         }) { Text(if (itens.isEmpty()) "Escolher fotos" else "Trocar fotos") }
         Text("Código da prova", color = Cores.suave, fontSize = 13.sp)
         CampoChave(chave, { chave = it }, Modifier.fillMaxWidth(), focar = false)
-        Text("Pode deixar em branco se esta prova já foi corrigida neste celular.", color = Cores.suave, fontSize = 13.sp)
+        Text("Opcional para provas já corrigidas neste aparelho.", color = Cores.suave, fontSize = 13.sp)
         val prontos = itens.count { it is ItemLote.Ok || it is ItemLote.Falha }
         Button(
             enabled = itens.isNotEmpty() && (chave.isEmpty() || chave.length == Qr.TAMANHO_CHAVE) && !lendo,
@@ -142,7 +141,7 @@ fun TelaGaleria() {
                 Text(
                     buildString {
                         append("${ok.size} ${if (ok.size == 1) "folha corrigida" else "folhas corrigidas"}")
-                        if (falhas > 0) append(" · $falhas ${if (falhas == 1) "foto não deu" else "fotos não deram"}")
+                        if (falhas > 0) append(" · $falhas ${if (falhas == 1) "foto não lida" else "fotos não lidas"}")
                         if (ok.isNotEmpty()) append(" · média ${"%.1f".format(java.util.Locale("pt", "BR"), ok.map { it.nota }.average())}")
                     },
                     fontWeight = FontWeight.SemiBold,
@@ -157,7 +156,7 @@ fun TelaGaleria() {
                 }
             }
             if (itens.size == 1 && itens[0] is ItemLote.Ok) {
-                Text("Toque na linha para ver a correção.", color = Cores.suave, fontSize = 13.sp)
+                Text("Toque em uma folha para ver a correção.", color = Cores.suave, fontSize = 13.sp)
             }
         }
         Text("© 2026 Hugo Leal", color = Cores.suave, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
@@ -203,7 +202,7 @@ private fun abrirFoto(contexto: Context, uri: Uri): Bitmap {
     while (maxOf(limites.outWidth, limites.outHeight) / amostra > LADO_MAXIMO) amostra *= 2
     val opcoes = BitmapFactory.Options().apply { inSampleSize = amostra }
     return contexto.contentResolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, opcoes) }
-        ?: throw IllegalArgumentException("Não consegui abrir a foto.")
+        ?: throw IllegalArgumentException("Não foi possível abrir a foto.")
 }
 
 private fun corrigirFoto(contexto: Context, uri: Uri, senha: String): ItemLote = try {
@@ -217,7 +216,7 @@ private fun corrigirFoto(contexto: Context, uri: Uri, senha: String): ItemLote =
     val guardada = Chaves.da(pid)
     // o código digitado vale para a prova nova; folhas de provas já conhecidas usam o guardado
     val (dados, chave) = when {
-        senha.isEmpty() && guardada == null -> throw FolhaNaoEncontrada("Prova nova neste celular: digite o código da prova.")
+        senha.isEmpty() && guardada == null -> throw FolhaNaoEncontrada("Informe o código desta prova.")
         senha.isEmpty() -> Qr.decodificar(folha.textoQr, guardada!!) to guardada
         else -> {
             val digitada = Qr.derivarChave(Qr.formatarChave(senha), pid)
@@ -234,13 +233,13 @@ private fun corrigirFoto(contexto: Context, uri: Uri, senha: String): ItemLote =
     Historico.registrar(corrigida)
     ItemLote.Ok(uri, corrigida.idFolha, dados.nome, corrigida.resultado.nota)
 } catch (e: FolhaNaoEncontrada) {
-    ItemLote.Falha(uri, e.message ?: "Não achei a folha na foto.")
+    ItemLote.Falha(uri, e.message ?: "Gabarito não encontrado na foto.")
 } catch (e: ChaveIncorreta) {
     ItemLote.Falha(uri, "Código incorreto para esta prova.")
 } catch (e: ErroQr) {
-    ItemLote.Falha(uri, "O QR desta folha não é do Hamming: ${e.message}")
+    ItemLote.Falha(uri, "QR Code não reconhecido: ${e.message}")
 } catch (e: IllegalArgumentException) {
-    ItemLote.Falha(uri, e.message ?: "Não consegui ler a foto.")
+    ItemLote.Falha(uri, e.message ?: "Não foi possível ler a foto.")
 } catch (e: OutOfMemoryError) {
-    ItemLote.Falha(uri, "Foto grande demais para a memória do celular.")
+    ItemLote.Falha(uri, "Foto grande demais para este aparelho.")
 }

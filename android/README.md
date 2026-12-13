@@ -1,11 +1,11 @@
-# Hamming — app Android
+# Hamming para Android
 
-Projeto Android Studio (Kotlin). Abra a pasta `android/` no Android Studio.
+Projeto Gradle em Kotlin, aberto pela pasta `android/` no Android Studio.
 
-| Módulo | O que é |
+| Módulo | Conteúdo |
 |---|---|
-| `nucleo/` | Kotlin puro, sem Android: lê o QR GP1 (AES-256-GCM + PBKDF2), calcula `layout(q, a)`, lê a folha numa foto (`leitura/`) e corrige. Igual ao núcleo Python, conferido pelos vetores de `../spec/vetores/` e pelas fotos de `../spec/amostras/`. |
-| `app/` | O app: abre na câmera (CameraX) e corrige ao vivo, ou por uma foto da galeria; mostra a nota, a foto com as bolhas lidas e a tabela linha a linha. Guarda o código de cada prova (pedido em 12 caixinhas, só na primeira folha) e um histórico de correções agrupado por prova, com foto, que pode ser renomeado e apagado. |
+| `nucleo/` | Kotlin puro, sem dependências do Android: leitura do QR (AES-256-GCM e PBKDF2), layout da folha, leitura das bolhas numa foto (`leitura/`) e correção. Validado pelos mesmos vetores de `../spec/vetores/` usados no PC e pelas fotos de `../spec/amostras/`. |
+| `app/` | Interface em Jetpack Compose: correção pela câmera (CameraX) ou por fotos da galeria, códigos das provas, histórico, notas da turma, estatísticas por questão e exportação. |
 
 ## Testes
 
@@ -14,19 +14,18 @@ cd android
 .\gradlew :nucleo:test
 ```
 
-Os testes leem `spec/vetores/*.json` e as fotos de `spec/amostras/`. Se a spec mudar,
-regenere os vetores e as fotos no Python (dentro de `desktop/`: `python tests/gerar_vetores.py`
-e `python tests/gerar_amostras.py`) e rode os testes dos dois lados.
+Quando a especificação muda, regenere os vetores e as amostras no PC
+(`python tests/gerar_vetores.py` e `python tests/gerar_amostras.py`, em `desktop/`) e rode os
+testes dos dois lados.
 
-## Gerar o APK de teste
+## Build
 
 ```powershell
 cd android
 .\gradlew :app:assembleDebug
 ```
 
-O APK fica em `app/build/outputs/apk/debug/app-debug.apk`.
+Saída: `app/build/outputs/apk/debug/app-debug.apk`.
 
-Requisitos: JDK 17 (o Gradle 8.13 ainda não roda no JDK 25 que vem com o Android Studio;
-no Studio, escolha um JDK 17 em *Settings → Build Tools → Gradle → Gradle JDK*) e o
-Android SDK com a plataforma 36.
+Requer JDK 17 e Android SDK 36. O Gradle 8.13 não roda no JDK 25 do Android Studio: selecione
+um JDK 17 em *Settings → Build Tools → Gradle → Gradle JDK*.

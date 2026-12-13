@@ -9,7 +9,7 @@
     <h1>{{ 'Questão #' ~ q.id if editando else 'Nova questão' }}</h1>
   </div>
   {% if editando %}
-  <form method="post" action="/questoes/{{ q.id }}/excluir" data-titulo="Excluir esta questão?" data-confirmar="Ela sai do banco. Questões usadas em provas não podem ser excluídas.">
+  <form method="post" action="/questoes/{{ q.id }}/excluir" data-titulo="Excluir esta questão?" data-confirmar="A questão será removida do banco. Questões usadas em provas não podem ser excluídas.">
     <button class="btn btn-perigo">{{ icone('lixo', 16) }}Excluir</button>
   </form>
   {% endif %}
@@ -19,13 +19,13 @@
 <div class="grade-lateral">
   <div class="pilha">
     <section class="cartao">
-      <div class="cartao-cab"><div><h2>Tipo de questão</h2><p class="ajuda">Abertas vão sempre para o início do caderno e a nota é lançada no celular.</p></div></div>
+      <div class="cartao-cab"><div><h2>Tipo de questão</h2><p class="ajuda">Questões abertas ficam no início do caderno; a nota é lançada no celular.</p></div></div>
       <div class="corpo">
         <div class="escolhas tipos-questao" role="radiogroup" aria-label="Tipo de questão">
           {% for chave, nome in tipos.items() %}
           <label class="escolha"><input type="radio" name="tipo" value="{{ chave }}" {{ 'checked' if d.tipo == chave }}>
             <span class="tipo-icone tipo-{{ chave }}" aria-hidden="true">{{ {'multipla': 'A', 'vf': 'V F', 'associacao': 'a→1', 'ordenacao': '1 2 3', 'aberta': '✎'}[chave] }}</span>
-            <span><b>{{ nome }}</b><span class="ajuda">{{ {'multipla': 'Uma alternativa certa', 'vf': 'Uma afirmação, V ou F', 'associacao': 'Ligar coluna A à B', 'ordenacao': 'Pôr itens em sequência', 'aberta': 'Escrita, corrigida à mão'}[chave] }}</span></span>
+            <span><b>{{ nome }}</b><span class="ajuda">{{ {'multipla': 'Uma alternativa certa', 'vf': 'Uma afirmação, V ou F', 'associacao': 'Pares entre duas colunas', 'ordenacao': 'Itens em sequência', 'aberta': 'Escrita, corrigida à mão'}[chave] }}</span></span>
           </label>
           {% endfor %}
         </div>
@@ -37,7 +37,7 @@
       <div class="corpo campos">
         <div class="campo">
           <label for="enunciado" class="so-leitor">Enunciado</label>
-          <textarea id="enunciado" name="enunciado" rows="5" required placeholder="Escreva a pergunta…">{{ q.enunciado if q else '' }}</textarea>
+          <textarea id="enunciado" name="enunciado" rows="5" required placeholder="Enunciado">{{ q.enunciado if q else '' }}</textarea>
           <div class="ferramentas-texto">
             <div class="barra-formato" role="toolbar" aria-label="Formatação do texto">
               <button type="button" class="formato" data-formato="b" title="Negrito (Ctrl+B)" aria-label="Negrito"><b>B</b></button>
@@ -55,11 +55,11 @@
               </span>
             </div>
             <button type="button" class="btn btn-sec btn-p" id="abrir-formula"><span class="simbolo" aria-hidden="true">√x</span>Inserir fórmula</button>
-            <span class="ajuda">Selecione o texto e use os botões. Valem também nas alternativas e itens: clique no campo e depois aqui.</span>
+            <span class="ajuda">A formatação vale para o enunciado, as alternativas e os itens.</span>
           </div>
           <details class="ajuda avancado" {{ 'open' if q and q.markup }}><summary>Formatação avançada</summary>
             <label class="marcar"><input type="checkbox" name="markup" id="markup" {{ 'checked' if q and q.markup }}><span>Escrever em marcação Typst</span></label>
-            <p>Para quem já conhece o Typst: <code>*negrito*</code>, <code>_itálico_</code>, <code>$x^2$</code>. Com esta opção, fórmulas em LaTeX não são convertidas.</p>
+            <p>Sintaxe Typst: <code>*negrito*</code>, <code>_itálico_</code>, <code>$x^2$</code>. Nesse modo, fórmulas LaTeX não são convertidas.</p>
           </details>
         </div>
         <div class="campo">
@@ -69,7 +69,7 @@
             <div class="pilha" style="gap:8px">
               <label class="btn btn-sec btn-p" style="align-self:flex-start">{{ icone('imagem', 16) }}<span id="imagem-rotulo">{{ 'Trocar imagem' if q and q.imagem else 'Escolher imagem' }}</span>
                 <input type="file" name="imagem" id="imagem" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" class="so-leitor"></label>
-              <span class="ajuda">PNG ou JPG. No modo preto e branco o Hamming converte a imagem.</span>
+              <span class="ajuda">PNG ou JPG. Convertida automaticamente na impressão em preto e branco.</span>
               {% if q and q.imagem %}<label class="marcar ajuda"><input type="checkbox" name="remover_imagem" id="remover_imagem">Remover a imagem</label>{% endif %}
             </div>
           </div>
@@ -78,7 +78,7 @@
     </section>
 
     <section class="cartao" data-para="multipla">
-      <div class="cartao-cab"><div><h2>Alternativas</h2><p class="ajuda">Clique na letra para marcar a correta. Deixe em branco as que não usar.</p></div></div>
+      <div class="cartao-cab"><div><h2>Alternativas</h2><p class="ajuda">Marque a letra da alternativa correta. Alternativas vazias são ignoradas.</p></div></div>
       <div class="corpo">
         <div class="alternativas" id="alternativas">
           {% for l in d.alts %}
@@ -91,12 +91,12 @@
           {% endfor %}
         </div>
         <button type="button" class="btn btn-fantasma btn-p {{ 'oculto' if d.alts[5].texto }}" id="mais-alternativa" style="margin-top:10px">{{ icone('mais', 16) }}Alternativa F</button>
-        <p class="ajuda" style="margin-top:12px">{{ icone('cadeado', 14) }} <b>Fixa</b> mantém a alternativa no lugar quando as outras são embaralhadas. Útil para “Todas as anteriores”.</p>
+        <p class="ajuda" style="margin-top:12px">{{ icone('cadeado', 14) }} <b>Fixa</b> mantém a alternativa na posição original, como em “Todas as anteriores”.</p>
       </div>
     </section>
 
     <section class="cartao" data-para="vf">
-      <div class="cartao-cab"><div><h2>Resposta</h2><p class="ajuda">Escreva a afirmação no enunciado. No gabarito, o aluno marca V ou F.</p></div></div>
+      <div class="cartao-cab"><div><h2>Resposta</h2><p class="ajuda">A afirmação vai no enunciado; o aluno marca V ou F no gabarito.</p></div></div>
       <div class="corpo">
         <div class="escolhas" role="radiogroup" aria-label="A afirmação é">
           <label class="escolha"><input type="radio" name="vf" value="V" {{ 'checked' if d.vf == 'V' }}><span class="bolha">V</span><span><b>Verdadeira</b></span></label>
@@ -106,7 +106,7 @@
     </section>
 
     <section class="cartao" data-para="associacao">
-      <div class="cartao-cab"><div><h2>Colunas</h2><p class="ajuda">Para cada item da esquerda, escolha o número do par na direita. A direita pode ter opções a mais, para despistar.</p></div></div>
+      <div class="cartao-cab"><div><h2>Colunas</h2><p class="ajuda">Associe cada item da coluna A a uma opção da coluna B. A coluna B pode ter opções extras.</p></div></div>
       <div class="corpo grade-2 colunas-assoc">
         <div class="pilha" style="gap:8px">
           <span class="rotulo">Coluna A <span class="opcional">· itens</span></span>
@@ -134,7 +134,7 @@
     </section>
 
     <section class="cartao" data-para="ordenacao">
-      <div class="cartao-cab"><div><h2>Sequência correta</h2><p class="ajuda">Escreva os itens <b>na ordem certa</b>. O Hamming embaralha para o aluno; no gabarito ele marca a posição de cada item.</p></div></div>
+      <div class="cartao-cab"><div><h2>Sequência correta</h2><p class="ajuda">Cadastre os itens <b>na ordem correta</b>. Eles são embaralhados no caderno, e o aluno marca a posição de cada um.</p></div></div>
       <div class="corpo pilha" style="gap:8px">
         {% for t in d.passos %}
         <div class="alt">
@@ -142,17 +142,17 @@
           <input type="text" name="passo_{{ loop.index0 }}" value="{{ t }}" placeholder="{{ loop.index }}º item" aria-label="Item {{ loop.index }} da sequência">
         </div>
         {% endfor %}
-        <p class="ajuda">Deixe em branco os que não usar (mínimo 2).</p>
+        <p class="ajuda">Mínimo de 2 itens; campos vazios são ignorados.</p>
       </div>
     </section>
 
     <section class="cartao" data-para="aberta">
-      <div class="cartao-cab"><div><h2>Espaço para a resposta</h2><p class="ajuda">O aluno responde no caderno. Você corrige à mão e lança a nota no celular, depois da leitura da folha.</p></div></div>
+      <div class="cartao-cab"><div><h2>Espaço para a resposta</h2><p class="ajuda">Resposta escrita no caderno, corrigida à mão. A nota é lançada no celular após a leitura da folha.</p></div></div>
       <div class="corpo campos">
         <div class="campo" style="max-width:220px">
           <label for="linhas_resposta">Linhas no caderno</label>
           <input id="linhas_resposta" type="number" name="linhas_resposta" min="0" max="40" value="{{ d.linhas_resposta }}" class="input-mono">
-          <span class="ajuda">0 = sem linhas (um espaço em branco).</span>
+          <span class="ajuda">0 deixa um espaço em branco, sem linhas.</span>
         </div>
       </div>
     </section>
@@ -162,17 +162,17 @@
     <section class="cartao">
       <div class="cartao-cab"><h2>Ajustes</h2></div>
       <div class="corpo campos">
-        {{ campo_etiquetas('tags', q.tags if q else tags_iniciais, sugestoes, 'Tecle Enter para pôr cada uma. Servem para filtrar o banco e a escolha de questões da prova.') }}
+        {{ campo_etiquetas('tags', q.tags if q else tags_iniciais, sugestoes, 'Pressione Enter para adicionar.') }}
         <label class="marcar" id="campo-embaralhar"><input type="checkbox" name="embaralhar" {{ 'checked' if not q or q.embaralhar_alternativas }}>{{ icone('embaralhar', 16) }}<span id="rotulo-embaralhar">Embaralhar alternativas</span></label>
       </div>
       <div class="cartao-rodape">
-        <button type="submit" class="btn">{{ icone('check', 16) }}{{ 'Salvar e pôr na prova' if embutida else 'Salvar questão' }}</button>
+        <button type="submit" class="btn">{{ icone('check', 16) }}{{ 'Salvar e adicionar à prova' if embutida else 'Salvar questão' }}</button>
         {% if embutida %}<button type="button" class="btn btn-fantasma" onclick="parent.postMessage({hamming: 'cancelar'}, location.origin)">Cancelar</button>
         {% else %}<a class="btn btn-fantasma" href="/questoes">Cancelar</a>{% endif %}
       </div>
     </section>
     <section class="cartao">
-      <div class="cartao-cab"><div><h2>Prévia</h2><p class="ajuda">Como fica no caderno (sem embaralhar).</p></div></div>
+      <div class="cartao-cab"><div><h2>Prévia</h2><p class="ajuda">Como a questão aparece no caderno, sem embaralhamento.</p></div></div>
       <div class="corpo previa" id="previa" aria-live="polite"></div>
     </section>
   </aside>
@@ -200,7 +200,7 @@
       <label for="formula-latex">Código LaTeX</label>
       <textarea id="formula-latex" rows="3" class="input-mono" spellcheck="false" autocomplete="off" placeholder="\frac{1}{2} + x^2"></textarea>
     </div>
-    <label class="marcar"><input type="checkbox" id="formula-destacada"><span>Destacada, numa linha só para ela</span></label>
+    <label class="marcar"><input type="checkbox" id="formula-destacada"><span>Em destaque, em linha própria</span></label>
     <div class="formula-previa" id="formula-previa" aria-live="polite"><span class="suave">A fórmula aparece aqui.</span></div>
     <div class="linha-acoes">
       <button value="cancelar" class="btn btn-sec">Cancelar</button>
@@ -395,7 +395,7 @@
         if (campoLatex.value.trim() !== latex) return;
         quadro.textContent = '';
         const p = document.createElement('span'); p.className = 'erro-texto';
-        p.textContent = 'Não consegui ler: ' + e.message; quadro.appendChild(p);
+        p.textContent = 'Fórmula inválida: ' + e.message; quadro.appendChild(p);
       });
     }, 250);
   }

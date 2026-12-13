@@ -5,11 +5,11 @@
 <div class="cabecalho">
   <div>
     <h1>Turmas</h1>
-    <p class="meta">Com a turma cadastrada, cada caderno já sai com o nome do aluno.</p>
+    <p class="meta">Provas de turmas cadastradas trazem o nome de cada aluno impresso.</p>
   </div>
   <form method="post" action="/turmas" class="com-botao" style="min-width:min(420px,100%)">
     <label for="nome" class="so-leitor">Nome da nova turma</label>
-    <input id="nome" type="text" name="nome" placeholder="Nova turma, ex.: 1º A — Manhã" required>
+    <input id="nome" type="text" name="nome" placeholder="Nova turma (1º A — Manhã)" required>
     <button type="submit" class="btn">{{ icone('mais', 16) }}Criar</button>
   </form>
 </div>
@@ -25,7 +25,7 @@
 </div>
 {% else %}
 <section class="cartao">
-  {% call vazio('Nenhuma turma ainda', 'Crie uma turma acima e cole a lista de alunos. Sem turma, as folhas saem sem nome e o aluno escreve o dele.') %}{% endcall %}
+  {% call vazio('Nenhuma turma ainda', 'Cadastre uma turma para imprimir o nome de cada aluno nas provas.') %}{% endcall %}
 </section>
 {% endif %}
 {% endblock %}

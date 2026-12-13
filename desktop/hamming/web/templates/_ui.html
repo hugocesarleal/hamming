@@ -90,7 +90,7 @@
 
 {# Campo de etiquetas: fichas coloridas + caixa para escrever (Enter ou vírgula põe a etiqueta).
    O valor vai no campo escondido "tags", separado por vírgula. #}
-{% macro campo_etiquetas(id, valor, sugestoes, ajuda, exemplo='Escreva e tecle Enter') -%}
+{% macro campo_etiquetas(id, valor, sugestoes, ajuda, exemplo='Adicionar etiqueta') -%}
 <div class="campo campo-etiquetas" data-campo-etiquetas="{{ id }}" data-paleta="{{ paleta_etiquetas|join(',') }}">
   <label for="{{ id }}-texto">Etiquetas <span class="opcional">· opcional</span></label>
   <input type="hidden" id="{{ id }}" name="tags" value="{{ valor }}" data-etiquetas>
@@ -103,7 +103,7 @@
   <span class="ajuda">{{ ajuda }}</span>
   {% if sugestoes %}
   <div class="sugestoes-etiquetas" aria-label="Etiquetas já usadas">
-    <span class="ajuda">Clique para pôr:</span>
+    <span class="ajuda">Sugestões:</span>
     {% for t in sugestoes %}<button type="button" class="etiqueta etiqueta-cor etiqueta-botao" data-etiqueta="{{ t }}" data-cor="{{ cor_etiqueta(t) }}" style="--cor: {{ cor_etiqueta(t) }}">{{ marcador() }}{{ t }}</button>{% endfor %}
   </div>
   {% endif %}

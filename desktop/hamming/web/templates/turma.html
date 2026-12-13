@@ -8,7 +8,7 @@
     <h1>{{ turma.nome }}</h1>
     <p class="meta">{{ alunos|length }} {{ 'aluno' if alunos|length == 1 else 'alunos' }}</p>
   </div>
-  <form method="post" action="/turmas/{{ turma.id }}/excluir" data-titulo="Excluir a turma {{ turma.nome }}?" data-confirmar="Todos os alunos da turma também serão excluídos. As provas já impressas continuam podendo ser corrigidas no celular.">
+  <form method="post" action="/turmas/{{ turma.id }}/excluir" data-titulo="Excluir a turma {{ turma.nome }}?" data-confirmar="Os alunos da turma também serão excluídos. Provas já impressas continuam podendo ser corrigidas.">
     <button class="btn btn-perigo">{{ icone('lixo', 16) }}Excluir turma</button>
   </form>
 </div>
@@ -25,7 +25,7 @@
         <td class="num">{{ '%02d' % a.numero if a.numero else '—' }}</td>
         <td>{{ a.nome }}</td>
         <td class="direita">
-          <form method="post" action="/turmas/{{ turma.id }}/alunos/{{ a.id }}/excluir" data-titulo="Remover {{ a.nome }}?" data-confirmar="O aluno sai da turma. Provas futuras não terão a folha dele." data-botao="Remover">
+          <form method="post" action="/turmas/{{ turma.id }}/alunos/{{ a.id }}/excluir" data-titulo="Remover {{ a.nome }}?" data-confirmar="O aluno não fará parte das próximas provas desta turma." data-botao="Remover">
             <button class="btn btn-fantasma btn-icone" aria-label="Remover {{ a.nome }}" title="Remover">{{ icone('x', 16) }}</button>
           </form>
         </td>
@@ -34,7 +34,7 @@
       </tbody>
     </table>
     {% else %}
-      {% call vazio('Turma sem alunos', 'Cole a lista ao lado, um aluno por linha. Dá para copiar direto da planilha.') %}{% endcall %}
+      {% call vazio('Turma sem alunos', 'Adicione os alunos ao lado, um por linha.') %}{% endcall %}
     {% endif %}
   </section>
 
@@ -46,7 +46,7 @@
           <div class="campo">
             <label for="alunos">Um aluno por linha</label>
             <textarea id="alunos" name="alunos" rows="9" placeholder="1 - Ana Souza&#10;2 - Bruno Lima&#10;Carla Dias"></textarea>
-            <span class="ajuda">Pode colar da planilha. “12 - Nome” usa 12 como número da chamada; sem número, o Hamming continua a contagem.</span>
+            <span class="ajuda">Um aluno por linha; aceita colar de planilhas. Em “12 - Nome”, 12 é o número da chamada; sem número, a numeração continua em sequência.</span>
           </div>
         </div>
         <div class="cartao-rodape">

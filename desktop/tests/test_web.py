@@ -110,7 +110,7 @@ def test_fluxo_completo_ate_o_pdf(cliente, engine):
 
 def test_prova_sem_questoes_mostra_erro(cliente):
     r = cliente.post("/provas/nova", data={"titulo": "Vazia", "chave": "K7QM-2XPA-9TRD", "versoes": "3"})
-    assert "Escolha pelo menos uma questão" in r.text
+    assert "Selecione ao menos uma questão" in r.text
 
 
 def test_questao_em_prova_nao_pode_ser_excluida(cliente, engine):
@@ -176,7 +176,7 @@ def test_prova_so_com_abertas_e_recusada(cliente, engine):
     cliente.post("/questoes/nova", data={"tipo": "aberta", "enunciado": "Explique."})
     qid = _ids(engine)["aberta"]
     r = cliente.post("/provas/nova", data={"titulo": "P", "chave": "K7QM-2XPA-9TRD", "versoes": "1", "destino": "avulsas", f"q_{qid}": "on"})
-    assert "pelo menos uma questão de marcar" in r.text
+    assert "ao menos uma questão objetiva" in r.text
 
 
 def test_chave_fora_do_formato_e_recusada(cliente, sessao):
@@ -260,12 +260,12 @@ def test_etiquetas_em_provas_e_questoes(cliente, engine):
 def test_nova_questao_dentro_da_prova(cliente, engine):
     # o formulário abre sem a barra do site e já com as etiquetas da prova
     form = cliente.get("/questoes/nova", params={"embutida": "1", "tags": "sistemas digitais, ,bimestre 1"}).text
-    assert 'class="barra"' not in form and "Salvar e pôr na prova" in form
+    assert 'class="barra"' not in form and "Salvar e adicionar à prova" in form
     assert 'value="sistemas digitais, bimestre 1"' in form
     assert 'action="/questoes/nova?embutida=1"' in form
     # erro de validação continua dentro da janela
     r = cliente.post("/questoes/nova?embutida=1", data={"enunciado": "", "correta": "0", "alt_0": "a", "alt_1": "b"})
-    assert r.status_code == 200 and 'class="barra"' not in r.text and "Escreva o enunciado" in r.text
+    assert r.status_code == 200 and 'class="barra"' not in r.text and "Informe o enunciado" in r.text
     # ao salvar, a página avisa a prova em vez de ir para o banco
     r = cliente.post("/questoes/nova?embutida=1", data={"enunciado": "Quantos estados tem um flip-flop?",
                      "correta": "1", "alt_0": "1", "alt_1": "2", "alt_2": "3", "tags": "sistemas digitais"})
@@ -346,7 +346,7 @@ def test_gerenciar_etiquetas(cliente, engine):
     assert cliente.post("/etiquetas/cor", data={"nome": "bimestre 1", "cor": "verde"}, follow_redirects=False).status_code == 303
     # renomear para um nome que já existe junta as duas (fica a cor da que já existia)
     r = cliente.post("/etiquetas/renomear", data={"nome": "algebra linear", "novo": " ALGEBRA "}, follow_redirects=False)
-    assert "juntada" in unquote(r.headers["location"])
+    assert "unida a" in unquote(r.headers["location"])
     with Session(engine) as s:
         assert s.get(Questao, q2.id).tags == "ALGEBRA, bimestre 1"
         assert s.get(EtiquetaCor, "algebra linear") is None and s.get(EtiquetaCor, "algebra").cor == "#1F5FAD"

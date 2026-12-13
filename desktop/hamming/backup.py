@@ -79,7 +79,7 @@ def _http(metodo: str, url: str, corpo: dict | None, cabecalhos: dict) -> tuple[
         except ValueError:
             return erro.code, {"message": texto.decode(errors="replace")}
     except (urllib.error.URLError, TimeoutError) as erro:
-        raise ErroGitHub("Não consegui falar com o GitHub. Confira a conexão com a internet.") from erro
+        raise ErroGitHub("Não foi possível conectar ao GitHub. Verifique a conexão com a internet.") from erro
 
 
 def _sha_git(conteudo: bytes) -> str:
@@ -90,9 +90,9 @@ def _sha_git(conteudo: bytes) -> str:
 class ClienteGitHub:
     def __init__(self, token: str, repo: str, transporte: Transporte | None = None):
         if not REPO_VALIDO.match(repo or ""):
-            raise ErroGitHub("Escreva o repositório como dono/nome, por exemplo hugoleal/questoes.")
+            raise ErroGitHub("Informe o repositório no formato usuario/nome.")
         if not (token or "").strip():
-            raise ErroGitHub("Cole o token de acesso do GitHub.")
+            raise ErroGitHub("Informe o token de acesso do GitHub.")
         self.token = token.strip()
         self.repo = repo
         self._enviar = transporte or _http
@@ -110,11 +110,11 @@ class ClienteGitHub:
         if status < 300 or status in aceitar:
             return status, resposta if isinstance(resposta, dict) else {"itens": resposta}
         if status == 401:
-            raise ErroGitHub("O GitHub recusou o token. Ele pode ter expirado: gere outro e cole aqui.")
+            raise ErroGitHub("Token recusado pelo GitHub. Ele pode ter expirado.")
         if status == 404:
-            raise ErroGitHub(f"Não encontrei o repositório {self.repo}, ou o token não tem acesso a ele.")
+            raise ErroGitHub(f"Repositório {self.repo} não encontrado ou sem acesso pelo token.")
         if status == 403:
-            raise ErroGitHub("O token não tem permissão para gravar neste repositório "
+            raise ErroGitHub("O token não tem permissão de escrita neste repositório "
                              "(precisa de “Contents: Read and write”).")
         mensagem = resposta.get("message", "") if isinstance(resposta, dict) else ""
         raise ErroGitHub(f"O GitHub respondeu com erro {status}. {mensagem}".strip())
@@ -124,8 +124,8 @@ class ClienteGitHub:
         """Dados do repositório; recusa repositório público."""
         _, info = self._api("GET", f"/repos/{self.repo}")
         if not info.get("private"):
-            raise ErroGitHub(f"O repositório {self.repo} é público. Use um repositório privado: "
-                             "as questões têm as respostas certas.")
+            raise ErroGitHub(f"O repositório {self.repo} é público. Use um repositório privado, "
+                             "pois o backup contém os gabaritos.")
         return info
 
     def _ramo(self) -> str:
@@ -308,13 +308,13 @@ def ler_zip(dados: bytes) -> dict[str, bytes]:
     try:
         z = zipfile.ZipFile(io.BytesIO(dados))
     except zipfile.BadZipFile as erro:
-        raise ErroArquivo("Este arquivo não é um backup do Hamming (.zip).") from erro
+        raise ErroArquivo("O arquivo não é um backup do Hamming.") from erro
     infos = [i for i in z.infolist() if not i.is_dir() and (i.filename.startswith(PASTAS) or i.filename == ARQ_ETIQUETAS)]
     if sum(i.file_size for i in infos) > LIMITE_ZIP:
-        raise ErroArquivo("O backup é grande demais.")
+        raise ErroArquivo("O arquivo excede o tamanho máximo de backup.")
     arquivos = {i.filename: z.read(i) for i in infos}
     if not any(c.startswith(PASTA_QUESTOES) for c in arquivos):
-        raise ErroArquivo("Este arquivo não tem questões do Hamming.")
+        raise ErroArquivo("O arquivo não contém questões do Hamming.")
     return arquivos
 
 

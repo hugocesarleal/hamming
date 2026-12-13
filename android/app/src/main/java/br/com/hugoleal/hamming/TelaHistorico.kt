@@ -103,8 +103,8 @@ fun TelaHistorico() {
     if (grupos.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Histórico", style = MaterialTheme.typography.headlineSmall)
-            Text("As provas que você corrigir pela câmera ou pela galeria aparecem aqui, com a nota e a correção de cada linha.", color = Cores.suave)
-            Text("Trocou de celular? Traga o histórico exportado do aparelho antigo.", color = Cores.suave)
+            Text("As correções feitas pela câmera ou pela galeria aparecem aqui.", color = Cores.suave)
+            Text("Para trazer correções de outro aparelho, importe o histórico exportado.", color = Cores.suave)
             ExportarImportar(temRegistros = false)
         }
         return
@@ -153,7 +153,7 @@ fun TelaHistorico() {
             onDismissRequest = { renomeando = null },
             title = { Text("Nome da prova") },
             text = {
-                OutlinedTextField(nome, { nome = it }, singleLine = true, placeholder = { Text("Ex.: Matemática — 1º bimestre") })
+                OutlinedTextField(nome, { nome = it }, singleLine = true, placeholder = { Text("Matemática — 1º bimestre") })
             },
             confirmButton = { TextButton(onClick = { Historico.renomearProva(prova, nome); renomeando = null }) { Text("Salvar") } },
             dismissButton = { TextButton(onClick = { renomeando = null }) { Text("Cancelar") } },
@@ -195,7 +195,7 @@ fun DetalheDoHistorico(r: Registro, voltar: () -> Unit, volta: String) {
             Text("corrigida em ${DIA_HORA.format(Date(r.quando))}", color = Cores.suave, fontSize = 13.sp)
         }
         if (folha == null) {
-            Text("A foto desta correção não está mais no celular.", color = Cores.terracota)
+            Text("A foto desta correção não está mais disponível.", color = Cores.terracota)
         } else {
             ResumoDaNota(folha)
             DetalhesDaFolha(folha)
@@ -208,7 +208,7 @@ fun DetalheDoHistorico(r: Registro, voltar: () -> Unit, volta: String) {
         AlertDialog(
             onDismissRequest = { apagar = false },
             title = { Text("Apagar esta correção?") },
-            text = { Text("Ela sai do histórico deste celular. Para ter a nota de novo, basta corrigir a prova outra vez.") },
+            text = { Text("A correção será removida do histórico deste aparelho.") },
             confirmButton = { TextButton(onClick = { apagar = false; Historico.apagar(r); voltar() }) { Text("Apagar", color = Cores.terracota) } },
             dismissButton = { TextButton(onClick = { apagar = false }) { Text("Cancelar") } },
         )
@@ -238,15 +238,15 @@ private fun NotasDaProva(prova: String, lista: List<Registro>, voltar: () -> Uni
                     color = Cores.suave,
                 )
                 if (repetidos.isNotEmpty()) {
-                    Text("Há alunos corrigidos mais de uma vez (marcados abaixo). Confira e apague a correção que sobrar.", color = Cores.terracota)
+                    Text("Há alunos com mais de uma correção, marcados abaixo. Apague as duplicadas.", color = Cores.terracota)
                 }
                 val semNome = lista.count { it.nome == null }
                 if (semNome > 0) {
-                    Text("$semNome ${if (semNome == 1) "folha" else "folhas"} sem nome: abra e toque em Escrever nome.", color = Cores.terracota)
+                    Text("$semNome ${if (semNome == 1) "folha" else "folhas"} sem nome.", color = Cores.terracota)
                 }
                 val pendentes = lista.count { it.resultado.abertasPendentes }
                 if (pendentes > 0) {
-                    Text("$pendentes ${if (pendentes == 1) "folha" else "folhas"} com questões abertas ainda sem nota.", color = Cores.terracota)
+                    Text("$pendentes ${if (pendentes == 1) "folha" else "folhas"} com questões abertas sem nota.", color = Cores.terracota)
                 }
                 Button(
                     onClick = { compartilharNotas(contexto, nomeProva, lista) },
@@ -337,8 +337,8 @@ private fun ExportarImportar(temRegistros: Boolean) {
             aviso = withContext(Dispatchers.IO) {
                 runCatching {
                     contexto.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(texto.toByteArray()) }
-                    "Histórico exportado. Guarde o arquivo em lugar seguro: ele tem as respostas das provas e os códigos."
-                }.getOrElse { "Não consegui gravar o arquivo." }
+                    "Histórico exportado. O arquivo contém gabaritos e códigos das provas: armazene-o em local seguro."
+                }.getOrElse { "Não foi possível salvar o arquivo." }
             }
         }
     }
@@ -349,10 +349,10 @@ private fun ExportarImportar(temRegistros: Boolean) {
                 runCatching { contexto.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
             }
             aviso = when {
-                texto == null -> "Não consegui abrir o arquivo."
+                texto == null -> "Não foi possível abrir o arquivo."
                 else -> try {
                     val n = Historico.importar(texto)
-                    if (n == 0) "Nada a trazer: essas folhas já estavam neste celular." else "$n ${if (n == 1) "folha trazida" else "folhas trazidas"} para o histórico."
+                    if (n == 0) "Nenhuma correção nova no arquivo." else "$n ${if (n == 1) "folha importada" else "folhas importadas"} para o histórico."
                 } catch (e: IllegalArgumentException) {
                     e.message
                 }

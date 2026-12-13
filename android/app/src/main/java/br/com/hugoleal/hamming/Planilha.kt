@@ -39,7 +39,7 @@ fun planilhaDeNotas(lista: List<Registro>): String {
     fun campo(v: String) = if (v.any { it == ';' || it == '"' || it == '\n' }) "\"" + v.replace("\"", "\"\"") + "\"" else v
     fun num(v: Double) = "%.2f".format(BR, v)
     val linhas = mutableListOf(
-        listOf("Aluno", "Turma", "Versão", "Nota", "Nota máxima", "Linhas certas", "Linhas", "Abertas sem nota", "Corrigida à mão", "Corrigida em"),
+        listOf("Aluno", "Turma", "Versão", "Nota", "Nota máxima", "Linhas certas", "Linhas", "Abertas sem nota", "Ajuste manual", "Corrigida em"),
     )
     for (r in emOrdemDeNome(lista)) {
         val res = r.resultado

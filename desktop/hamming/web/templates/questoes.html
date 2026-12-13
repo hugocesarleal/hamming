@@ -49,9 +49,9 @@
     </a>
     {% endfor %}
   {% elif busca or tag or tipo %}
-    {% call vazio('Nada encontrado', 'Nenhuma questão corresponde a esse filtro. Maiúsculas e acentos não fazem diferença.') %}<a class="btn btn-sec" href="/questoes">Limpar filtro</a>{% endcall %}
+    {% call vazio('Nada encontrado', 'Nenhuma questão corresponde ao filtro.') %}<a class="btn btn-sec" href="/questoes">Limpar filtro</a>{% endcall %}
   {% else %}
-    {% call vazio('O banco está vazio', 'As questões ficam guardadas aqui e podem ser usadas em quantas provas você quiser.') %}
+    {% call vazio('O banco está vazio', 'Questões cadastradas aqui podem ser usadas em qualquer prova.') %}
       <a class="btn" href="/questoes/nova">{{ icone('mais', 16) }}Cadastrar a primeira</a>
     {% endcall %}
   {% endif %}

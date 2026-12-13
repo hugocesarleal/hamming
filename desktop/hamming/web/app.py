@@ -187,11 +187,11 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
     async def criar_turma(request: Request, s: Session = Depends(sessao)):
         nome = str((await request.form()).get("nome", "")).strip()
         if not nome:
-            return _ir("/turmas", "Dê um nome para a turma.", erro=True)
+            return _ir("/turmas", "Informe o nome da turma.", erro=True)
         t = Turma(nome=nome)
         s.add(t)
         s.commit()
-        return _ir(f"/turmas/{t.id}", "Turma criada. Agora cadastre os alunos.")
+        return _ir(f"/turmas/{t.id}", "Turma criada.")
 
     @app.get("/turmas/{tid}", response_class=HTMLResponse)
     def turma(tid: int, request: Request, s: Session = Depends(sessao)):
@@ -275,13 +275,13 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
     def _msg_restaurado(r, origem: str):
         """origem: "arquivo" ou "GitHub"."""
         if not r.questoes:
-            return _ir("/backup", f"O {origem} ainda não tem questões do Hamming.", erro=True)
-        aviso = (f" {r.provas_incompletas} {'prova não veio' if r.provas_incompletas == 1 else 'provas não vieram'}"
-                 " porque falta alguma questão dela no backup.") if r.provas_incompletas else ""
+            return _ir("/backup", f"Nenhuma questão do Hamming encontrada no {origem}.", erro=True)
+        aviso = (f" {r.provas_incompletas} {'prova ignorada' if r.provas_incompletas == 1 else 'provas ignoradas'}"
+                 " por questões ausentes no backup.") if r.provas_incompletas else ""
         if not r.resumo():
-            return _ir("/backup", f"Nada a trazer: tudo o que está no {origem} já está neste computador.{aviso}")
-        return _ir("/backup", f"Trazido do {origem}: {r.resumo()}"
-                              + (f" ({r.repetidas} {'questão já existia' if r.repetidas == 1 else 'questões já existiam'} aqui)." if r.repetidas else ".")
+            return _ir("/backup", f"Nenhum item novo no {origem}.{aviso}")
+        return _ir("/backup", f"Restaurado do {origem}: {r.resumo()}"
+                              + (f" ({r.repetidas} {'questão já existente' if r.repetidas == 1 else 'questões já existentes'})." if r.repetidas else ".")
                               + aviso)
 
     @app.get("/backup/arquivo")
@@ -313,7 +313,7 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
             return _ir("/backup", str(erro), erro=True)
         salvar_preferencia(s, "github_repo", repo)
         salvar_preferencia(s, "github_token", token)
-        return _ir("/backup", f"Conectado ao repositório privado {repo}. Agora é só fazer o backup.")
+        return _ir("/backup", f"Conectado ao repositório privado {repo}.")
 
     @app.post("/backup/desconectar")
     def desconectar_github(s: Session = Depends(sessao)):
@@ -329,8 +329,8 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
         quando = datetime.now().strftime("%d/%m/%Y às %H:%M")
         salvar_preferencia(s, "github_ultimo", quando)
         if not r.mudancas:
-            return _ir("/backup", "O GitHub já estava em dia: nada mudou desde o último backup.")
-        return _ir("/backup", f"Backup feito: {r.questoes} {'questão' if r.questoes == 1 else 'questões'} e as provas no GitHub "
+            return _ir("/backup", "O backup no GitHub já está atualizado.")
+        return _ir("/backup", f"Backup concluído: {r.questoes} {'questão' if r.questoes == 1 else 'questões'} e provas "
                               f"({r.mudancas} {'arquivo atualizado' if r.mudancas == 1 else 'arquivos atualizados'}).")
 
     @app.post("/backup/restaurar")
@@ -497,7 +497,7 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
         rascunho.tags = juntar_etiquetas(str(form.get("tags", "")))
 
         if not enunciado:
-            problema = "Escreva o enunciado."
+            problema = "Informe o enunciado."
         if not problema and markup:
             for trecho in [enunciado, *(a.texto for a in linhas if d["tipo"] != "vf")]:
                 falha = validar_markup(trecho)
@@ -515,7 +515,7 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
         if arquivo is not None and getattr(arquivo, "filename", ""):
             ext = Path(arquivo.filename).suffix.lower()
             if ext not in EXTENSOES_IMAGEM:
-                return _form_questao(request, s, rascunho, d, erro="Use uma imagem PNG, JPG, GIF, WEBP ou BMP.")
+                return _form_questao(request, s, rascunho, d, erro="Formato de imagem não suportado. Use PNG, JPG, GIF, WEBP ou BMP.")
             nome = f"{uuid.uuid4().hex}{ext}"
             (pasta_imagens() / nome).write_bytes(await arquivo.read())
             rascunho.imagem = nome
@@ -547,7 +547,7 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
         q = obter(s, Questao, qid)
         usos = s.exec(select(ProvaQuestao).where(ProvaQuestao.questao_id == qid)).all()
         if usos:
-            return _ir(f"/questoes/{qid}", "Esta questão está em uma prova. Tire-a da prova antes de excluir.", erro=True)
+            return _ir(f"/questoes/{qid}", "Esta questão está em uma prova e não pode ser excluída.", erro=True)
         for a in alternativas_de(s, qid):
             s.delete(a)
         s.delete(q)
@@ -678,20 +678,20 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
 
         problema = None
         if not titulo:
-            problema = "Dê um título para a prova."
+            problema = "Informe o título da prova."
         elif not escolhidas:
-            problema = "Escolha pelo menos uma questão."
+            problema = "Selecione ao menos uma questão."
         elif not chave:
             problema = ("O código da prova tem 12 letras e números (sem 0, O, 1, I e L), "
                         "como K7QM-2XPA-9TRD. Use o botão ao lado para gerar um.")
         elif nota_maxima <= 0 or versoes < 1 or versoes > 500:
             problema = "Nota máxima deve ser maior que zero e versões entre 1 e 500."
         elif form.get("destino") == "turma" and turma_id is None:
-            problema = "Escolha a turma, ou marque “Folhas sem nome”."
+            problema = "Selecione uma turma ou a opção “Folhas sem nome”."
         elif any(not (sel.peso > 0) for sel in selecao.values()):
             problema = "Os pesos devem ser maiores que zero."
         elif all(s.get(Questao, qid).tipo == "aberta" for qid in escolhidas):
-            problema = "Inclua pelo menos uma questão de marcar na folha (as abertas são corrigidas à mão)."
+            problema = "A prova precisa de ao menos uma questão objetiva."
         else:
             linhas_folha, alternativas = necessidades_folha(s, escolhidas)
             if linhas_folha > L.capacidade(alternativas):
@@ -800,14 +800,14 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
             E_tags.renomear(s, de, para)
         except ValueError as erro:
             return _ir("/etiquetas", str(erro), erro=True)
-        return _ir("/etiquetas", f"“{de}” foi juntada com “{para}”." if juntou else f"Etiqueta renomeada para “{para}”.")
+        return _ir("/etiquetas", f"“{de}” unida a “{para}”." if juntou else f"Etiqueta renomeada para “{para}”.")
 
     @app.post("/etiquetas/apagar")
     async def apagar_etiqueta(request: Request, s: Session = Depends(sessao)):
         form = await request.form()
         nome = str(form.get("nome", ""))
         n = E_tags.apagar(s, nome)
-        return _ir("/etiquetas", f"Etiqueta “{nome}” tirada de {n} {'item' if n == 1 else 'itens'}.")
+        return _ir("/etiquetas", f"Etiqueta “{nome}” removida de {n} {'item' if n == 1 else 'itens'}.")
 
     @app.post("/provas/{pid}/duplicar")
     def duplicar_prova(pid: int, s: Session = Depends(sessao)):
@@ -821,7 +821,7 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
         for pq in s.exec(select(ProvaQuestao).where(ProvaQuestao.prova_id == pid).order_by(ProvaQuestao.ordem)).all():
             s.add(ProvaQuestao(prova_id=nova.id, questao_id=pq.questao_id, ordem=pq.ordem, peso=pq.peso, fixa=pq.fixa))
         s.commit()
-        return _ir(f"/provas/{nova.id}/editar", "Prova duplicada, com código e embaralhamento novos. Ajuste o título e a turma.")
+        return _ir(f"/provas/{nova.id}/editar", "Prova duplicada com novo código e embaralhamento.")
 
     @app.post("/provas/{pid}/excluir")
     def excluir_prova(pid: int, s: Session = Depends(sessao)):
@@ -878,7 +878,7 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
     def procurar_atualizacao_agora():
         atualizador.procurar()
         if atualizador.estado == "erro":
-            return _ir("/atualizacao", atualizador.erro or "Não consegui procurar.", erro=True)
+            return _ir("/atualizacao", atualizador.erro or "Não foi possível verificar atualizações.", erro=True)
         return _ir("/atualizacao")
 
     @app.post("/atualizacao/baixar")
@@ -889,21 +889,21 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
     @app.post("/atualizacao/instalar", response_class=HTMLResponse)
     def instalar_atualizacao():
         if not atualizador.abrir_instalador():
-            return _ir("/atualizacao", "Baixe o instalador antes.", erro=True)
+            return _ir("/atualizacao", "Baixe o instalador primeiro.", erro=True)
         if instalado():
             # fecha este Hamming para o instalador poder trocar os arquivos
             parar = getattr(app.state, "encerrar", None)
             if parar:
                 parar()
             return HTMLResponse(PAGINA_INSTALANDO)
-        return _ir("/atualizacao", "O instalador foi aberto. Siga os passos na janela dele.")
+        return _ir("/atualizacao", "Instalador aberto.")
 
     @app.post("/atualizacao/opcoes")
     async def opcoes_atualizacao(request: Request, s: Session = Depends(sessao)):
         form = await request.form()
         if "pular" in form:
             salvar_preferencia(s, "atualizacao_pular", str(form.get("pular") or ""))
-            return _ir("/", "Tudo bem: não aviso mais sobre esta versão. Ela continua em Atualizações, no rodapé.")
+            return _ir("/", "Esta versão não será mais notificada. Ela continua disponível em Atualizações.")
         salvar_preferencia(s, "atualizacao_auto", "1" if form.get("auto") == "on" else "0")
         return _ir("/atualizacao", "Preferência salva.")
 
@@ -931,9 +931,8 @@ PAGINA_INSTALANDO = """<!DOCTYPE html>
 place-items:center;min-height:90vh;margin:0}main{max-width:440px;text-align:center}
 h1{font-family:Georgia,serif;color:#1E3A2F}p{color:#5C6660;line-height:1.5}</style></head>
 <body><main><h1>Atualizando o Hamming</h1>
-<p>O instalador da versão nova foi aberto: siga os passos na janela dele. Este Hamming foi
-fechado para os arquivos poderem ser trocados. Suas provas e questões ficam como estão.</p>
-<p>No fim, deixe marcado <strong>Abrir o Hamming agora</strong>. Pode fechar esta aba.</p></main></body></html>
+<p>Conclua a instalação na janela do instalador. Seus dados são preservados.</p>
+<p>Esta aba pode ser fechada.</p></main></body></html>
 """
 
 
@@ -943,5 +942,4 @@ PAGINA_ENCERRADO = """<!DOCTYPE html>
 place-items:center;min-height:90vh;margin:0}main{max-width:420px;text-align:center}
 h1{font-family:Georgia,serif;color:#1E3A2F}p{color:#5C6660;line-height:1.5}</style></head>
 <body><main><h1>O Hamming foi encerrado</h1>
-<p>Pode fechar esta aba. Para abrir de novo, use o atalho da área de trabalho ou o
-<b>Iniciar Hamming</b>.</p></main></body></html>"""
+<p>Esta aba pode ser fechada.</p></main></body></html>"""

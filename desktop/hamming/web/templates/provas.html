@@ -45,9 +45,9 @@
   </table>
   </div>
   {% elif busca or turma or tag %}
-    {% call vazio('Nada encontrado', 'Nenhuma prova corresponde a esse filtro. Maiúsculas e acentos não fazem diferença.') %}<a class="btn btn-sec" href="/provas">Limpar filtro</a>{% endcall %}
+    {% call vazio('Nada encontrado', 'Nenhuma prova corresponde ao filtro.') %}<a class="btn btn-sec" href="/provas">Limpar filtro</a>{% endcall %}
   {% else %}
-    {% call vazio('Nenhuma prova ainda', 'Escolha questões do banco, defina a turma e gere o PDF. Cada aluno recebe uma versão embaralhada.') %}
+    {% call vazio('Nenhuma prova ainda', 'Selecione questões do banco, escolha a turma e gere um PDF com uma versão por aluno.') %}
       <a class="btn" href="/provas/nova">{{ icone('mais', 16) }}Criar a primeira prova</a>
     {% endcall %}
   {% endif %}

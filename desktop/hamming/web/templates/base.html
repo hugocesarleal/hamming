@@ -51,14 +51,14 @@
     {% endif %}
     {% if novidade and not embutida and request.url.path != '/atualizacao' %}
     <div class="avisos aviso-versao" data-versao="{{ novidade.versao }}" hidden>
-      <div class="aviso aviso-info" role="status">{{ icone('baixar') }}<p>Saiu a versão <strong>{{ novidade.versao }}</strong> do Hamming. <a href="/atualizacao">Ver as novidades e baixar</a></p><button type="button" class="aviso-fechar" aria-label="Fechar aviso">{{ icone('x', 16) }}</button></div>
+      <div class="aviso aviso-info" role="status">{{ icone('baixar') }}<p>Hamming <strong>{{ novidade.versao }}</strong> disponível. <a href="/atualizacao">Ver detalhes</a></p><button type="button" class="aviso-fechar" aria-label="Fechar aviso">{{ icone('x', 16) }}</button></div>
     </div>
     {% endif %}
     {% block conteudo %}{% endblock %}
   </main>
 
   {% if not embutida %}<footer class="rodape"><div><span>{{ nome }} · {{ copyright }}</span><span class="rodape-dir"><a class="link-rodape link-rodape-a" href="/backup">Backup</a><a class="link-rodape link-rodape-a" href="/atualizacao">Atualizações</a><span class="mono">versão {{ versao }}</span>
-    <form method="post" action="/encerrar" data-titulo="Encerrar o Hamming?" data-confirmar="O programa fecha neste computador. Suas provas e questões ficam salvas. Para abrir de novo, use o atalho." data-botao="Encerrar"><button type="submit" class="link-rodape">Encerrar o Hamming</button></form></span></div></footer>{% endif %}
+    <form method="post" action="/encerrar" data-titulo="Encerrar o Hamming?" data-confirmar="Seus dados permanecem salvos." data-botao="Encerrar"><button type="submit" class="link-rodape">Encerrar o Hamming</button></form></span></div></footer>{% endif %}
 
   <dialog id="confirmar" class="dialogo" aria-labelledby="confirmar-titulo">
     <form method="dialog">

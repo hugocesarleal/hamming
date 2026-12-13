@@ -137,7 +137,7 @@ fun ResumoDaNota(e: FolhaCorrigida) {
                     onDismissRequest = { editando = false },
                     title = { Text("Nome do aluno") },
                     text = { OutlinedTextField(
-                            texto, { texto = it }, singleLine = true, placeholder = { Text("Como está na folha") },
+                            texto, { texto = it }, singleLine = true, placeholder = { Text("Conforme escrito na folha") },
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         ) },
                     confirmButton = { TextButton(onClick = { Historico.renomearAluno(e.idFolha, texto); editando = false }) { Text("Salvar") } },
@@ -151,10 +151,10 @@ fun ResumoDaNota(e: FolhaCorrigida) {
             Text("${r.acertos} de ${d.questoes} linhas certas")
             val conferir = e.duvidosas.filter { it !in (Historico.ajustes[e.idFolha] ?: emptyMap()) }
             if (conferir.isNotEmpty()) {
-                Text("Confira na foto: ${conferir.joinToString(", ") { rotuloLinha(d, it) }}. Toque na linha da tabela para corrigir.", color = Cores.terracota)
+                Text("Verifique na foto: ${conferir.joinToString(", ") { rotuloLinha(d, it) }}. Toque na linha para ajustar.", color = Cores.terracota)
             }
             if (!Historico.ajustes[e.idFolha].isNullOrEmpty()) {
-                Text("Corrigida à mão: ${Historico.ajustes[e.idFolha]!!.keys.sorted().joinToString(", ") { rotuloLinha(d, it) }}", color = Cores.suave, fontSize = 14.sp)
+                Text("Ajustada manualmente: ${Historico.ajustes[e.idFolha]!!.keys.sorted().joinToString(", ") { rotuloLinha(d, it) }}", color = Cores.suave, fontSize = 14.sp)
             }
         }
     }
@@ -185,8 +185,8 @@ private fun NotasDasAbertas(e: FolhaCorrigida, r: Resultado) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Questões abertas", style = MaterialTheme.typography.titleMedium)
             Text(
-                if (faltam == 0) "Notas lançadas. Toque para mudar." else
-                    "Corrija no caderno e toque na nota de cada uma. Sem nota, a questão conta 0.",
+                if (faltam == 0) "Notas lançadas." else
+                    "Lance a nota de cada questão. Questões sem nota valem 0.",
                 color = if (faltam == 0) Cores.suave else Cores.terracota, fontSize = 14.sp,
             )
             for (j in pesos.indices) {
@@ -241,7 +241,7 @@ fun DetalhesDaFolha(e: FolhaCorrigida) {
         border = BorderStroke(1.dp, Cores.linha), modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Leu errado? Toque na linha para corrigir.", color = Cores.suave, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
+            Text("Toque em uma linha para ajustar a leitura.", color = Cores.suave, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
             Row { Cel("Linha", titulo = true); Cel("Lida", titulo = true); Cel("Gabarito", titulo = true) }
             for (i in 0 until d.questoes) {
                 val cor = when (resultado.situacoes[i]) {
@@ -270,7 +270,7 @@ fun DetalhesDaFolha(e: FolhaCorrigida) {
             title = { Text("Linha ${rotuloLinha(d, i)}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("O leitor viu: ${legivel(d, i, e.respostas[i])}. O que o aluno marcou?", color = Cores.suave)
+                    Text("Leitura: ${legivel(d, i, e.respostas[i])}. Selecione a resposta marcada.", color = Cores.suave)
                     for ((valor, rotulo) in opcoes) {
                         val atual = respostas[i] == valor
                         Surface(

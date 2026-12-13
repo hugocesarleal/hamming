@@ -2,7 +2,7 @@
 {% extends "base.html" %}
 {% block titulo %}Questão salva{% endblock %}
 {% block conteudo %}
-<p class="ajuda" style="padding:28px">Questão #{{ questao_id }} salva no banco.</p>
+<p class="ajuda" style="padding:28px">Questão #{{ questao_id }} salva.</p>
 {% endblock %}
 {% block scripts %}
 <script>parent.postMessage({hamming: 'questao', id: {{ questao_id }}}, location.origin);</script>

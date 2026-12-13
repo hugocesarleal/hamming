@@ -6,6 +6,13 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+## [0.7.1] — 2026-12-13
+
+### Alterado
+- Textos revisados no README, na documentação e nas telas do PC e do celular: mensagens mais
+  diretas e objetivas, com terminologia padronizada ("Restaurar" no backup, "Ajuste manual"
+  na leitura da folha, "Verificar atualizações").
+
 ## [0.7.0] — 2026-12-13
 
 Fase 7: instalador para Windows com aviso de versão nova, formatação no texto das questões,

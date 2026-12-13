@@ -135,11 +135,11 @@ def test_backup_espelha_e_restaurar_traz_so_o_que_falta(sessao, tmp_path):
 def test_erros_com_mensagem_clara(sessao):
     with pytest.raises(ErroGitHub, match="privado"):
         ClienteGitHub("tok", "eu/q", GitHubFalso(privado=False)).conferir()
-    with pytest.raises(ErroGitHub, match="token"):
+    with pytest.raises(ErroGitHub, match="[Tt]oken"):
         ClienteGitHub("errado", "eu/q", GitHubFalso()).conferir()
-    with pytest.raises(ErroGitHub, match="Não encontrei"):
+    with pytest.raises(ErroGitHub, match="não encontrado"):
         ClienteGitHub("tok", "eu/outro", GitHubFalso()).conferir()
-    with pytest.raises(ErroGitHub, match="dono/nome"):
+    with pytest.raises(ErroGitHub, match="usuario/nome"):
         ClienteGitHub("tok", "só-um-nome", GitHubFalso())
 
 
@@ -154,12 +154,12 @@ def test_telas_do_backup(engine):
     assert "Conectado ao repositório privado eu/q" in r.text
     cliente.post("/questoes/nova", data={"enunciado": "Pergunta 1", "alt_0": "a", "alt_1": "b", "correta": "0"})
     r = cliente.post("/backup/enviar")
-    assert "Backup feito: 1 questão" in r.text and "último backup" in r.text
-    assert "já estava em dia" in cliente.post("/backup/enviar").text
-    assert "já está neste computador" in cliente.post("/backup/restaurar").text
+    assert "Backup concluído: 1 questão" in r.text and "último backup" in r.text
+    assert "já está atualizado" in cliente.post("/backup/enviar").text
+    assert "Nenhum item novo" in cliente.post("/backup/restaurar").text
 
     gh.token = "outro"  # token expirou
-    assert "recusou o token" in cliente.post("/backup/enviar").text
+    assert "Token recusado" in cliente.post("/backup/enviar").text
     r = cliente.post("/backup/desconectar")
     assert "Conectar ao GitHub" in r.text
 
@@ -219,7 +219,7 @@ def test_backup_em_arquivo_pela_tela(engine):
     assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
     assert "hamming-backup-" in r.headers["content-disposition"]
     r2 = cliente.post("/backup/arquivo", files={"arquivo": ("b.zip", r.content, "application/zip")})
-    assert "Nada a trazer" in r2.text
+    assert "Nenhum item novo" in r2.text
     r3 = cliente.post("/backup/arquivo", files={"arquivo": ("b.zip", b"lixo", "application/zip")})
     assert "não é um backup" in r3.text
     cliente.post("/backup/opcoes", data={})

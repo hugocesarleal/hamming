@@ -5,7 +5,7 @@
 <div class="cabecalho">
   <div>
     <h1>Suas provas</h1>
-    <p class="meta">Monte o banco de questões, gere uma versão embaralhada para cada aluno e corrija pelo celular.</p>
+    <p class="meta">Provas embaralhadas no PC, correção no celular.</p>
   </div>
 </div>
 
@@ -34,31 +34,31 @@
       </tbody>
     </table>
     {% else %}
-      {% call vazio('Nenhuma prova ainda', 'Depois de cadastrar algumas questões, monte a primeira prova. Cada aluno recebe uma versão diferente.') %}
+      {% call vazio('Nenhuma prova ainda', 'Crie uma prova a partir do banco de questões.') %}
         <a class="btn" href="/provas/nova">{{ icone('mais', 16) }}Criar prova</a>
       {% endcall %}
     {% endif %}
   </section>
 
   <section class="cartao">
-    <div class="cartao-cab"><h2>Como funciona</h2></div>
+    <div class="cartao-cab"><h2>Primeiros passos</h2></div>
     <ol class="passos">
       <li class="{{ 'feito' if contagem.questoes }}">
         <span class="marcador">{% if contagem.questoes %}{{ icone('check', 15) }}{% else %}1{% endif %}</span>
-        <div class="texto"><strong>Cadastre as questões</strong><span class="ajuda">Com imagens e fórmulas, se quiser. Elas ficam no banco para outras provas.</span>
+        <div class="texto"><strong>Cadastre as questões</strong><span class="ajuda">Com imagens, fórmulas e formatação, reutilizáveis em outras provas.</span>
           {% if not contagem.questoes %}<div style="margin-top:8px"><a class="btn btn-sec btn-p" href="/questoes/nova">Nova questão</a></div>{% endif %}</div>
       </li>
       <li class="{{ 'feito' if contagem.alunos }}">
         <span class="marcador">{% if contagem.alunos %}{{ icone('check', 15) }}{% else %}2{% endif %}</span>
-        <div class="texto"><strong>Cadastre a turma</strong><span class="ajuda">Opcional. Com a turma, cada caderno já sai com o nome do aluno.</span></div>
+        <div class="texto"><strong>Cadastre a turma</strong><span class="ajuda">Opcional. Imprime o nome de cada aluno no caderno.</span></div>
       </li>
       <li class="{{ 'feito' if contagem.provas }}">
         <span class="marcador">{% if contagem.provas %}{{ icone('check', 15) }}{% else %}3{% endif %}</span>
-        <div class="texto"><strong>Monte a prova e imprima</strong><span class="ajuda">O PDF traz o caderno de cada aluno, com o gabarito e o QR Code na primeira página.</span></div>
+        <div class="texto"><strong>Gere e imprima a prova</strong><span class="ajuda">Um caderno por aluno, com gabarito e QR Code na primeira página.</span></div>
       </li>
       <li>
         <span class="marcador">4</span>
-        <div class="texto"><strong>Corrija com o celular</strong><span class="ajuda">Aponte o app Hamming para o gabarito de cada aluno. A nota aparece na hora e fica no histórico do celular.</span></div>
+        <div class="texto"><strong>Corrija com o celular</strong><span class="ajuda">Use o app Hamming para Android para ler cada gabarito.</span></div>
       </li>
     </ol>
   </section>

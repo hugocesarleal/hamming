@@ -64,18 +64,18 @@ fun QuestoesDaProva(prova: String, lista: List<Registro>, voltar: () -> Unit) {
                 Text("Questões", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     "$nomeProva · ${lista.size} ${if (lista.size == 1) "folha" else "folhas"}. " +
-                        "Números da prova no PC (os do PDF do professor), iguais em todas as versões.",
+                        "Numeração do PDF do professor, comum a todas as versões.",
                     color = Cores.suave,
                 )
                 if (paraConferir > 0) {
                     Text(
-                        "$paraConferir ${if (paraConferir == 1) "questão merece" else "questões merecem"} uma conferida: " +
-                            "veja se o gabarito e o enunciado estão certos. Se a questão tiver problema, anule.",
+                        "$paraConferir ${if (paraConferir == 1) "questão com desempenho atípico" else "questões com desempenho atípico"}. " +
+                            "Revise o gabarito e o enunciado e, se necessário, anule.",
                         color = Cores.terracota,
                     )
                 }
                 if (anuladas.isNotEmpty()) {
-                    Text("Anuladas: ${anuladas.sorted().joinToString(", ")}. Contam como certas para todos.", color = Cores.suave)
+                    Text("Anuladas: ${anuladas.sorted().joinToString(", ")}. Consideradas corretas para todos.", color = Cores.suave)
                 }
                 Button(
                     onClick = { compartilharQuestoes(contexto, nomeProva, estat) },
@@ -93,9 +93,9 @@ fun QuestoesDaProva(prova: String, lista: List<Registro>, voltar: () -> Unit) {
             title = { Text(if (desfazer) "Desfazer a anulação da questão ${q.original}?" else "Anular a questão ${q.original}?") },
             text = {
                 Text(
-                    if (desfazer) "A questão volta a ser corrigida normalmente em todas as folhas desta prova."
-                    else "Ela passa a contar como certa para todos os alunos, em todas as versões. " +
-                        "As notas de todas as folhas desta prova são refeitas, inclusive as corrigidas depois. Dá para desfazer.",
+                    if (desfazer) "A questão volta a ser corrigida normalmente em todas as folhas."
+                    else "A questão será considerada correta para todos os alunos, em todas as versões. " +
+                        "As notas são recalculadas, inclusive nas próximas correções. A ação pode ser desfeita.",
                 )
             },
             confirmButton = {
@@ -140,7 +140,7 @@ private fun CartaoDaQuestao(q: EstatisticaQuestao, anular: () -> Unit) {
                 }
                 Text(contagem(q), color = Cores.suave, fontSize = 13.sp)
             } else {
-                Text("Nenhuma nota lançada ainda.", color = Cores.suave, fontSize = 13.sp)
+                Text("Sem notas lançadas.", color = Cores.suave, fontSize = 13.sp)
             }
             for (a in q.alertas) Text(a.texto + ".", color = Cores.terracota, fontSize = 14.sp)
             if (!q.aberta) {

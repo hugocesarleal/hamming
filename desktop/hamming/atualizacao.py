@@ -128,7 +128,7 @@ class Atualizador:
             novidade = mais_nova(releases, self.atual)
         except Exception:  # sem internet, GitHub fora, resposta estranha: só não avisa
             with self._trava:
-                self.estado, self.erro = "erro", "Não consegui falar com o GitHub. Confira a conexão com a internet."
+                self.estado, self.erro = "erro", "Não foi possível conectar ao GitHub. Verifique a conexão com a internet."
             return
         with self._trava:
             if novidade and (self.novidade is None or novidade.versao != self.novidade.versao):
@@ -165,15 +165,15 @@ class Atualizador:
                     soma.update(bloco)
                     self.baixados += len(bloco)
             if n.tamanho and self.baixados != n.tamanho:
-                raise ValueError("O download veio incompleto. Tente de novo.")
+                raise ValueError("Download incompleto. Tente novamente.")
             if n.sha256 and soma.hexdigest() != n.sha256:
-                raise ValueError("O arquivo baixado não confere com o publicado. Tente de novo.")
+                raise ValueError("O arquivo baixado não confere com o publicado. Tente novamente.")
             os.replace(parcial, destino)
             self.arquivo = destino
         except Exception as e:
             parcial.unlink(missing_ok=True)
             self.erro_download = str(e) if isinstance(e, ValueError) else \
-                "Não consegui baixar o instalador. Confira a conexão com a internet e tente de novo."
+                "Não foi possível baixar o instalador. Verifique a conexão e tente novamente."
         finally:
             self.baixando = False
 

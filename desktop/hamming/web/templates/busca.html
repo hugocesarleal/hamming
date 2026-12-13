@@ -6,7 +6,7 @@
 <div class="cabecalho">
   <div>
     <h1>Busca</h1>
-    <p class="meta">{% if q %}{{ total }} {{ 'resultado' if total == 1 else 'resultados' }} para “{{ q }}”{% else %}Procure provas, questões, turmas e alunos.{% endif %}</p>
+    <p class="meta">{% if q %}{{ total }} {{ 'resultado' if total == 1 else 'resultados' }} para “{{ q }}”{% else %}Provas, questões, turmas e alunos.{% endif %}</p>
   </div>
 </div>
 
@@ -18,7 +18,7 @@
   </form>
 
   {% if q and not total %}
-    {% call vazio('Nada encontrado', 'Confira a grafia ou tente menos palavras. Maiúsculas e acentos não fazem diferença.') %}{% endcall %}
+    {% call vazio('Nada encontrado', 'Verifique a grafia ou use menos palavras.') %}{% endcall %}
   {% endif %}
 
   {% if achados.provas %}

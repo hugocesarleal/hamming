@@ -162,8 +162,8 @@ object Historico {
     /** Traz um arquivo de [exportar]: acrescenta o que falta, sem duplicar. Na thread principal. */
     fun importar(texto: String): Int {
         val p = pasta ?: return 0
-        val raiz = try { JSONObject(texto) } catch (e: Exception) { throw IllegalArgumentException("Este arquivo não é um histórico do Hamming.") }
-        if (raiz.optString("formato") != FORMATO_EXPORTACAO) throw IllegalArgumentException("Este arquivo não é um histórico do Hamming.")
+        val raiz = try { JSONObject(texto) } catch (e: Exception) { throw IllegalArgumentException("O arquivo não é um histórico do Hamming.") }
+        if (raiz.optString("formato") != FORMATO_EXPORTACAO) throw IllegalArgumentException("O arquivo não é um histórico do Hamming.")
         raiz.optJSONObject("imagens")?.let { imgs ->
             for (nome in imgs.keys()) {
                 if (!Regex("[0-9a-f]+(-nome)?\\.jpg").matches(nome)) continue // só nomes do próprio Hamming

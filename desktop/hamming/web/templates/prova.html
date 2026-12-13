@@ -20,7 +20,7 @@
     <form method="post" action="/provas/{{ p.id }}/duplicar">
       <button class="btn btn-sec" title="Para segunda chamada, recuperação ou outra turma">{{ icone('copiar', 16) }}Duplicar</button>
     </form>
-    <form method="post" action="/provas/{{ p.id }}/excluir" data-titulo="Excluir esta prova?" data-confirmar="As folhas já impressas continuam podendo ser corrigidas no celular, com o mesmo código.">
+    <form method="post" action="/provas/{{ p.id }}/excluir" data-titulo="Excluir esta prova?" data-confirmar="As folhas já impressas continuam podendo ser corrigidas no celular com o mesmo código.">
       <button class="btn btn-perigo">{{ icone('lixo', 16) }}Excluir</button>
     </form>
   </div>
@@ -32,14 +32,14 @@
 
 <div class="grade-2" style="margin-bottom:20px">
   <section class="cartao">
-    <div class="cartao-cab"><div><h2>Imprimir</h2><p class="ajuda">Um caderno por aluno, com o gabarito na primeira página, num PDF só.</p></div></div>
+    <div class="cartao-cab"><div><h2>Imprimir</h2><p class="ajuda">Um PDF com o caderno de cada aluno e o gabarito na primeira página.</p></div></div>
     <form method="get" action="/provas/{{ p.id }}/pdf">
       <div class="corpo pilha" style="gap:16px">
         <fieldset style="border:0;margin:0;padding:0">
           <legend class="rotulo" style="margin-bottom:10px">Como a prova vai ser impressa?</legend>
           <div class="escolhas">
             <label class="escolha"><input type="radio" name="modo" value="pb" {{ 'checked' if modo_padrao == 'pb' }}>
-              <span><strong>Preto e branco</strong><span class="ajuda">O Hamming converte as imagens: contraste ajustado e cores diferentes em cinzas diferentes.</span></span></label>
+              <span><strong>Preto e branco</strong><span class="ajuda">Imagens convertidas com contraste ajustado para impressão monocromática.</span></span></label>
             <label class="escolha"><input type="radio" name="modo" value="cor" {{ 'checked' if modo_padrao == 'cor' }}>
               <span><strong>Colorido</strong><span class="ajuda">Imagens e destaques nas cores originais.</span></span></label>
           </div>
@@ -50,10 +50,10 @@
             <label class="escolha"><input type="radio" name="frente_verso" value="0" {{ 'checked' if not frente_verso_padrao }}>
               <span><strong>Só frente</strong><span class="ajuda">Uma página por folha.</span></span></label>
             <label class="escolha"><input type="radio" name="frente_verso" value="1" {{ 'checked' if frente_verso_padrao }}>
-              <span><strong>Frente e verso</strong><span class="ajuda">Se a prova tiver um número ímpar de páginas, o Hamming põe uma página em branco no fim de cada aluno, para a prova de um não sair no verso da do outro.</span></span></label>
+              <span><strong>Frente e verso</strong><span class="ajuda">Provas com número ímpar de páginas recebem uma página em branco no fim, para que cada aluno comece numa folha nova.</span></span></label>
           </div>
         </fieldset>
-        <p class="ajuda" style="margin:0">Todos os alunos recebem o mesmo número de páginas: se a ordem das questões deixar uma prova mais curta, ela ganha páginas em branco no fim. Assim dá para imprimir e grampear em sequência.</p>
+        <p class="ajuda" style="margin:0">Todas as versões têm o mesmo número de páginas, completadas com páginas em branco quando necessário.</p>
       </div>
       <div class="cartao-rodape">
         <button type="submit" class="btn btn-g" {{ 'disabled' if problema }}>{{ icone('baixar') }}Baixar PDF dos alunos</button>
@@ -63,10 +63,10 @@
   </section>
 
   <section class="cartao">
-    <div class="cartao-cab"><div><h2>Código da prova</h2><p class="ajuda">Guarde este código e não o mostre aos alunos.</p></div></div>
+    <div class="cartao-cab"><div><h2>Código da prova</h2><p class="ajuda">Mantenha este código em sigilo.</p></div></div>
     <div class="corpo pilha" style="gap:14px">
       <div class="chave" aria-label="Código da prova">{{ p.chave }}</div>
-      <p class="ajuda">{{ icone('celular', 16) }} O celular pede este código na primeira correção desta prova e o guarda para as seguintes.</p>
+      <p class="ajuda">{{ icone('celular', 16) }} Solicitado pelo celular na primeira correção desta prova.</p>
     </div>
     <div class="cartao-rodape">
       <a class="btn btn-sec" href="/provas/{{ p.id }}/professor.pdf">{{ icone('chave', 16) }}PDF do professor</a>

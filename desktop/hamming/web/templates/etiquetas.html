@@ -6,7 +6,7 @@
 <div class="cabecalho">
   <div>
     <h1>Etiquetas</h1>
-    <p class="meta">Organize questões e provas. Mudanças aqui valem em todo lugar onde a etiqueta aparece.</p>
+    <p class="meta">Alterações valem para todas as questões e provas com a etiqueta.</p>
   </div>
 </div>
 
@@ -45,9 +45,9 @@
             <input id="novo-{{ loop.index }}" type="text" name="novo" value="{{ t }}" required list="todas-etiquetas">
             <button class="btn btn-p">Salvar</button>
           </form>
-          <p class="ajuda">Com o nome de outra etiqueta, as duas se juntam numa só.</p>
+          <p class="ajuda">Usar o nome de uma etiqueta existente une as duas.</p>
         </details>
-        <form method="post" action="/etiquetas/apagar" data-titulo="Apagar a etiqueta “{{ t }}”?" data-confirmar="Ela sai de {{ nq + np }} {{ 'item' if nq + np == 1 else 'itens' }}. As questões e provas continuam existindo." data-botao="Apagar etiqueta">
+        <form method="post" action="/etiquetas/apagar" data-titulo="Apagar a etiqueta “{{ t }}”?" data-confirmar="A etiqueta será removida de {{ nq + np }} {{ 'item' if nq + np == 1 else 'itens' }}. Questões e provas não são afetadas." data-botao="Apagar etiqueta">
           <input type="hidden" name="nome" value="{{ t }}">
           <button class="btn btn-fantasma btn-p btn-perigo-texto" title="Apagar a etiqueta">{{ icone('lixo', 15) }}<span class="so-leitor">Apagar {{ t }}</span></button>
         </form>
@@ -57,7 +57,7 @@
   </ul>
   <datalist id="todas-etiquetas">{% for t, _, _ in lista %}<option value="{{ t }}">{% endfor %}</datalist>
   {% else %}
-  {% call vazio('Nenhuma etiqueta ainda', 'Ponha etiquetas nas questões e provas (por exemplo, a matéria ou o bimestre) para achá-las depois. Cada etiqueta ganha uma cor.') %}{% endcall %}
+  {% call vazio('Nenhuma etiqueta ainda', 'Etiquetas organizam questões e provas por matéria, bimestre ou qualquer outro critério.') %}{% endcall %}
   {% endif %}
 </section>
 {% endblock %}
