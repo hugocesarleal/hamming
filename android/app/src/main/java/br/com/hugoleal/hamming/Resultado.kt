@@ -87,7 +87,8 @@ fun paraBitmap(img: ImagemCinza): Bitmap {
 }
 
 /** Maior lado da prévia mostrada na tela. */
-private const val LADO_PREVIA = 1200
+// Lado maior da foto guardada: o bastante para ampliar e ler as bolhas e o nome.
+private const val LADO_PREVIA = 2000
 
 fun corrigirFolha(img: ImagemCinza, folha: FolhaLocalizada, dados: DadosFolha, lidas: RespostasLidas): FolhaCorrigida {
     val prova = Chaves.id(Qr.lerProvaId(folha.textoQr))
@@ -297,11 +298,26 @@ private fun Cel(texto: String, titulo: Boolean = false, cor: Color = Color.Unspe
     )
 }
 
-/** Desenha cada bolha lida sobre a foto: verde cheio se marcada, contorno fino se vazia. */
+/** Foto da folha com as bolhas lidas; um toque abre a foto em tela cheia, com zoom. */
 @Composable
 private fun FotoComBolhas(e: FolhaCorrigida) {
+    var ampliada by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth().clickable(onClickLabel = "Ampliar a foto") { ampliada = true }) {
+        FolhaDesenhada(e, Modifier.fillMaxWidth())
+        Text(
+            "Toque para ampliar", color = Color.White, fontSize = 12.sp,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+                .background(Color(0x99000000), MaterialTheme.shapes.small).padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+    if (ampliada) FotoAmpliada(e) { ampliada = false }
+}
+
+/** Desenha cada bolha lida sobre a foto: verde cheio se marcada, contorno fino se vazia. */
+@Composable
+fun FolhaDesenhada(e: FolhaCorrigida, modifier: Modifier) {
     val bmp = e.previa
-    Box(Modifier.fillMaxWidth().aspectRatio(bmp.width.toFloat() / bmp.height)) {
+    Box(modifier.aspectRatio(bmp.width.toFloat() / bmp.height)) {
         Image(
             bmp.asImageBitmap(), contentDescription = "Foto da folha",
             contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize(),

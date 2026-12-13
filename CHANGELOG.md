@@ -6,6 +6,10 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+### Adicionado
+- Celular: a foto da correção (no resultado e no histórico) abre em tela cheia com zoom por
+  pinça, arraste e toque duplo. A foto é guardada com mais resolução (2000 px no lado maior).
+
 ## [0.7.2] — 2026-12-13
 
 ### Alterado
