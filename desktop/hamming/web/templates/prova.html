@@ -40,7 +40,16 @@
               <span><strong>Colorido</strong><span class="ajuda">Imagens e destaques nas cores originais.</span></span></label>
           </div>
         </fieldset>
-        <label class="marcar"><input type="checkbox" name="frente_verso" value="1" {{ 'checked' if frente_verso_padrao }}><span>Impressão frente e verso <span class="ajuda">· cada aluno começa numa folha nova</span></span></label>
+        <fieldset style="border:0;margin:0;padding:0">
+          <legend class="rotulo" style="margin-bottom:10px">Só frente ou frente e verso?</legend>
+          <div class="escolhas">
+            <label class="escolha"><input type="radio" name="frente_verso" value="0" {{ 'checked' if not frente_verso_padrao }}>
+              <span><strong>Só frente</strong><span class="ajuda">Uma página por folha.</span></span></label>
+            <label class="escolha"><input type="radio" name="frente_verso" value="1" {{ 'checked' if frente_verso_padrao }}>
+              <span><strong>Frente e verso</strong><span class="ajuda">Se a prova tiver um número ímpar de páginas, o Hamming põe uma página em branco no fim de cada aluno, para a prova de um não sair no verso da do outro.</span></span></label>
+          </div>
+        </fieldset>
+        <p class="ajuda" style="margin:0">Todos os alunos recebem o mesmo número de páginas: se a ordem das questões deixar uma prova mais curta, ela ganha páginas em branco no fim. Assim dá para imprimir e grampear em sequência.</p>
       </div>
       <div class="cartao-rodape">
         <button type="submit" class="btn btn-g" {{ 'disabled' if problema }}>{{ icone('baixar') }}Baixar PDF dos alunos</button>

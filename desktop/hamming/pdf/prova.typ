@@ -200,6 +200,7 @@
 #for (i, f) in d.folhas.enumerate() {
   if i > 0 { pagebreak(to: if d.frente_verso { "odd" } else { none }) }
   [#metadata(none)<inicio-caderno>]
+  context [#metadata(here().page())<pagina-inicio>]
   versao-atual.update(f.versao)
   counter(page).update(1)
   cabecalho(f)
@@ -215,4 +216,10 @@
     #for q in f.questoes { questao(q) }
   ]
   [#metadata(none)<fim-caderno>]
+  context [#metadata(here().page())<pagina-fim>]
+  // páginas em branco para todos os cadernos terem o mesmo tamanho (gerador.py)
+  for _ in range(f.at("paginas_em_branco", default: 0)) {
+    pagebreak()
+    place(center + horizon, text(9pt, fill: luma(120))[Página deixada em branco])
+  }
 }

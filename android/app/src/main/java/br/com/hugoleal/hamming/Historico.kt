@@ -10,6 +10,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import br.com.hugoleal.hamming.nucleo.Correcao
 import br.com.hugoleal.hamming.nucleo.DadosFolha
+import br.com.hugoleal.hamming.nucleo.EstatisticaQuestao
+import br.com.hugoleal.hamming.nucleo.Estatisticas
+import br.com.hugoleal.hamming.nucleo.FolhaCorrigidaDaProva
 import br.com.hugoleal.hamming.nucleo.Json
 import br.com.hugoleal.hamming.nucleo.Resultado
 import br.com.hugoleal.hamming.nucleo.leitura.Ponto
@@ -32,7 +35,7 @@ class Registro(
     val bolhas: List<BolhaNaFoto>,
 ) {
     /** Nota com as correções à mão e as abertas já lançadas (estado do Compose: atualiza a tela). */
-    val resultado: Resultado get() = Historico.resultado(id, dados, respostas)
+    val resultado: Resultado get() = Historico.resultado(id, prova, dados, respostas)
 
     /** Nome digitado pelo professor ou o que veio no QR. */
     val nome: String? get() = Historico.nomeDoAluno(id, dados.nome)
@@ -67,6 +70,12 @@ object Historico {
     /** Nome do aluno digitado pelo professor (folhas sem nome no QR ou nome a corrigir). */
     val nomesDosAlunos = mutableStateMapOf<String, String>()
 
+    /**
+     * Questões anuladas depois da impressão (`prova_id` → números originais). Contam como
+     * certas em todas as folhas da prova, inclusive nas corrigidas depois.
+     */
+    val anuladas = mutableStateMapOf<String, Set<Int>>()
+
     private var pasta: File? = null
     private val principal = Handler(Looper.getMainLooper())
 
@@ -85,6 +94,12 @@ object Historico {
                 for (k in aj.keys()) {
                     val o = aj.getJSONObject(k)
                     ajustes[k] = o.keys().asSequence().associate { it.toInt() to o.getString(it)[0] }
+                }
+            }
+            raiz.optJSONObject("anuladas")?.let { an ->
+                for (k in an.keys()) {
+                    val a = an.getJSONArray(k)
+                    anuladas[k] = (0 until a.length()).map { a.getInt(it) }.toSet()
                 }
             }
             raiz.optJSONObject("alunos")?.let { alunos ->
@@ -150,14 +165,30 @@ object Historico {
         pasta?.let { File(it, "$id-nome.jpg") }?.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
 
     /** Nota da folha, com as correções à mão e as abertas já lançadas (sem nota contam 0). */
-    fun resultado(id: String, dados: DadosFolha, lidas: String): Resultado {
+    fun resultado(id: String, prova: String, dados: DadosFolha, lidas: String): Resultado {
         val respostas = respostas(id, lidas)
+        val anuladas = anuladas[prova].orEmpty()
         val n = dados.abertas?.size ?: 0
         val notas = notasAbertas[id]
-        if (n == 0 || notas == null || notas.size != n) return Correcao.corrigir(dados, respostas)
-        val r = Correcao.corrigir(dados, respostas, notasAbertas = notas.map { it ?: 0.0 })
+        if (n == 0 || notas == null || notas.size != n) return Correcao.corrigir(dados, respostas, anuladas)
+        val r = Correcao.corrigir(dados, respostas, anuladas, notas.map { it ?: 0.0 })
         return if (notas.any { it == null }) r.copy(abertasPendentes = true) else r
     }
+
+    /** Anula (ou desfaz a anulação de) uma questão fechada da prova. Thread principal. */
+    fun anular(prova: String, original: Int, anular: Boolean) {
+        val atual = anuladas[prova].orEmpty()
+        val novo = if (anular) atual + original else atual - original
+        if (novo.isEmpty()) anuladas.remove(prova) else anuladas[prova] = novo
+        salvar()
+    }
+
+    /** Estatísticas por questão das folhas corrigidas de uma prova. */
+    fun estatisticas(prova: String, lista: List<Registro>): List<EstatisticaQuestao> =
+        Estatisticas.porQuestao(
+            lista.map { FolhaCorrigidaDaProva(it.dados, it.resultado, notasAbertas[it.id]) },
+            anuladas[prova].orEmpty(),
+        )
 
     /** Lança (ou limpa, com `null`) a nota da questão aberta `j` da folha. Thread principal. */
     fun lancarAberta(id: String, quantas: Int, j: Int, fracao: Double?) {
@@ -198,6 +229,7 @@ object Historico {
             for ((k, v) in ajustes) put(k, JSONObject().apply { for ((i, c) in v) put(i.toString(), c.toString()) })
         })
         raiz.put("alunos", JSONObject(nomesDosAlunos.toMap()))
+        raiz.put("anuladas", JSONObject().apply { for ((k, v) in anuladas) put(k, JSONArray(v.sorted())) })
         raiz.put("abertas", JSONObject().apply {
             for ((k, v) in notasAbertas) put(k, JSONArray(v.map { it ?: JSONObject.NULL }))
         })

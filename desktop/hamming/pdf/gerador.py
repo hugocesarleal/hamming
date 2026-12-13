@@ -21,7 +21,7 @@ from ..core import layout as L
 from ..core.marca import ATRIBUICAO, COR_TINTA
 from ..core.qr import letras, rotulos_do_tipo
 from ..db import Prova
-from ..servicos import Folha, gabarito_legivel, montar_folhas
+from ..servicos import TIPO_NOME, Folha, gabarito_legivel, montar_folhas
 from . import imagens
 from .formulas import modelo_texto, pasta_pacotes
 
@@ -200,14 +200,44 @@ def _dados_documento(prova: Prova, folhas: list[Folha], pasta: Path, modo: Modo,
     }
 
 
-def _compilar(modelo: str, dados: dict, pasta: Path) -> bytes:
+def _preparar(modelo: str, dados: dict, pasta: Path) -> None:
     (pasta / "main.typ").write_text(_modelo(modelo), encoding="utf-8")
     (pasta / "texto.typ").write_text(modelo_texto(), encoding="utf-8")
     (pasta / "dados.json").write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
+
+
+def _compilar(modelo: str, dados: dict, pasta: Path) -> bytes:
+    _preparar(modelo, dados, pasta)
     try:
         return typst.compile(str(pasta / "main.typ"), root=str(pasta), format="pdf", package_path=pasta_pacotes())
     except Exception as erro:  # typst.TypstError e afins
         raise ErroPDF(f"Não foi possível gerar o PDF: {erro}") from erro
+
+
+def _paginas_por_caderno(dados: dict, pasta: Path) -> list[int]:
+    """Quantas páginas cada caderno ocupa (sem as páginas em branco de separação)."""
+    _preparar("prova.typ", dados, pasta)
+    try:
+        def paginas(rotulo: str) -> list[int]:
+            texto = typst.query(str(pasta / "main.typ"), rotulo, field="value", root=str(pasta), package_path=pasta_pacotes())
+            return [int(v) for v in json.loads(texto)]
+
+        inicio, fim = paginas("<pagina-inicio>"), paginas("<pagina-fim>")
+    except Exception as erro:
+        raise ErroPDF(f"Não foi possível gerar o PDF: {erro}") from erro
+    return [f - i + 1 for i, f in zip(inicio, fim)]
+
+
+def igualar_cadernos(tamanhos: list[int], frente_verso: bool) -> tuple[int, list[int]]:
+    """Páginas de cada caderno no PDF final e quantas em branco cada um ganha no fim.
+
+    Todos os alunos recebem o mesmo número de páginas (o do maior caderno). Em frente e
+    verso o número fica par, para cada aluno começar numa folha nova.
+    """
+    alvo = max(tamanhos)
+    if frente_verso and alvo % 2:
+        alvo += 1
+    return alvo, [alvo - t for t in tamanhos]
 
 
 def gerar_pdf_alunos(sessao: Session, prova: Prova, modo: Modo = "cor", frente_verso: bool = False) -> bytes:
@@ -215,9 +245,36 @@ def gerar_pdf_alunos(sessao: Session, prova: Prova, modo: Modo = "cor", frente_v
     folhas = montar_folhas(sessao, prova)
     pasta = Path(tempfile.mkdtemp(prefix="hamming-"))
     try:
-        return _compilar("prova.typ", _dados_documento(prova, folhas, pasta, modo, frente_verso), pasta)
+        dados = _dados_documento(prova, folhas, pasta, modo, frente_verso)
+        _, brancas = igualar_cadernos(_paginas_por_caderno(dados, pasta), frente_verso)
+        for f, n in zip(dados["folhas"], brancas):
+            f["paginas_em_branco"] = n
+        return _compilar("prova.typ", dados, pasta)
     finally:
         shutil.rmtree(pasta, ignore_errors=True)
+
+
+def _resumo(texto: str, tamanho: int = 90) -> str:
+    texto = " ".join(texto.split())
+    return texto if len(texto) <= tamanho else texto[: tamanho - 1].rstrip() + "…"
+
+
+def questoes_originais(folha: Folha) -> list[dict]:
+    """Todas as questões pela numeração original (abertas primeiro), com tipo e peso."""
+    abertas = list(folha.abertas)
+    fechadas = list(folha.fechadas)
+    por_numero = {qi.numero: qi for qi in abertas}
+    for k, qi in enumerate(fechadas):
+        por_numero[folha.dados.ordem_original[k]] = qi
+    return [
+        {
+            "numero": n,
+            "enunciado": _resumo(qi.questao.enunciado),
+            "tipo": TIPO_NOME.get(qi.tipo, qi.tipo),
+            "peso": f"{qi.peso:g}".replace(".", ","),
+        }
+        for n, qi in sorted(por_numero.items())
+    ]
 
 
 def gerar_pdf_professor(sessao: Session, prova: Prova) -> bytes:
@@ -232,10 +289,8 @@ def gerar_pdf_professor(sessao: Session, prova: Prova) -> bytes:
         "autoria": ATRIBUICAO,
         "destaque": COR_TINTA,
         "nota_maxima": f"{prova.nota_maxima:g}",
-        "abertas": [
-            {"numero": qi.numero, "peso": f"{qi.peso:g}", "enunciado": qi.questao.enunciado[:90]}
-            for qi in folhas[0].abertas
-        ],
+        "abertas": [qi.numero for qi in folhas[0].abertas],
+        "questoes": questoes_originais(folhas[0]),
         "versoes": [
             {
                 "versao": f.versao,

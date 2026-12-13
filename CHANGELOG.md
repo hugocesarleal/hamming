@@ -6,6 +6,24 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+### Adicionado
+- **Anular questão depois da prova.** Em "Notas da prova" → "Questões", cada questão tem
+  o botão "Anular questão": ela passa a contar como certa para todos, em todas as versões,
+  e as notas de todas as folhas da prova são refeitas (inclusive as corrigidas depois).
+  Dá para desfazer. A anulação fica guardada no celular.
+- **Estatísticas por questão** (pela numeração do PC, igual em todas as versões): acerto,
+  certas, em parte, erradas, em branco, duas marcadas e discriminação (quanto os melhores
+  alunos acertam mais que os piores). O app avisa as questões que merecem uma conferida:
+  poucos acertaram, ou os alunos com as maiores notas erraram mais que os outros.
+- **Planilha das questões** (CSV), pelo "Compartilhar", como a de notas.
+- **PDF do professor:** lista de todas as questões com o número original, enunciado
+  resumido, tipo e peso, para achar a "questão 7" na hora de anular.
+- **Mesmo número de páginas para todos os alunos.** A ordem aleatória pode deixar um
+  caderno maior que os outros; agora os menores ganham páginas "deixada em branco" no fim.
+- **Impressão frente e verso:** ao gerar o PDF, a escolha entre "Só frente" e "Frente e
+  verso" é explícita. Em frente e verso, um caderno com número ímpar de páginas ganha uma
+  página em branco, para a prova de um aluno nunca dividir folha com a do próximo.
+
 ## [0.5.0] — 2026-12-13
 
 Fase 5: telas do app para corrigir a turma inteira, e a logo do Hamming no QR.

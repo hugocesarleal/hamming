@@ -59,7 +59,7 @@ Em desenvolvimento. Veja o [CHANGELOG](CHANGELOG.md).
 | 3 | Núcleo Kotlin (mesmos vetores de teste) | ✅ `v0.3.0` |
 | 4 | Leitura da folha pela câmera e pela galeria (Kotlin + ZXing) | ✅ `v0.4.0` |
 | 5 | Telas do app: chaves, correção, notas | ✅ `v0.5.0` |
-| 6 | Anulação, pesos e estatísticas por questão | — |
+| 6 | Anulação, pesos e estatísticas por questão | em andamento |
 
 ## Estrutura
 

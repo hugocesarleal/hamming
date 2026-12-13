@@ -69,6 +69,12 @@ Módulos: `nucleo/` é Kotlin puro (QR, layout, correção, leitor de JSON próp
 folha), testado na JVM com os vetores de `spec/vetores/` e as fotos de `spec/amostras/`;
 `app/` é o app Android, que depende do núcleo.
 
+Anulação e estatísticas ficam no celular: o QR já traz `o` (questão original em cada
+posição), então anular a questão original *k* vale para todas as versões sem reimprimir.
+O app guarda as anuladas por `prova_id` no histórico e recorrige as folhas com elas;
+`nucleo/Estatisticas.kt` calcula acerto e discriminação (27% melhores − 27% piores) por
+questão original.
+
 A leitura da folha começou planejada com OpenCV e ML Kit e acabou em Kotlin puro + ZXing:
 a folha tem marcadores e posições fixas, então o problema é pequeno (limiar, manchas,
 homografia, média de pixels). Sem biblioteca nativa o APK fica menor e todo o caminho

@@ -33,20 +33,22 @@
   #align(center, text(8pt, fill: luma(110))[identificador da prova: #d.prova_id · nota máxima: #d.nota_maxima])
 ]
 
+#v(12pt)
+== Questões da prova
+Estes são os números "originais" das questões, os mesmos em todas as versões: o celular usa
+estes números nas estatísticas por questão e para anular uma questão depois da prova.
 #if d.abertas.len() > 0 [
-  #v(12pt)
-  == Questões abertas
   As questões abertas vêm primeiro em todos os cadernos, sempre com estes números. Corrija no
   caderno e lance a nota de cada uma no celular, depois de ler a folha de respostas.
-  #v(4pt)
-  #table(
-    columns: (auto, 1fr, auto),
-    stroke: 0.4pt + luma(170),
-    inset: 5pt,
-    table.header([*Nº*], [*Enunciado*], [*Peso*]),
-    ..d.abertas.map(a => ([#a.numero], com-formulas(a.enunciado), [#a.peso])).flatten(),
-  )
 ]
+#v(4pt)
+#table(
+  columns: (auto, 1fr, auto, auto),
+  stroke: 0.4pt + luma(170),
+  inset: 5pt,
+  table.header([*Nº*], [*Enunciado*], [*Tipo*], [*Peso*]),
+  ..d.questoes.map(q => ([#q.numero], com-formulas(q.enunciado), text(9pt)[#q.tipo], [#q.peso])).flatten(),
+)
 
 #v(12pt)
 == Gabarito por versão

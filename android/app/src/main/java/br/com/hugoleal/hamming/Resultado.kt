@@ -90,7 +90,8 @@ fun paraBitmap(img: ImagemCinza): Bitmap {
 private const val LADO_PREVIA = 1200
 
 fun corrigirFolha(img: ImagemCinza, folha: FolhaLocalizada, dados: DadosFolha, lidas: RespostasLidas): FolhaCorrigida {
-    val resultado = Correcao.corrigir(dados, lidas.respostas)
+    val prova = Chaves.id(Qr.lerProvaId(folha.textoQr))
+    val resultado = Correcao.corrigir(dados, lidas.respostas, Historico.anuladas[prova].orEmpty())
     val lay = Layout.layout(dados.questoes, dados.alternativas)
     val exata = folha.paraProva(dados)
     val bolhas = lay.bolhasUsadas(dados).flatMapIndexed { i, linha ->
@@ -102,7 +103,6 @@ fun corrigirFolha(img: ImagemCinza, folha: FolhaLocalizada, dados: DadosFolha, l
     }
     val fator = Math.ceil(maxOf(img.largura, img.altura).toDouble() / LADO_PREVIA).toInt().coerceAtLeast(1)
     val previa = paraBitmap(img.reduzir(fator))
-    val prova = Chaves.id(Qr.lerProvaId(folha.textoQr))
     val fotoNome = LeitorFolha.recortarNome(img, exata)?.let { paraBitmap(it) }
     return FolhaCorrigida(previa, 1.0 / fator, dados, lidas.respostas, lidas.duvidosas, resultado, bolhas, prova, Historico.idDaFolha(folha.textoQr), fotoNome)
 }
@@ -110,7 +110,7 @@ fun corrigirFolha(img: ImagemCinza, folha: FolhaLocalizada, dados: DadosFolha, l
 @Composable
 fun ResumoDaNota(e: FolhaCorrigida) {
     val d = e.dados
-    val r = Historico.resultado(e.idFolha, d, e.respostas)
+    val r = Historico.resultado(e.idFolha, e.prova, d, e.respostas)
     Surface(
         color = Cores.cartao, shape = MaterialTheme.shapes.small,
         border = BorderStroke(1.dp, Cores.linha), modifier = Modifier.fillMaxWidth(),
@@ -233,7 +233,7 @@ fun DetalhesDaFolha(e: FolhaCorrigida) {
     FotoComBolhas(e)
     val d = e.dados
     val respostas = Historico.respostas(e.idFolha, e.respostas)
-    val resultado = Historico.resultado(e.idFolha, d, e.respostas)
+    val resultado = Historico.resultado(e.idFolha, e.prova, d, e.respostas)
     val ajustadas = Historico.ajustes[e.idFolha] ?: emptyMap()
     var corrigindo by remember { mutableStateOf<Int?>(null) }
     Surface(
@@ -257,7 +257,7 @@ fun DetalhesDaFolha(e: FolhaCorrigida) {
                 ) {
                     Cel(rotuloLinha(d, i))
                     Cel(legivel(d, i, respostas[i]) + if (i in ajustadas) " ✎" else "", cor = cor)
-                    Cel(legivel(d, i, d.gabarito[i]))
+                    Cel(if (resultado.situacoes[i] == Situacao.ANULADA) "anulada" else legivel(d, i, d.gabarito[i]))
                 }
             }
         }

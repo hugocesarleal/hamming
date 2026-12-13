@@ -195,7 +195,7 @@ def test_rodape_em_toda_pagina_com_conteudo_e_nas_brancas_nao(sessao):
     brancas = [t for t in textos if "Questão" not in t]
     assert len(com_conteudo) >= 4 and brancas, "o teste precisa de páginas cheias e de páginas em branco"
     assert all("página" in t for t in com_conteudo)
-    assert all(not t.strip() for t in brancas)
+    assert all(t.strip() in ("", "Página deixada em branco") for t in brancas)
 
 
 def _tem_divisoria(pagina) -> bool:
@@ -253,3 +253,40 @@ def test_campo_do_aluno_fica_na_regiao_que_o_celular_recorta(sessao, titulo):
     base = (altura - min(c[1] for c in caixas)) * mm
     x0, y0 = L.para_pagina(L.CAMPO_NOME.x, L.CAMPO_NOME.y)
     assert x0 <= esquerda and y0 <= topo and base <= y0 + L.CAMPO_NOME.altura, (esquerda, topo, base, x0, y0)
+
+
+def test_igualar_cadernos():
+    from hamming.pdf.gerador import igualar_cadernos
+
+    assert igualar_cadernos([2, 3, 2], False) == (3, [1, 0, 1])
+    assert igualar_cadernos([2, 3, 2], True) == (4, [2, 1, 2])
+    assert igualar_cadernos([2, 2], True) == (2, [0, 0])
+    assert igualar_cadernos([1], True) == (2, [1])
+
+
+@pytest.mark.parametrize("frente_verso", [False, True])
+def test_todos_os_alunos_com_o_mesmo_numero_de_paginas(sessao, frente_verso):
+    """Embaralhar pode deixar um caderno maior; todos saem com o tamanho do maior."""
+    import tempfile
+    from pathlib import Path
+
+    from hamming.pdf.gerador import _dados_documento, _paginas_por_caderno
+
+    curta, longa = "Quanto é 2 + 2?", "Leia o texto com atenção antes de responder. " * 45
+    prova = nova_prova(titulo="Tamanhos", versoes=6, alternativas=4)
+    prova.seed = "0123456789abcdef0123456789abcdef"  # embaralhamento fixo: cadernos de 2 e 3 páginas
+    sessao.add(prova)
+    sessao.commit()
+    for k in range(9):
+        q = criar_questao(sessao, longa if k in (0, 4) else curta)
+        sessao.add(ProvaQuestao(prova_id=prova.id, questao_id=q.id, ordem=k))
+    sessao.commit()
+    with tempfile.TemporaryDirectory() as pasta:
+        folhas = montar_folhas(sessao, prova)
+        tamanhos = _paginas_por_caderno(_dados_documento(prova, folhas, Path(pasta), "cor", frente_verso), Path(pasta))
+    assert len(set(tamanhos)) > 1, f"o teste precisa de cadernos de tamanhos diferentes: {tamanhos}"
+    alvo = max(tamanhos) + (max(tamanhos) % 2 if frente_verso else 0)
+    doc = pdfium.PdfDocument(gerar_pdf_alunos(sessao, prova, frente_verso=frente_verso))
+    assert len(doc) == alvo * 6
+    inicios = [i for i in range(len(doc)) if "Versão:" in doc[i].get_textpage().get_text_range()]
+    assert inicios == [alvo * k for k in range(6)]

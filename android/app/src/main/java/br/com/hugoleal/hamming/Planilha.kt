@@ -3,6 +3,7 @@ package br.com.hugoleal.hamming
 
 import android.content.Context
 import android.content.Intent
+import br.com.hugoleal.hamming.nucleo.EstatisticaQuestao
 import androidx.core.content.FileProvider
 import java.io.File
 import java.text.Collator
@@ -52,19 +53,42 @@ fun planilhaDeNotas(lista: List<Registro>): String {
 }
 
 /** Grava a planilha e abre o "Compartilhar" do Android (e-mail, Drive, WhatsApp…). */
-fun compartilharNotas(contexto: Context, nomeProva: String, lista: List<Registro>) {
+fun compartilharNotas(contexto: Context, nomeProva: String, lista: List<Registro>) =
+    compartilharPlanilha(contexto, "notas", "Notas", nomeProva, planilhaDeNotas(lista))
+
+/** Planilha com o desempenho da turma em cada questão (numeração original). */
+fun planilhaDeQuestoes(estat: List<EstatisticaQuestao>): String {
+    fun num(v: Double) = "%.2f".format(BR, v)
+    val linhas = mutableListOf(
+        listOf("Questão", "Tipo", "Peso", "Anulada", "Folhas", "Acerto (%)", "Certas", "Em parte", "Erradas", "Em branco", "Duas marcadas", "Discriminação", "Para conferir"),
+    )
+    for (q in estat) {
+        linhas += listOf(
+            q.original.toString(), if (q.aberta) "aberta" else "fechada", num(q.peso), if (q.anulada) "sim" else "não",
+            q.folhas.toString(), if (q.folhas == 0) "" else num(q.acerto * 100), q.certas.toString(), q.parciais.toString(),
+            q.erradas.toString(), q.brancos.toString(), q.duplas.toString(), q.discriminacao?.let { num(it) } ?: "",
+            q.alertas.joinToString(" / ") { it.texto },
+        )
+    }
+    return linhas.joinToString("\r\n") { l -> l.joinToString(";") } + "\r\n"
+}
+
+fun compartilharQuestoes(contexto: Context, nomeProva: String, estat: List<EstatisticaQuestao>) =
+    compartilharPlanilha(contexto, "questoes", "Questões", nomeProva, planilhaDeQuestoes(estat))
+
+private fun compartilharPlanilha(contexto: Context, prefixo: String, titulo: String, nomeProva: String, csv: String) {
     val pasta = File(contexto.cacheDir, "planilhas").apply { mkdirs() }
     val base = Normalizer.normalize(nomeProva, Normalizer.Form.NFD).replace(Regex("\\p{M}"), "")
         .replace(Regex("[^A-Za-z0-9]+"), "-").trim('-').take(60).ifEmpty { "prova" }
-    val arquivo = File(pasta, "notas-$base.csv")
+    val arquivo = File(pasta, "$prefixo-$base.csv")
     // BOM: o Excel só reconhece os acentos com ele
-    arquivo.writeBytes(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + planilhaDeNotas(lista).toByteArray(Charsets.UTF_8))
+    arquivo.writeBytes(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + csv.toByteArray(Charsets.UTF_8))
     val uri = FileProvider.getUriForFile(contexto, "${contexto.packageName}.arquivos", arquivo)
     val envio = Intent(Intent.ACTION_SEND).apply {
         type = "text/csv"
         putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_SUBJECT, "Notas — $nomeProva")
+        putExtra(Intent.EXTRA_SUBJECT, "$titulo — $nomeProva")
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    contexto.startActivity(Intent.createChooser(envio, "Enviar planilha de notas"))
+    contexto.startActivity(Intent.createChooser(envio, "Enviar planilha"))
 }

@@ -65,6 +65,7 @@ fun nomeDaProva(prova: String, registros: List<Registro>): String =
 fun TelaHistorico() {
     var aberto by rememberSaveable { mutableStateOf<String?>(null) }
     var provaAberta by rememberSaveable { mutableStateOf<String?>(null) }
+    var vendoQuestoes by rememberSaveable { mutableStateOf(false) }
     val registro = aberto?.let { id -> Historico.registros.firstOrNull { it.id == id } }
     if (registro != null) {
         BackHandler { aberto = null }
@@ -73,8 +74,16 @@ fun TelaHistorico() {
     }
     val daProva = provaAberta?.let { pr -> Historico.registros.filter { it.prova == pr } }
     if (!daProva.isNullOrEmpty()) {
+        if (vendoQuestoes) {
+            BackHandler { vendoQuestoes = false }
+            QuestoesDaProva(provaAberta!!, daProva, voltar = { vendoQuestoes = false })
+            return
+        }
         BackHandler { provaAberta = null }
-        NotasDaProva(provaAberta!!, daProva, voltar = { provaAberta = null }, abrir = { aberto = it })
+        NotasDaProva(
+            provaAberta!!, daProva, voltar = { provaAberta = null }, abrir = { aberto = it },
+            questoes = { vendoQuestoes = true },
+        )
         return
     }
     var renomeando by remember { mutableStateOf<String?>(null) }
@@ -190,7 +199,7 @@ private fun DetalheDoHistorico(r: Registro, voltar: () -> Unit, volta: String) {
 
 /** Notas de uma prova em ordem alfabética, com a média, aviso de aluno repetido e a planilha. */
 @Composable
-private fun NotasDaProva(prova: String, lista: List<Registro>, voltar: () -> Unit, abrir: (String) -> Unit) {
+private fun NotasDaProva(prova: String, lista: List<Registro>, voltar: () -> Unit, abrir: (String) -> Unit, questoes: () -> Unit) {
     val contexto = LocalContext.current
     val nomeProva = nomeDaProva(prova, lista)
     val repetidos = nomesRepetidos(lista)
@@ -226,6 +235,18 @@ private fun NotasDaProva(prova: String, lista: List<Registro>, voltar: () -> Uni
                     colors = ButtonDefaults.buttonColors(containerColor = Cores.verdeEscuro),
                     modifier = Modifier.padding(top = 4.dp),
                 ) { Text("Exportar planilha de notas") }
+                val estat = Historico.estatisticas(prova, lista)
+                val conferir = estat.count { it.alertas.isNotEmpty() }
+                val anuladas = Historico.anuladas[prova].orEmpty()
+                OutlinedButton(onClick = questoes) {
+                    Text(
+                        "Questões: acertos e anulação" +
+                            (if (conferir > 0) " · $conferir para conferir" else "") + " ›",
+                    )
+                }
+                if (anuladas.isNotEmpty()) {
+                    Text("Anuladas: ${anuladas.sorted().joinToString(", ")}.", color = Cores.suave)
+                }
             }
         }
         item {
