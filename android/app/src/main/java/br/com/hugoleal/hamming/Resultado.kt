@@ -5,6 +5,12 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,7 +92,7 @@ fun corrigirFolha(img: ImagemCinza, folha: FolhaLocalizada, dados: DadosFolha, l
 @Composable
 fun ResumoDaNota(e: FolhaCorrigida) {
     val d = e.dados
-    val r = e.resultado
+    val r = Historico.resultado(e.idFolha, d, e.respostas)
     Surface(
         color = Cores.cartao, shape = MaterialTheme.shapes.small,
         border = BorderStroke(1.dp, Cores.linha), modifier = Modifier.fillMaxWidth(),
@@ -99,9 +105,76 @@ fun ResumoDaNota(e: FolhaCorrigida) {
                 Text(" / %.1f".format(java.util.Locale("pt", "BR"), d.notaMaxima), color = Cores.suave, modifier = Modifier.padding(bottom = 8.dp))
             }
             Text("${r.acertos} de ${d.questoes} linhas certas")
-            if (r.abertasPendentes) Text("Questões abertas ainda sem nota (contam 0).", color = Cores.terracota)
             if (e.duvidosas.isNotEmpty()) {
                 Text("Confira na foto: ${e.duvidosas.joinToString(", ") { rotuloLinha(d, it) }}", color = Cores.terracota)
+            }
+        }
+    }
+    if (!d.abertas.isNullOrEmpty()) NotasDasAbertas(e, r)
+}
+
+private val BR = java.util.Locale("pt", "BR")
+private fun pontos(v: Double) = if (v == Math.floor(v)) "%.0f".format(BR, v) else "%.2f".format(BR, v).trimEnd('0').trimEnd(',')
+
+/** As opções de nota de uma questão aberta: fração da questão e o rótulo do botão. */
+private val FRACOES = listOf(0.0 to "0", 0.25 to "¼", 0.5 to "½", 0.75 to "¾", 1.0 to "Inteira")
+
+/**
+ * Nota das questões abertas, corrigidas à mão no caderno: um toque por questão.
+ * Fica guardada no histórico junto da folha; tocar de novo na mesma opção tira a nota.
+ */
+@Composable
+private fun NotasDasAbertas(e: FolhaCorrigida, r: Resultado) {
+    val d = e.dados
+    val pesos = d.abertas ?: return
+    val notas = Historico.notasAbertas[e.idFolha]?.takeIf { it.size == pesos.size } ?: List(pesos.size) { null }
+    val escala = d.notaMaxima / r.total
+    val faltam = notas.count { it == null }
+    Surface(
+        color = Cores.cartao, shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, if (faltam > 0) Cores.terracota else Cores.linha), modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Questões abertas", style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (faltam == 0) "Notas lançadas. Toque para mudar." else
+                    "Corrija no caderno e toque na nota de cada uma. Sem nota, a questão conta 0.",
+                color = if (faltam == 0) Cores.suave else Cores.terracota, fontSize = 14.sp,
+            )
+            for (j in pesos.indices) {
+                val vale = pesos[j] * escala
+                val nota = notas[j]
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text("Questão ${j + 1}", fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Text(
+                            if (nota == null) "vale ${pontos(vale)}" else "${pontos(nota * vale)} de ${pontos(vale)}",
+                            color = if (nota == null) Cores.suave else Cores.verdeEscuro, fontFamily = Mono, fontSize = 14.sp,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for ((fracao, rotulo) in FRACOES) {
+                            val escolhida = nota == fracao
+                            Surface(
+                                color = if (escolhida) Cores.verdeEscuro else Cores.cartao,
+                                contentColor = if (escolhida) Color.White else Cores.verdeEscuro,
+                                shape = MaterialTheme.shapes.small,
+                                border = BorderStroke(1.dp, if (escolhida) Cores.verdeEscuro else Cores.linha),
+                                modifier = Modifier
+                                    .weight(if (rotulo.length > 1) 1.8f else 1f)
+                                    .height(40.dp)
+                                    .semantics { contentDescription = "Questão ${j + 1}: nota $rotulo" }
+                                    .clickable(role = Role.RadioButton) {
+                                        Historico.lancarAberta(e.idFolha, pesos.size, j, if (escolhida) null else fracao)
+                                    },
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(rotulo, fontSize = if (rotulo.length > 1) 14.sp else 18.sp, textAlign = TextAlign.Center)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

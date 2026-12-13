@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import br.com.hugoleal.hamming.nucleo.Correcao
 import br.com.hugoleal.hamming.nucleo.DadosFolha
 import br.com.hugoleal.hamming.nucleo.Json
+import br.com.hugoleal.hamming.nucleo.Resultado
 import br.com.hugoleal.hamming.nucleo.leitura.Ponto
 import java.io.File
 import java.security.MessageDigest
@@ -30,7 +31,8 @@ class Registro(
     val escalaPrevia: Double,
     val bolhas: List<BolhaNaFoto>,
 ) {
-    val resultado by lazy { Correcao.corrigir(dados, respostas) }
+    /** Nota com as questões abertas já lançadas (lê estado do Compose: atualiza a tela). */
+    val resultado: Resultado get() = Historico.resultado(id, dados, respostas)
 }
 
 /**
@@ -47,6 +49,12 @@ object Historico {
     /** Nome que o professor deu a cada prova (`prova_id` → nome). */
     val nomesDasProvas = mutableStateMapOf<String, String>()
 
+    /**
+     * Nota de cada questão aberta, por folha (id da folha → fração de 0 a 1 por questão;
+     * `null` = ainda sem nota). Fica separada do registro: ler a folha de novo não apaga.
+     */
+    val notasAbertas = mutableStateMapOf<String, List<Double?>>()
+
     private var pasta: File? = null
     private val principal = Handler(Looper.getMainLooper())
 
@@ -60,6 +68,12 @@ object Historico {
             val raiz = JSONObject(arquivo.readText())
             raiz.optJSONObject("provas")?.let { provas ->
                 for (k in provas.keys()) nomesDasProvas[k] = provas.getString(k)
+            }
+            raiz.optJSONObject("abertas")?.let { abertas ->
+                for (k in abertas.keys()) {
+                    val a = abertas.getJSONArray(k)
+                    notasAbertas[k] = (0 until a.length()).map { if (a.isNull(it)) null else a.getDouble(it) }
+                }
             }
             val lista = raiz.optJSONArray("registros") ?: JSONArray()
             for (i in 0 until lista.length()) lerRegistro(lista.getJSONObject(i))?.let { registros.add(it) }
@@ -86,7 +100,25 @@ object Historico {
         }
     }
 
+    /** Nota da folha, contando as questões abertas já lançadas (as sem nota contam 0). */
+    fun resultado(id: String, dados: DadosFolha, respostas: String): Resultado {
+        val n = dados.abertas?.size ?: 0
+        val notas = notasAbertas[id]
+        if (n == 0 || notas == null || notas.size != n) return Correcao.corrigir(dados, respostas)
+        val r = Correcao.corrigir(dados, respostas, notasAbertas = notas.map { it ?: 0.0 })
+        return if (notas.any { it == null }) r.copy(abertasPendentes = true) else r
+    }
+
+    /** Lança (ou limpa, com `null`) a nota da questão aberta `j` da folha. Thread principal. */
+    fun lancarAberta(id: String, quantas: Int, j: Int, fracao: Double?) {
+        val atual = (notasAbertas[id]?.takeIf { it.size == quantas } ?: List(quantas) { null }).toMutableList()
+        atual[j] = fracao
+        notasAbertas[id] = atual
+        salvar()
+    }
+
     fun apagar(r: Registro) {
+        notasAbertas.remove(r.id)
         registros.removeAll { it.id == r.id }
         pasta?.let { File(it, "${r.id}.jpg").delete() }
         salvar()
@@ -110,6 +142,9 @@ object Historico {
         val raiz = JSONObject()
         raiz.put("versao", 1)
         raiz.put("provas", JSONObject(nomesDasProvas.toMap()))
+        raiz.put("abertas", JSONObject().apply {
+            for ((k, v) in notasAbertas) put(k, JSONArray(v.map { it ?: JSONObject.NULL }))
+        })
         raiz.put("registros", JSONArray(registros.map { escreverRegistro(it) }))
         val tmp = File(p, "historico.json.tmp")
         tmp.writeText(raiz.toString())
