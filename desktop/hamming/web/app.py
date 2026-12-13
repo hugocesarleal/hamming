@@ -675,4 +675,29 @@ def criar_app(engine=None) -> FastAPI:
             headers={"Content-Disposition": f'attachment; filename="{_nome_arquivo(p.titulo)}-PROFESSOR.pdf"'},
         )
 
+    # ---- ciclo de vida (para o iniciador de dois cliques) ----
+
+    @app.get("/saude")
+    def saude():
+        """Usado pelo iniciador para saber se o Hamming já está aberto nesta porta."""
+        return {"app": "hamming", "versao": __version__}
+
+    @app.post("/encerrar", response_class=HTMLResponse)
+    def encerrar():
+        """Fecha o servidor (aberto sem janela pelo atalho). O próximo atalho abre de novo."""
+        parar = getattr(app.state, "encerrar", None)
+        if parar:
+            parar()
+        return HTMLResponse(PAGINA_ENCERRADO)
+
     return app
+
+
+PAGINA_ENCERRADO = """<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Hamming encerrado</title>
+<style>body{font-family:system-ui,sans-serif;background:#F6F2EA;color:#1D2420;display:grid;
+place-items:center;min-height:90vh;margin:0}main{max-width:420px;text-align:center}
+h1{font-family:Georgia,serif;color:#1E3A2F}p{color:#5C6660;line-height:1.5}</style></head>
+<body><main><h1>O Hamming foi encerrado</h1>
+<p>Pode fechar esta aba. Para abrir de novo, use o atalho da área de trabalho ou o
+<b>Iniciar Hamming</b>.</p></main></body></html>"""

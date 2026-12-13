@@ -62,6 +62,10 @@ code { font-family: var(--mono); font-size: .9em; background: var(--verde-claro)
 main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 28px 64px; }
 .rodape { border-top: 1px solid var(--linha); color: var(--suave); font-size: 12.5px; }
 .rodape div { max-width: 1180px; margin: 0 auto; padding: 14px 28px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.rodape-dir { display: flex; align-items: center; gap: 16px; }
+.rodape-dir form { margin: 0; }
+.link-rodape { background: none; border: 0; padding: 0; font: inherit; color: var(--suave); text-decoration: underline; cursor: pointer; }
+.link-rodape:hover { color: var(--terracota); }
 
 .cabecalho { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; padding-bottom: 22px; border-bottom: 1px solid var(--linha); }
 .cabecalho .meta { margin-top: 8px; color: var(--suave); display: flex; flex-wrap: wrap; gap: 4px 14px; }

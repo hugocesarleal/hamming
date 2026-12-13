@@ -69,6 +69,15 @@ Em desenvolvimento. Veja o [CHANGELOG](CHANGELOG.md).
 
 ## Usar o app do PC
 
+Dê dois cliques em **`Iniciar Hamming.bat`**, na pasta do projeto. Na primeira vez ele
+prepara o Python do programa (`desktop\.venv`, precisa do Python 3.11+ e de internet).
+Sempre que não houver o atalho **Hamming** na área de trabalho (nunca criado ou apagado),
+ele oferece criá-lo, com o ícone do programa. O atalho abre o Hamming sem janela preta. Se
+ele já estiver aberto, só abre o navegador de novo. Para fechar, use **Encerrar o Hamming**
+no rodapé. Para refazer o atalho à mão: `desktop\scripts\criar-atalho.ps1`.
+
+Pelo terminal, com a janela das mensagens:
+
 ```powershell
 cd desktop
 .venv\Scripts\python -m hamming

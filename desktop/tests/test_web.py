@@ -210,3 +210,13 @@ def test_formula_previa_e_validacao(cliente, engine):
         q = s.exec(select(Questao).where(Questao.enunciado.startswith("Área"))).one()
     assert r"\(A = \pi r^2\)" in q.enunciado
     assert "fórmulas" in cliente.get("/questoes").text
+
+
+def test_saude_e_encerrar(cliente):
+    """O iniciador usa /saude para não abrir dois Hamming; /encerrar fecha o servidor."""
+    assert cliente.get("/saude").json()["app"] == "hamming"
+    assert "Encerrar o Hamming" in cliente.get("/").text
+    chamado = []
+    cliente.app.state.encerrar = lambda: chamado.append(True)
+    r = cliente.post("/encerrar")
+    assert r.status_code == 200 and "foi encerrado" in r.text and chamado == [True]
