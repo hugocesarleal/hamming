@@ -70,9 +70,10 @@ O leitor ignora essa região.
 ### Campo do nome (informativo)
 
 Fora do bloco, no cabeçalho do caderno, o campo "Aluno:" fica sempre no retângulo
-`x = 0, y = −32,9, largura 110, altura 5,4` (mm, no mesmo referencial; y negativo é acima
-dos marcadores de cima). O título do cabeçalho ocupa sempre uma linha (a letra diminui se
-ele for comprido), para o campo não mudar de lugar.
+`x = 0, y = −27,3, largura 110, altura 6,1` (mm, no mesmo referencial; y negativo é acima
+dos marcadores de cima; no layout 2 era `y = −32,9, altura 5,4`). As linhas do cabeçalho
+ficam encostadas no bloco, e a última (turma, versão e data) tem altura fixa, para o campo
+"Aluno:" em branco não mudar de lugar.
 
 Não faz parte da leitura: o app recorta essa região, sem perspectiva, para mostrar o nome
 escrito à mão nas folhas sem nome no QR. Se a foto não pegar o cabeçalho (só o bloco), o

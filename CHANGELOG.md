@@ -16,6 +16,9 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
   70 mm, sem aumentar a altura do bloco. O QR passa a usar o formato `GP3`; folhas impressas
   com versões anteriores (`GP2` e `GP1`) continuam sendo corrigidas.
 - Capacidade com 2 ou 3 alternativas por linha passa a ser de 90 linhas (antes 150 e 120).
+- Cabeçalho da prova: campos já preenchidos na geração ocupam só a altura da letra, campos
+  em branco têm mais espaço para o aluno escrever, e o quadro da nota tem a mesma altura das
+  linhas ao lado.
 
 ## [0.7.2] — 2026-12-13
 

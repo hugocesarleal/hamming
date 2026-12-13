@@ -229,7 +229,7 @@ def test_divisoria_das_colunas_em_toda_pagina_de_todo_caderno(sessao):
         if "Nota" in p.get_textpage().get_text_range():
             img = p.render(scale=2).to_pil().convert("L")
             x = round(105 / 25.4 * 72 * 2)
-            topo = range(int(img.height * 0.115), int(img.height * 0.14))  # entre o cabeçalho e o gabarito
+            topo = range(int(img.height * 41.5 / 297), int(img.height * 42.7 / 297))  # entre o cabeçalho e o gabarito
             assert all(img.getpixel((x, y)) > 200 for y in topo), "divisória cortando o cabeçalho"
 
 

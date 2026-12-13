@@ -75,24 +75,42 @@
   if largura <= espaco.width { estilo(11.5pt) } else { estilo(11.5pt * (espaco.width / largura) * 0.98) }
 }))
 
-#let cabecalho(f) = block(width: 100%, height: (L.moldura.y - MY - 2) * 1mm, spacing: 0pt)[
-  #set par(justify: false, leading: 0.5em)
-  #set text(10pt, font: serif)
-  #grid(
-    columns: (1fr, 38mm),
-    column-gutter: 6mm,
-    [
-      #titulo-uma-linha(d.titulo) \
-      #campo("Professor:", d.professor) \
-      #campo("Disciplina:", d.disciplina) \
-      #campo("Aluno:", f.aluno) \
+// Altura das linhas do cabeçalho: um campo já preenchido na geração ocupa só a altura da
+// letra; um campo em branco tem espaço para o aluno escrever. A última linha (turma, versão
+// e data) tem sempre a altura maior, e tudo fica encostado no bloco de respostas: assim o
+// campo "Aluno:" em branco fica sempre no mesmo lugar (L.CAMPO_NOME).
+#let CAB-TOPO = 10
+#let LINHA-TITULO = 5
+#let LINHA-PREENCHIDA = 5
+#let LINHA-EM-BRANCO = 6.5
+#let preenchido(v) = v != none and v != ""
+#let linha-cab(altura, corpo) = block(height: altura * 1mm, width: 100%, spacing: 0pt, align(bottom, corpo))
+
+#let cabecalho(f) = place(top + left, dy: (CAB-TOPO - MY) * 1mm,
+  block(width: 100%, height: (L.moldura.y - CAB-TOPO - 2) * 1mm, spacing: 0pt, {
+  set par(justify: false, leading: 0.5em)
+  set text(10pt, font: serif)
+  let altura(v) = if preenchido(v) { LINHA-PREENCHIDA } else { LINHA-EM-BRANCO }
+  let linhas = (
+    (LINHA-TITULO, titulo-uma-linha(d.titulo)),
+    (altura(d.professor), campo("Professor:", d.professor)),
+    (altura(d.disciplina), campo("Disciplina:", d.disciplina)),
+    (altura(f.aluno), campo("Aluno:", f.aluno)),
+    (LINHA-EM-BRANCO, [
       #campo("Turma:", f.turma, largura: 45%) #h(1fr) #box[Versão: *#f.versao*] #h(1fr)
       #box[Data: #if d.data != "" [*#d.data*] else [\_\_\_/\_\_\_/\_\_\_\_\_\_]]
-    ],
-    block(width: 100%, height: 100%, stroke: 0.8pt + black, inset: 4pt,
-      align(center + top, text(11pt, weight: "bold")[Nota])),
+    ]),
   )
-]
+  let total = linhas.map(l => l.at(0)).sum()
+  align(bottom, grid(
+    columns: (1fr, 38mm),
+    column-gutter: 6mm,
+    stack(..linhas.map(l => linha-cab(l.at(0), l.at(1)))),
+    // quadro da nota com a mesma altura das linhas ao lado
+    block(width: 100%, height: total * 1mm, stroke: 0.8pt + black, inset: 4pt,
+      align(center + top, text(11pt, weight: "bold")[Nota])),
+  ))
+}))
 
 #let dica(texto) = text(8.5pt, fill: suave, font: sans, style: "italic")[#texto]
 #let rotulo(t) = text(weight: "bold", font: sans)[#t]
@@ -259,7 +277,7 @@
   cabecalho(f)
   bloco(f)
   // pula a área do bloco e segue o caderno em duas colunas
-  v((L.moldura.y + L.moldura.a - MY + 4) * 1mm - (L.moldura.y - MY - 2) * 1mm, weak: false)
+  v((L.moldura.y + L.moldura.a - MY + 4) * 1mm, weak: false)
   if d.instrucoes != "" {
     // fundo branco: cobre o começo da divisória das colunas
     block(width: 100%, inset: (x: 6pt, y: 5pt), stroke: 0.6pt + black, fill: white, below: 10pt,

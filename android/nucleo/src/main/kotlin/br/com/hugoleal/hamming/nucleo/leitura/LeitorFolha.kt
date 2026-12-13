@@ -348,7 +348,11 @@ object LeitorFolha {
      * não estiver na foto (foto só do bloco): dentro da imagem, mas sem ser papel.
      */
     fun recortarNome(img: ImagemCinza, folha: FolhaLocalizada): ImagemCinza? {
-        val nome = recortar(img, folha, Layout.NOME_X, Layout.NOME_Y, Layout.NOME_L, Layout.NOME_A) ?: return null
+        val v2 = Qr.versaoLayout(folha.textoQr) == 2
+        val nome = recortar(
+            img, folha, Layout.NOME_X, if (v2) Layout.V2.NOME_Y else Layout.NOME_Y, Layout.NOME_L,
+            if (v2) Layout.V2.NOME_A else Layout.NOME_A,
+        ) ?: return null
         val bloco = recortar(img, folha, 0.0, 0.0, Layout.QUADRO_LARGURA, folha.altura, pxPorMm = 1) ?: return nome
         // o papel é a maior parte do bloco e do campo: compara os tons mais claros de cada um
         fun claro(r: ImagemCinza, q: Double) = (0 until r.largura * r.altura).map { r.pixels[it].toInt() and 0xFF }.sorted()[((r.largura * r.altura - 1) * q).toInt()]

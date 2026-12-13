@@ -44,6 +44,8 @@ object Layout {
         const val GRADE_L = 126.0
         const val QR_X = 8.0
         const val LINHAS_MIN = 5
+        const val NOME_Y = -32.9
+        const val NOME_A = 5.4
     }
 
     /**
@@ -52,9 +54,9 @@ object Layout {
      * escrito à mão nas folhas sem nome (spec/layout-folha.md, "Campo do nome").
      */
     const val NOME_X = 0.0
-    const val NOME_Y = -32.9
+    const val NOME_Y = -27.3
     const val NOME_L = 110.0
-    const val NOME_A = 5.4
+    const val NOME_A = 6.1
 
     /** Altura mínima e máxima do bloco (entre os centros dos marcadores). */
     val ALTURA_MIN = altura(1)
