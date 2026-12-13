@@ -38,7 +38,7 @@ from ..db import (
 )
 from ..pdf import ErroPDF, gerar_pdf_alunos, gerar_pdf_professor, validar_markup
 from ..pdf.formulas import ErroFormula, formula_svg, sem_formatacao, tem_formula, validar_formulas
-from ..backup import ClienteGitHub, ErroGitHub, fazer_backup, restaurar
+from ..backup import ClienteGitHub, ErroArquivo, ErroGitHub, backup_zip, fazer_backup, ler_zip, restaurar, restaurar_arquivos
 from .. import etiquetas as E_tags
 from ..busca import combina, juntar_etiquetas, normalizar, tem_etiqueta, termos, todas_as_etiquetas
 from ..busca import etiquetas as etiquetas_de
@@ -239,7 +239,49 @@ def criar_app(engine=None) -> FastAPI:
             conectado=bool(preferencia(s, "github_token", "")),
             ultimo=preferencia(s, "github_ultimo", ""),
             questoes=s.exec(select(func.count()).select_from(Questao)).one(),
+            provas=s.exec(select(func.count()).select_from(Prova)).one(),
+            turmas=s.exec(select(func.count()).select_from(Turma)).one(),
+            com_turmas=preferencia(s, "backup_turmas", "1") == "1",
         )
+
+    def _com_turmas(s: Session) -> bool:
+        return preferencia(s, "backup_turmas", "1") == "1"
+
+    @app.post("/backup/opcoes")
+    async def opcoes_backup(request: Request, s: Session = Depends(sessao)):
+        form = await request.form()
+        salvar_preferencia(s, "backup_turmas", "1" if form.get("turmas") == "on" else "0")
+        return _ir("/backup", "Preferência salva.")
+
+    def _msg_restaurado(r, origem: str):
+        """origem: "arquivo" ou "GitHub"."""
+        if not r.questoes:
+            return _ir("/backup", f"O {origem} ainda não tem questões do Hamming.", erro=True)
+        aviso = (f" {r.provas_incompletas} {'prova não veio' if r.provas_incompletas == 1 else 'provas não vieram'}"
+                 " porque falta alguma questão dela no backup.") if r.provas_incompletas else ""
+        if not r.resumo():
+            return _ir("/backup", f"Nada a trazer: tudo o que está no {origem} já está neste computador.{aviso}")
+        return _ir("/backup", f"Trazido do {origem}: {r.resumo()}"
+                              + (f" ({r.repetidas} {'questão já existia' if r.repetidas == 1 else 'questões já existiam'} aqui)." if r.repetidas else ".")
+                              + aviso)
+
+    @app.get("/backup/arquivo")
+    def baixar_backup(s: Session = Depends(sessao)):
+        nome = f"hamming-backup-{datetime.now():%Y-%m-%d}.zip"
+        return Response(backup_zip(s, _com_turmas(s)), media_type="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+    @app.post("/backup/arquivo")
+    async def restaurar_de_arquivo(request: Request, s: Session = Depends(sessao)):
+        form = await request.form()
+        arquivo = form.get("arquivo")
+        if arquivo is None or not getattr(arquivo, "filename", ""):
+            return _ir("/backup", "Escolha o arquivo .zip do backup.", erro=True)
+        try:
+            r = restaurar_arquivos(s, ler_zip(await arquivo.read()))
+        except ErroArquivo as erro:
+            return _ir("/backup", str(erro), erro=True)
+        return _msg_restaurado(r, "arquivo")
 
     @app.post("/backup/conectar")
     async def conectar_github(request: Request, s: Session = Depends(sessao)):
@@ -262,14 +304,14 @@ def criar_app(engine=None) -> FastAPI:
     @app.post("/backup/enviar")
     def enviar_backup(s: Session = Depends(sessao)):
         try:
-            r = fazer_backup(s, _cliente_github(s))
+            r = fazer_backup(s, _cliente_github(s), _com_turmas(s))
         except ErroGitHub as erro:
             return _ir("/backup", str(erro), erro=True)
         quando = datetime.now().strftime("%d/%m/%Y às %H:%M")
         salvar_preferencia(s, "github_ultimo", quando)
         if not r.mudancas:
-            return _ir("/backup", "O GitHub já estava em dia: nenhuma questão mudou desde o último backup.")
-        return _ir("/backup", f"Backup feito: {r.questoes} {'questão' if r.questoes == 1 else 'questões'} no GitHub "
+            return _ir("/backup", "O GitHub já estava em dia: nada mudou desde o último backup.")
+        return _ir("/backup", f"Backup feito: {r.questoes} {'questão' if r.questoes == 1 else 'questões'} e as provas no GitHub "
                               f"({r.mudancas} {'arquivo atualizado' if r.mudancas == 1 else 'arquivos atualizados'}).")
 
     @app.post("/backup/restaurar")
@@ -278,12 +320,7 @@ def criar_app(engine=None) -> FastAPI:
             r = restaurar(s, _cliente_github(s))
         except ErroGitHub as erro:
             return _ir("/backup", str(erro), erro=True)
-        if not r.questoes:
-            return _ir("/backup", "O repositório ainda não tem questões do Hamming.")
-        if not r.novas:
-            return _ir("/backup", f"Nada a trazer: as {r.questoes} questões do GitHub já estão neste computador.")
-        return _ir("/questoes", f"{r.novas} {'questão trazida' if r.novas == 1 else 'questões trazidas'} do GitHub"
-                                + (f" ({r.repetidas} já existiam aqui)." if r.repetidas else "."))
+        return _msg_restaurado(r, "GitHub")
 
     # ---------------------------------------------------------------- questões
     @app.get("/questoes", response_class=HTMLResponse)

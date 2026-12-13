@@ -8,7 +8,7 @@
     <p class="meta">{% if busca or tag or tipo %}{{ questoes|length }} de {{ total }} {{ 'questão' if total == 1 else 'questões' }}{% else %}{{ total }} {{ 'questão' if total == 1 else 'questões' }}{% endif %}</p>
   </div>
   <div class="linha-acoes">
-    <a class="btn btn-sec" href="/backup">{{ icone('nuvem', 16) }}Backup no GitHub</a>
+    <a class="btn btn-sec" href="/backup">{{ icone('nuvem', 16) }}Backup</a>
     <a class="btn" href="/questoes/nova">{{ icone('mais', 16) }}Nova questão</a>
   </div>
 </div>

@@ -1,22 +1,27 @@
 # Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE.
-"""Cópia do banco de questões num repositório privado do GitHub.
+"""Backup completo do Hamming: num repositório privado do GitHub ou num arquivo .zip.
 
-O repositório guarda uma questão por arquivo JSON (``questoes/00012.json``) e as imagens
-(``imagens/``). Cada backup é um commit só, feito pela API REST do GitHub (sem precisar do
-git instalado). Turmas e alunos não vão: são dados pessoais e ficam só no PC.
+Os dois usam os mesmos arquivos: uma questão por JSON (``questoes/00012.json``), as imagens
+(``imagens/``), as provas (``provas/``, com seed e código: reimprimem iguais), as turmas com os
+alunos (``turmas/``, opcional: são dados pessoais) e as cores das etiquetas
+(``etiquetas.json``). No GitHub, cada backup é um commit só, feito pela API REST (sem precisar
+do git instalado).
 
 - ``fazer_backup``: espelha o banco deste PC no repositório (o que foi apagado aqui sai de
   lá também; o histórico do git guarda as versões antigas).
-- ``restaurar``: traz do repositório as questões que ainda não existem neste PC,
-  reconhecidas pela ``impressao`` (resumo do conteúdo), sem duplicar.
+- ``restaurar`` / ``restaurar_arquivos``: traz o que ainda não existe neste PC, sem duplicar.
+  Questões são reconhecidas pela ``impressao`` (resumo do conteúdo), provas pelo código
+  interno (``prova_id``) e turmas pelo nome.
 """
 
 from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 import re
+import zipfile
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -26,21 +31,30 @@ from pathlib import Path
 from sqlmodel import Session, select
 
 from .config import pasta_imagens
-from .db import Alternativa, Questao, alternativas_de
+from . import etiquetas as E_tags
+from .busca import normalizar
+from .db import Aluno, Alternativa, EtiquetaCor, Prova, ProvaQuestao, Questao, Turma, alternativas_de, alunos_de
 
 API = "https://api.github.com"
 FORMATO = "hamming-questao/1"
 PASTA_QUESTOES = "questoes/"
 PASTA_IMAGENS = "imagens/"
+PASTA_PROVAS = "provas/"
+PASTA_TURMAS = "turmas/"
+ARQ_ETIQUETAS = "etiquetas.json"
+FORMATO_PROVA = "hamming-prova/1"
+FORMATO_TURMA = "hamming-turma/1"
+PASTAS = (PASTA_QUESTOES, PASTA_IMAGENS, PASTA_PROVAS, PASTA_TURMAS)
 REPO_VALIDO = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 
-README = """# Banco de questões do Hamming
+README = """# Backup do Hamming
 
-Cópia de segurança feita pelo Hamming. Cada arquivo em `questoes/` é uma questão (JSON) e
-`imagens/` guarda as imagens usadas por elas. Para trazer de volta, use **Backup no GitHub →
-Trazer do GitHub** no Hamming.
+Cópia de segurança feita pelo Hamming: `questoes/` (uma questão por arquivo JSON),
+`imagens/`, `provas/`, `turmas/` (se você escolheu incluir) e `etiquetas.json`. Para trazer de
+volta, use **Backup → Trazer** no Hamming.
 
-Mantenha este repositório **privado**: ele tem as respostas certas das questões.
+Mantenha este repositório **privado**: ele tem as respostas certas das questões e os códigos
+das provas.
 """
 
 #: (método, url, corpo JSON ou None, cabeçalhos) → (status HTTP, resposta JSON)
@@ -200,13 +214,42 @@ def questao_para_json(q: Questao, alts: list[Alternativa]) -> dict:
     }
 
 
-def arquivos_do_banco(sessao: Session) -> dict[str, bytes]:
+def _json(dados) -> bytes:
+    return (json.dumps(dados, ensure_ascii=False, indent=2) + "\n").encode()
+
+
+def arquivos_do_banco(sessao: Session, turmas: bool = True) -> dict[str, bytes]:
+    """Todos os arquivos do backup. Sem ``turmas``, provas de turma vão sem a turma."""
     arquivos = {"README.md": README.encode()}
+    impressoes: dict[int, str] = {}
     for q in sessao.exec(select(Questao).order_by(Questao.id)).all():
         dados = questao_para_json(q, alternativas_de(sessao, q.id))
-        arquivos[f"{PASTA_QUESTOES}{q.id:05d}.json"] = (json.dumps(dados, ensure_ascii=False, indent=2) + "\n").encode()
+        impressoes[q.id] = dados["impressao"]
+        arquivos[f"{PASTA_QUESTOES}{q.id:05d}.json"] = _json(dados)
         if q.imagem and (pasta_imagens() / q.imagem).is_file():
             arquivos[f"{PASTA_IMAGENS}{q.imagem}"] = (pasta_imagens() / q.imagem).read_bytes()
+    if turmas:
+        for t in sessao.exec(select(Turma).order_by(Turma.id)).all():
+            arquivos[f"{PASTA_TURMAS}{t.id:05d}.json"] = _json({
+                "formato": FORMATO_TURMA, "id": t.id, "nome": t.nome,
+                "alunos": [{"nome": a.nome, "numero": a.numero} for a in alunos_de(sessao, t.id)],
+            })
+    for p in sessao.exec(select(Prova).order_by(Prova.id)).all():
+        itens = sessao.exec(select(ProvaQuestao).where(ProvaQuestao.prova_id == p.id).order_by(ProvaQuestao.ordem)).all()
+        arquivos[f"{PASTA_PROVAS}{p.id:05d}.json"] = _json({
+            "formato": FORMATO_PROVA, "id": p.id, "prova_id": p.prova_id, "titulo": p.titulo,
+            "disciplina": p.disciplina, "professor": p.professor,
+            "data": p.data.isoformat() if p.data else None, "instrucoes": p.instrucoes,
+            "turma": p.turma_id if turmas else None, "versoes": p.versoes, "seed": p.seed, "chave": p.chave,
+            "alternativas": p.alternativas, "nota_maxima": p.nota_maxima,
+            "embaralhar_questoes": p.embaralhar_questoes, "tags": p.tags,
+            "criada_em": p.criada_em.isoformat() if p.criada_em else None,
+            "questoes": [{"impressao": impressoes[pq.questao_id], "ordem": pq.ordem, "peso": pq.peso, "fixa": pq.fixa}
+                         for pq in itens if pq.questao_id in impressoes],
+        })
+    cores = E_tags.garantir_cores(sessao)
+    if cores:
+        arquivos[ARQ_ETIQUETAS] = _json(dict(sorted(cores.items())))
     return arquivos
 
 
@@ -216,28 +259,98 @@ class Resultado:
     mudancas: int = 0
     novas: int = 0
     repetidas: int = 0
+    provas: int = 0  # provas novas
+    turmas: int = 0  # turmas novas
+    provas_incompletas: int = 0  # provas que não vieram por faltar alguma questão
+
+    def resumo(self) -> str:
+        partes = []
+        if self.novas:
+            partes.append(f"{self.novas} {'questão' if self.novas == 1 else 'questões'}")
+        if self.provas:
+            partes.append(f"{self.provas} {'prova' if self.provas == 1 else 'provas'}")
+        if self.turmas:
+            partes.append(f"{self.turmas} {'turma' if self.turmas == 1 else 'turmas'}")
+        if not partes:
+            return ""
+        return (", ".join(partes[:-1]) + " e " + partes[-1]) if len(partes) > 1 else partes[0]
 
 
-def fazer_backup(sessao: Session, cliente: ClienteGitHub) -> Resultado:
-    arquivos = arquivos_do_banco(sessao)
+def fazer_backup(sessao: Session, cliente: ClienteGitHub, turmas: bool = True) -> Resultado:
+    arquivos = arquivos_do_banco(sessao, turmas)
     n = sum(1 for c in arquivos if c.startswith(PASTA_QUESTOES))
-    mudancas = cliente.espelhar(arquivos, (PASTA_QUESTOES, PASTA_IMAGENS), f"Backup do Hamming: {n} questões")
+    np_ = sum(1 for c in arquivos if c.startswith(PASTA_PROVAS))
+    mudancas = cliente.espelhar(arquivos, PASTAS + (ARQ_ETIQUETAS,), f"Backup do Hamming: {n} questões e {np_} provas")
     return Resultado(questoes=n, mudancas=mudancas)
 
 
 def restaurar(sessao: Session, cliente: ClienteGitHub) -> Resultado:
-    arquivos = cliente.ler(lambda p: p.startswith((PASTA_QUESTOES, PASTA_IMAGENS)))
-    conhecidas = {impressao(q, alternativas_de(sessao, q.id)) for q in sessao.exec(select(Questao)).all()}
-    res = Resultado(questoes=0)
-    for caminho in sorted(c for c in arquivos if c.startswith(PASTA_QUESTOES) and c.endswith(".json")):
+    return restaurar_arquivos(sessao, cliente.ler(lambda p: p.startswith(PASTAS) or p == ARQ_ETIQUETAS))
+
+
+# ---------------------------------------------------------------------- arquivo .zip
+LIMITE_ZIP = 512 * 1024 * 1024  # descompactado
+
+
+def backup_zip(sessao: Session, turmas: bool = True) -> bytes:
+    saida = io.BytesIO()
+    with zipfile.ZipFile(saida, "w", zipfile.ZIP_DEFLATED) as z:
+        for caminho, conteudo in sorted(arquivos_do_banco(sessao, turmas).items()):
+            z.writestr(caminho, conteudo)
+    return saida.getvalue()
+
+
+class ErroArquivo(ValueError):
+    """Arquivo de backup que o Hamming não reconhece."""
+
+
+def ler_zip(dados: bytes) -> dict[str, bytes]:
+    try:
+        z = zipfile.ZipFile(io.BytesIO(dados))
+    except zipfile.BadZipFile as erro:
+        raise ErroArquivo("Este arquivo não é um backup do Hamming (.zip).") from erro
+    infos = [i for i in z.infolist() if not i.is_dir() and (i.filename.startswith(PASTAS) or i.filename == ARQ_ETIQUETAS)]
+    if sum(i.file_size for i in infos) > LIMITE_ZIP:
+        raise ErroArquivo("O backup é grande demais.")
+    arquivos = {i.filename: z.read(i) for i in infos}
+    if not any(c.startswith(PASTA_QUESTOES) for c in arquivos):
+        raise ErroArquivo("Este arquivo não tem questões do Hamming.")
+    return arquivos
+
+
+# ---------------------------------------------------------------------- restaurar
+def _jsons(arquivos: dict[str, bytes], pasta: str, formato: str) -> list[dict]:
+    lista = []
+    for caminho in sorted(c for c in arquivos if c.startswith(pasta) and c.endswith(".json")):
         try:
             d = json.loads(arquivos[caminho])
         except ValueError:
             continue
-        if d.get("formato") != FORMATO:
-            continue
+        if isinstance(d, dict) and d.get("formato") == formato:
+            lista.append(d)
+    return lista
+
+
+def _data(texto):
+    from datetime import date, datetime
+
+    if not texto:
+        return None
+    try:
+        return date.fromisoformat(texto) if len(texto) == 10 else datetime.fromisoformat(texto)
+    except ValueError:
+        return None
+
+
+def restaurar_arquivos(sessao: Session, arquivos: dict[str, bytes]) -> Resultado:
+    """Acrescenta ao banco o que o backup tem e este PC não (nada é apagado nem duplicado)."""
+    por_impressao: dict[str, int] = {}
+    for q in sessao.exec(select(Questao)).all():
+        por_impressao.setdefault(impressao(q, alternativas_de(sessao, q.id)), q.id)
+    res = Resultado(questoes=0)
+    for d in _jsons(arquivos, PASTA_QUESTOES, FORMATO):
         res.questoes += 1
-        if d.get("impressao") in conhecidas:
+        if d.get("impressao") in por_impressao:
             res.repetidas += 1
             continue
         imagem = None
@@ -251,12 +364,75 @@ def restaurar(sessao: Session, cliente: ClienteGitHub) -> Resultado:
             tags=d.get("tags", ""), embaralhar_alternativas=d.get("embaralhar_alternativas", True),
             linhas_resposta=d.get("linhas_resposta", 8), imagem=imagem,
         )
+        criada = _data(d.get("criada_em"))
+        if criada:
+            q.criada_em = criada
         sessao.add(q)
         sessao.commit()
         for a in d.get("alternativas", []):
             sessao.add(Alternativa(questao_id=q.id, ordem=a["ordem"], texto=a["texto"], correta=a.get("correta", False),
                                    fixa=a.get("fixa", False), coluna=a.get("coluna", 0), par=a.get("par")))
         sessao.commit()
-        conhecidas.add(d.get("impressao"))
+        por_impressao[d.get("impressao")] = q.id
         res.novas += 1
+
+    # turmas: a de mesmo nome é a mesma turma
+    turmas_locais = {normalizar(t.nome): t.id for t in sessao.exec(select(Turma)).all()}
+    turma_de: dict[int, int] = {}
+    for d in _jsons(arquivos, PASTA_TURMAS, FORMATO_TURMA):
+        chave = normalizar(d.get("nome", ""))
+        if not chave:
+            continue
+        if chave not in turmas_locais:
+            t = Turma(nome=d["nome"])
+            sessao.add(t)
+            sessao.commit()
+            for a in d.get("alunos", []):
+                if str(a.get("nome", "")).strip():
+                    sessao.add(Aluno(turma_id=t.id, nome=a["nome"], numero=a.get("numero")))
+            sessao.commit()
+            turmas_locais[chave] = t.id
+            res.turmas += 1
+        turma_de[d.get("id")] = turmas_locais[chave]
+
+    # provas: reconhecidas pelo código interno, que vai no QR
+    existentes = set(sessao.exec(select(Prova.prova_id)).all())
+    for d in _jsons(arquivos, PASTA_PROVAS, FORMATO_PROVA):
+        if d.get("prova_id") in existentes:
+            continue
+        itens = d.get("questoes", [])
+        if not itens or any(i.get("impressao") not in por_impressao for i in itens):
+            res.provas_incompletas += 1
+            continue
+        p = Prova(
+            prova_id=d["prova_id"], titulo=d.get("titulo", "Prova"), disciplina=d.get("disciplina", ""),
+            professor=d.get("professor", ""), data=_data(d.get("data")), instrucoes=d.get("instrucoes", ""),
+            turma_id=turma_de.get(d.get("turma")), versoes=d.get("versoes", 1), seed=d["seed"], chave=d["chave"],
+            alternativas=d.get("alternativas", 5), nota_maxima=d.get("nota_maxima", 10.0),
+            embaralhar_questoes=d.get("embaralhar_questoes", True), tags=d.get("tags", ""),
+        )
+        criada = _data(d.get("criada_em"))
+        if criada:
+            p.criada_em = criada
+        sessao.add(p)
+        sessao.commit()
+        for i in itens:
+            sessao.add(ProvaQuestao(prova_id=p.id, questao_id=por_impressao[i["impressao"]], ordem=i.get("ordem", 0),
+                                    peso=i.get("peso", 1.0), fixa=i.get("fixa", False)))
+        sessao.commit()
+        existentes.add(p.prova_id)
+        res.provas += 1
+
+    # cores das etiquetas: só as que este PC ainda não tem
+    if ARQ_ETIQUETAS in arquivos:
+        try:
+            cores = json.loads(arquivos[ARQ_ETIQUETAS])
+        except ValueError:
+            cores = {}
+        if isinstance(cores, dict):
+            for chave, cor in cores.items():
+                cor = E_tags.cor_valida(str(cor))
+                if cor and sessao.get(EtiquetaCor, str(chave)) is None:
+                    sessao.add(EtiquetaCor(chave=str(chave), cor=cor))
+            sessao.commit()
     return res

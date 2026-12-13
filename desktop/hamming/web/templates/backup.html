@@ -1,18 +1,36 @@
 {% extends "base.html" %}
 {# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. #}
 {% from "_ui.html" import icone, trilha %}
-{% block titulo %}Backup no GitHub{% endblock %}
+{% block titulo %}Backup{% endblock %}
 {% block conteudo %}
 <div class="cabecalho">
   <div>
-    {{ trilha([('Questões', '/questoes')]) }}
-    <h1>Backup no GitHub</h1>
-    <p class="meta">Guarde uma cópia do banco de questões num repositório privado seu e traga de volta em outro computador.</p>
+    <h1>Backup</h1>
+    <p class="meta">Guarde uma cópia de tudo (questões, provas, turmas e etiquetas) num arquivo ou num repositório privado do GitHub, e traga de volta neste ou em outro computador.</p>
   </div>
 </div>
 
 <div class="grade-lateral">
   <div class="pilha">
+    <section class="cartao">
+      <div class="cartao-cab"><div><h2>{{ icone('baixar', 18) }} Arquivo no computador</h2>
+        <p class="ajuda">Um .zip com tudo. Guarde num pendrive ou na nuvem que você já usa.</p></div></div>
+      <div class="corpo campos">
+        <div class="numeros numeros-3">
+          <div><strong>{{ questoes }}</strong><span>{{ 'questão' if questoes == 1 else 'questões' }}</span></div>
+          <div><strong>{{ provas }}</strong><span>{{ 'prova' if provas == 1 else 'provas' }}</span></div>
+          <div><strong>{{ turmas if com_turmas else '—' }}</strong><span>{{ 'turma' if turmas == 1 else 'turmas' }}{{ '' if com_turmas else ' (fora do backup)' }}</span></div>
+        </div>
+      </div>
+      <div class="cartao-rodape">
+        <a class="btn" href="/backup/arquivo">{{ icone('baixar', 16) }}Baixar backup (.zip)</a>
+        <form method="post" action="/backup/arquivo" enctype="multipart/form-data" class="com-arquivo">
+          <label class="btn btn-sec">{{ icone('atualizar', 16) }}Trazer de um arquivo…
+            <input type="file" name="arquivo" accept=".zip,application/zip" class="so-leitor" onchange="this.form.requestSubmit()"></label>
+        </form>
+      </div>
+    </section>
+
     {% if conectado %}
     <section class="cartao">
       <div class="cartao-cab"><div><h2>Repositório</h2>
@@ -24,7 +42,7 @@
         </div>
       </div>
       <div class="cartao-rodape">
-        <form method="post" action="/backup/enviar"><button class="btn">{{ icone('nuvem', 16) }}Fazer backup agora</button></form>
+        <form method="post" action="/backup/enviar"><button class="btn">{{ icone('nuvem', 16) }}Fazer backup no GitHub</button></form>
         <form method="post" action="/backup/restaurar"><button class="btn btn-sec">{{ icone('nuvem-baixo', 16) }}Trazer do GitHub</button></form>
       </div>
     </section>
@@ -32,9 +50,9 @@
       <div class="cartao-cab"><h2>Como funciona</h2></div>
       <div class="corpo">
         <ul class="lista-ajuda">
-          <li><b>Fazer backup</b> deixa o repositório igual ao banco deste computador. Cada backup vira um registro no histórico do GitHub, então versões antigas de uma questão nunca se perdem.</li>
-          <li><b>Trazer do GitHub</b> acrescenta aqui as questões que ainda não existem neste computador. Nada é apagado nem duplicado.</li>
-          <li>Vão as questões, alternativas, respostas, etiquetas e imagens. Turmas e alunos ficam só neste computador.</li>
+          <li><b>Fazer backup</b> deixa o repositório igual a este computador. Cada backup vira um registro no histórico do GitHub, então versões antigas nunca se perdem.</li>
+          <li><b>Trazer</b> (do GitHub ou de um arquivo) acrescenta aqui o que ainda não existe neste computador. Nada é apagado nem duplicado.</li>
+          <li>As provas vão com o código e o embaralhamento: depois de trazidas, reimprimem iguais e as folhas já impressas continuam valendo.</li>
         </ul>
       </div>
     </section>
@@ -77,8 +95,17 @@
 
   <aside class="pilha">
     <section class="cartao">
+      <div class="cartao-cab"><h2>O que vai no backup</h2></div>
+      <form method="post" action="/backup/opcoes" class="corpo campos">
+        <p class="ajuda">Questões com imagens e respostas, provas, cores das etiquetas e, se quiser, as turmas.</p>
+        <label class="marcar"><input type="checkbox" name="turmas" {{ 'checked' if com_turmas }} onchange="this.form.requestSubmit()"><span>Incluir turmas e nomes dos alunos</span></label>
+        <p class="ajuda">Sem as turmas, as provas de turma voltam como "folhas sem nome".</p>
+        <noscript><button class="btn btn-sec btn-p">Salvar</button></noscript>
+      </form>
+    </section>
+    <section class="cartao">
       <div class="cartao-cab"><h2>{{ icone('cadeado', 16) }} Privacidade</h2></div>
-      <div class="corpo"><p class="ajuda">As questões levam as respostas certas. Por isso o Hamming só aceita repositório <b>privado</b> e o token só precisa de acesso a esse repositório. Nada é enviado sem você clicar em “Fazer backup agora”.</p></div>
+      <div class="corpo"><p class="ajuda">O backup leva as respostas certas, os códigos das provas e, se marcado, os nomes dos alunos. Guarde o arquivo em lugar seguro. No GitHub, o Hamming só aceita repositório <b>privado</b> e o token só precisa de acesso a esse repositório. Nada vai para o GitHub sem você clicar em “Fazer backup no GitHub”.</p></div>
     </section>
   </aside>
 </div>

@@ -52,7 +52,7 @@
     {% block conteudo %}{% endblock %}
   </main>
 
-  {% if not embutida %}<footer class="rodape"><div><span>{{ nome }} · {{ copyright }}</span><span class="rodape-dir"><span class="mono">versão {{ versao }}</span>
+  {% if not embutida %}<footer class="rodape"><div><span>{{ nome }} · {{ copyright }}</span><span class="rodape-dir"><a class="link-rodape link-rodape-a" href="/backup">Backup</a><span class="mono">versão {{ versao }}</span>
     <form method="post" action="/encerrar" data-titulo="Encerrar o Hamming?" data-confirmar="O programa fecha neste computador. Suas provas e questões ficam salvas. Para abrir de novo, use o atalho." data-botao="Encerrar"><button type="submit" class="link-rodape">Encerrar o Hamming</button></form></span></div></footer>{% endif %}
 
   <dialog id="confirmar" class="dialogo" aria-labelledby="confirmar-titulo">

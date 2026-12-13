@@ -11,8 +11,9 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from conftest import criar_questao
-from hamming.backup import ClienteGitHub, ErroGitHub, fazer_backup, restaurar
-from hamming.db import Questao, criar_engine
+from hamming.backup import ClienteGitHub, ErroArquivo, ErroGitHub, backup_zip, fazer_backup, ler_zip, restaurar, restaurar_arquivos
+from hamming.db import EtiquetaCor, Prova, ProvaQuestao, Questao, Turma, criar_engine
+from hamming.servicos import montar_folhas
 from hamming.web.app import criar_app
 
 
@@ -100,9 +101,9 @@ def test_backup_espelha_e_restaurar_traz_so_o_que_falta(sessao, tmp_path):
     criar_questao(sessao, "Capital do Brasil?")
 
     r = fazer_backup(sessao, cliente)
-    assert r.questoes == 2 and r.mudancas == 2  # o README já veio no primeiro commit
+    assert r.questoes == 2 and r.mudancas == 3  # o README já veio no primeiro commit
     arquivos = gh.arquivos()
-    assert sorted(arquivos) == ["README.md", "questoes/00001.json", "questoes/00002.json"]
+    assert sorted(arquivos) == ["README.md", "etiquetas.json", "questoes/00001.json", "questoes/00002.json"]
     d = json.loads(arquivos["questoes/00001.json"])
     assert d["enunciado"] == r"Quanto vale \(\frac{1}{2}\)?" and d["tags"] == "frações" and len(d["alternativas"]) == 4
 
@@ -155,9 +156,71 @@ def test_telas_do_backup(engine):
     r = cliente.post("/backup/enviar")
     assert "Backup feito: 1 questão" in r.text and "último backup" in r.text
     assert "já estava em dia" in cliente.post("/backup/enviar").text
-    assert "já estão neste computador" in cliente.post("/backup/restaurar").text
+    assert "já está neste computador" in cliente.post("/backup/restaurar").text
 
     gh.token = "outro"  # token expirou
     assert "recusou o token" in cliente.post("/backup/enviar").text
     r = cliente.post("/backup/desconectar")
     assert "Conectar ao GitHub" in r.text
+
+
+def test_backup_completo_traz_provas_que_reimprimem_iguais(sessao, prova_pronta):
+    prova_pronta.tags = "bimestre 1"
+    prova_pronta.disciplina = "Física"
+    sessao.add(prova_pronta)
+    pq = sessao.exec(select(ProvaQuestao).where(ProvaQuestao.prova_id == prova_pronta.id, ProvaQuestao.ordem == 2)).one()
+    pq.peso, pq.fixa = 2.0, True
+    sessao.add(pq)
+    sessao.add(EtiquetaCor(chave="bimestre 1", cor="#123456"))
+    sessao.commit()
+    antes = [(f.dados, f.aluno.nome) for f in montar_folhas(sessao, prova_pronta)]
+
+    dados = backup_zip(sessao)
+    outro = Session(criar_engine(":memory:"))
+    criar_questao(outro, "Questão 3", correta=3)  # já existia lá: não duplica
+    r = restaurar_arquivos(outro, ler_zip(dados))
+    assert (r.novas, r.repetidas, r.provas, r.turmas) == (5, 1, 1, 1)
+    assert r.resumo() == "5 questões, 1 prova e 1 turma"
+    p = outro.exec(select(Prova)).one()
+    assert (p.prova_id, p.chave, p.seed, p.tags, p.disciplina) == (
+        prova_pronta.prova_id, prova_pronta.chave, prova_pronta.seed, "bimestre 1", "Física")
+    assert [(f.dados, f.aluno.nome) for f in montar_folhas(outro, p)] == antes  # mesmas versões e gabaritos
+    assert outro.get(EtiquetaCor, "bimestre 1").cor == "#123456"
+    # trazer de novo não duplica nada
+    r = restaurar_arquivos(outro, ler_zip(dados))
+    assert (r.novas, r.provas, r.turmas) == (0, 0, 0) and r.resumo() == ""
+
+    # sem as turmas: a prova vem como folhas sem nome
+    terceiro = Session(criar_engine(":memory:"))
+    r = restaurar_arquivos(terceiro, ler_zip(backup_zip(sessao, turmas=False)))
+    assert (r.provas, r.turmas) == (1, 0)
+    assert terceiro.exec(select(Prova)).one().turma_id is None and not terceiro.exec(select(Turma)).all()
+
+    with pytest.raises(ErroArquivo):
+        ler_zip(b"isto nao e zip")
+
+
+def test_backup_completo_pelo_github(sessao, prova_pronta):
+    gh = GitHubFalso()
+    cliente = ClienteGitHub("tok", "eu/q", gh)
+    fazer_backup(sessao, cliente)
+    assert "provas/00001.json" in gh.arquivos() and "turmas/00001.json" in gh.arquivos()
+    fazer_backup(sessao, cliente, turmas=False)  # desmarcou as turmas: saem do GitHub
+    assert "turmas/00001.json" not in gh.arquivos()
+    outro = Session(criar_engine(":memory:"))
+    r = restaurar(outro, cliente)
+    assert (r.novas, r.provas) == (6, 1)
+
+
+def test_backup_em_arquivo_pela_tela(engine):
+    cliente = TestClient(criar_app(engine))
+    cliente.post("/questoes/nova", data={"enunciado": "Pergunta 1", "alt_0": "a", "alt_1": "b", "correta": "0"})
+    r = cliente.get("/backup/arquivo")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
+    assert "hamming-backup-" in r.headers["content-disposition"]
+    r2 = cliente.post("/backup/arquivo", files={"arquivo": ("b.zip", r.content, "application/zip")})
+    assert "Nada a trazer" in r2.text
+    r3 = cliente.post("/backup/arquivo", files={"arquivo": ("b.zip", b"lixo", "application/zip")})
+    assert "não é um backup" in r3.text
+    cliente.post("/backup/opcoes", data={})
+    assert "fora do backup" in cliente.get("/backup").text

@@ -19,6 +19,11 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
   uma com o nome da outra) e apagar, valendo em todas as questões e provas.
 - **Modo escuro** no app do PC ("lousa à noite"). O botão na barra alterna entre claro, escuro
   e automático (segue o Windows). A prévia da questão continua clara, como sai na impressão.
+- **Backup completo**, no GitHub ou num arquivo .zip (novo: "Baixar backup" e "Trazer de um
+  arquivo"). Além das questões, agora vão as provas (com código e embaralhamento: reimprimem
+  iguais e as folhas já impressas continuam valendo), as turmas com os alunos (pode desmarcar)
+  e as cores das etiquetas. Trazer só acrescenta o que falta, sem duplicar. A página virou
+  "Backup", com link no rodapé.
 
 ### Corrigido
 - A linha de cada questão no banco tinha um link dentro de outro e se desmontava no navegador.
