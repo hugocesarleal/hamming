@@ -36,9 +36,12 @@ os anteriores: uma folha já impressa sempre pode ser corrigida.
 5. Release no GitHub com as notas do CHANGELOG e os arquivos:
    - `Hamming-X.Y.Z-instalador.exe`, gerado por `desktop\instalador\construir.ps1`
      (PyInstaller e Inno Setup 6);
+   - `Hamming-X.Y.Z-x86_64.AppImage`, anexado automaticamente pelo GitHub Actions
+     (`.github/workflows/linux.yml`) alguns minutos depois de a release ser publicada;
    - `hamming-X.Y.Z.apk`;
    - `hamming-X.Y.Z-py3-none-any.whl`.
 
-O nome do instalador deve ser exatamente `Hamming-X.Y.Z-instalador.exe`. O app do PC usa a
+O nome do instalador deve ser exatamente `Hamming-X.Y.Z-instalador.exe`, e o do AppImage,
+`Hamming-X.Y.Z-x86_64.AppImage`. O app do PC usa a
 tag `vX.Y.Z` para comparar versões, mostra as notas da release e só abre o instalador se o
 SHA-256 baixado for igual ao informado pelo GitHub.

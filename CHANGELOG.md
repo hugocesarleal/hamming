@@ -6,6 +6,15 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+## [0.9.0] — 2026-12-13
+
+### Adicionado
+- App do PC para Linux (`Hamming-X.Y.Z-x86_64.AppImage`): arquivo único, sem instalação,
+  para distribuições de 64 bits (Ubuntu 22.04, Mint 21, Debian 12, Fedora 36 ou mais
+  recentes). Ao abrir, cria o atalho no menu de aplicativos. Os dados ficam em `Hamming`, na
+  pasta de documentos do sistema. A página Atualizações baixa o AppImage novo, substitui o
+  atual e reabre o Hamming na versão nova.
+
 ## [0.8.1] — 2026-12-13
 
 ### Corrigido
@@ -290,7 +299,8 @@ Fase 1: especificação e núcleo Python.
 - Correção com pesos, questões anuladas e anulação depois da impressão.
 - Vetores de teste em `spec/vetores/` para o app Android.
 
-[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.8.1...HEAD
+[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/hugocesarleal/hamming/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/hugocesarleal/hamming/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/hugocesarleal/hamming/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/hugocesarleal/hamming/compare/v0.7.1...v0.7.2

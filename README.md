@@ -47,11 +47,16 @@ Baixe a versão mais recente em [Releases](https://github.com/hugocesarleal/hamm
 | Arquivo | Para |
 |---|---|
 | `Hamming-X.Y.Z-instalador.exe` | Windows 10 ou 11. Não exige Python nem permissão de administrador. |
+| `Hamming-X.Y.Z-x86_64.AppImage` | Linux 64 bits (Ubuntu 22.04, Mint 21, Debian 12, Fedora 36 ou mais recentes). |
 | `hamming-X.Y.Z.apk` | Android 8.0 ou mais recente. |
 
 O app do PC verifica atualizações ao iniciar e pode instalá-las pela página
-**Atualizações**. Os dados ficam em `Documentos\Hamming` e são mantidos em atualizações e
-desinstalações.
+**Atualizações**. Os dados ficam em `Documentos\Hamming` (no Linux, `Hamming` na pasta de
+documentos) e são mantidos em atualizações e desinstalações.
+
+**Linux:** guarde o AppImage numa pasta fixa (por exemplo, `~/Aplicativos`), marque
+"Permitir execução como programa" nas propriedades do arquivo (ou `chmod +x`) e abra com dois
+cliques. Na primeira vez, o Hamming aparece no menu de aplicativos.
 
 ## Desenvolvimento
 
@@ -79,7 +84,9 @@ O app abre em `http://127.0.0.1:8765`. A pasta de dados pode ser trocada com a v
 atalho na área de trabalho.
 
 O instalador é gerado por `desktop\instalador\construir.ps1` (PyInstaller e
-[Inno Setup 6](https://jrsoftware.org/isdl.php)).
+[Inno Setup 6](https://jrsoftware.org/isdl.php)). O AppImage é gerado no Linux por
+`desktop/instalador/linux/construir.sh`; a cada release publicada, o GitHub Actions
+(`.github/workflows/linux.yml`) monta, testa e anexa o AppImage.
 
 Os vetores de `spec/vetores/` são gerados por `python tests/gerar_vetores.py` e só devem
 mudar junto com a especificação.
