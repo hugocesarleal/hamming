@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. #}
+{% from "_ui.html" import icone, trilha %}
+{% block titulo %}Backup no GitHub{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div>
+    {{ trilha([('Questões', '/questoes')]) }}
+    <h1>Backup no GitHub</h1>
+    <p class="meta">Guarde uma cópia do banco de questões num repositório privado seu e traga de volta em outro computador.</p>
+  </div>
+</div>
+
+<div class="grade-lateral">
+  <div class="pilha">
+    {% if conectado %}
+    <section class="cartao">
+      <div class="cartao-cab"><div><h2>Repositório</h2>
+        <p class="ajuda"><a href="https://github.com/{{ repo }}" target="_blank" rel="noopener">github.com/{{ repo }}</a> · privado</p></div></div>
+      <div class="corpo campos">
+        <div class="numeros numeros-2">
+          <div><strong>{{ questoes }}</strong><span>{{ 'questão neste computador' if questoes == 1 else 'questões neste computador' }}</span></div>
+          <div><strong class="pequeno-forte">{{ ultimo or 'nunca' }}</strong><span>último backup</span></div>
+        </div>
+      </div>
+      <div class="cartao-rodape">
+        <form method="post" action="/backup/enviar"><button class="btn">{{ icone('nuvem', 16) }}Fazer backup agora</button></form>
+        <form method="post" action="/backup/restaurar"><button class="btn btn-sec">{{ icone('nuvem-baixo', 16) }}Trazer do GitHub</button></form>
+      </div>
+    </section>
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Como funciona</h2></div>
+      <div class="corpo">
+        <ul class="lista-ajuda">
+          <li><b>Fazer backup</b> deixa o repositório igual ao banco deste computador. Cada backup vira um registro no histórico do GitHub, então versões antigas de uma questão nunca se perdem.</li>
+          <li><b>Trazer do GitHub</b> acrescenta aqui as questões que ainda não existem neste computador. Nada é apagado nem duplicado.</li>
+          <li>Vão as questões, alternativas, respostas, etiquetas e imagens. Turmas e alunos ficam só neste computador.</li>
+        </ul>
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="cartao">
+      <div class="cartao-cab"><div><h2>{{ 'Trocar repositório ou token' if conectado else 'Conectar ao GitHub' }}</h2>
+        {% if not conectado %}<p class="ajuda">Leva uns 3 minutos e só é feito uma vez neste computador.</p>{% endif %}</div></div>
+      <form method="post" action="/backup/conectar">
+        <div class="corpo campos">
+          {% if not conectado %}
+          <ol class="lista-ajuda">
+            <li>No GitHub, <a href="https://github.com/new" target="_blank" rel="noopener">crie um repositório</a> marcado como <b>Private</b>, por exemplo <code>questoes-hamming</code>.</li>
+            <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Crie um token de acesso</a> (fine-grained). Em <i>Repository access</i>, escolha <b>Only select repositories</b> e marque o repositório criado. Em <i>Permissions → Contents</i>, escolha <b>Read and write</b>.</li>
+            <li>Copie o token e cole abaixo, junto com o nome do repositório.</li>
+          </ol>
+          {% endif %}
+          <div class="campo">
+            <label for="repo">Repositório</label>
+            <input id="repo" name="repo" type="text" required value="{{ repo }}" placeholder="seu-usuario/questoes-hamming" autocomplete="off" spellcheck="false" class="input-mono">
+            <span class="ajuda">Como aparece no endereço: github.com/<b>usuario/nome</b>.</span>
+          </div>
+          <div class="campo">
+            <label for="token">Token de acesso</label>
+            <input id="token" name="token" type="password" {{ '' if conectado else 'required' }} placeholder="{{ 'deixe em branco para manter o atual' if conectado else 'github_pat_…' }}" autocomplete="off" spellcheck="false" class="input-mono">
+            <span class="ajuda">Fica guardado só neste computador, no banco do Hamming. O Hamming confere que o repositório é privado antes de usar.</span>
+          </div>
+        </div>
+        <div class="cartao-rodape">
+          <button class="btn {{ 'btn-sec' if conectado else '' }}">{{ icone('check', 16) }}{{ 'Salvar' if conectado else 'Conectar' }}</button>
+        </div>
+      </form>
+      {% if conectado %}
+      <form method="post" action="/backup/desconectar" class="cartao-rodape" data-titulo="Desconectar do GitHub?" data-confirmar="O token sai deste computador. O repositório e as questões que já estão lá continuam no GitHub." data-botao="Desconectar">
+        <button class="btn btn-fantasma btn-p">{{ icone('x', 16) }}Desconectar este computador</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="pilha">
+    <section class="cartao">
+      <div class="cartao-cab"><h2>{{ icone('cadeado', 16) }} Privacidade</h2></div>
+      <div class="corpo"><p class="ajuda">As questões levam as respostas certas. Por isso o Hamming só aceita repositório <b>privado</b> e o token só precisa de acesso a esse repositório. Nada é enviado sem você clicar em “Fazer backup agora”.</p></div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

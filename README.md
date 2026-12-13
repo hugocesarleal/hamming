@@ -29,16 +29,21 @@ gabarito e recebe a nota na hora.
 └──────────────────────────────┘      └──────────────────┘      └──────────────────────────────┘
 ```
 
-- **Gabarito dentro do QR, cifrado.** Cada prova tem uma chave (AES-256-GCM). Você digita
-  a chave no celular uma vez e corrige todas as folhas daquela prova. Um aluno que escanear
-  o QR não vê nada.
+- **Gabarito dentro do QR, cifrado.** Cada prova tem um código de 12 caracteres
+  (AES-256-GCM). O celular pede o código na primeira folha da prova e depois corrige as
+  outras direto. Um aluno que escanear o QR não vê nada.
 - **Uma versão por aluno.** Com a turma cadastrada, cada folha já sai com o nome do aluno.
   Sem turma, o aluno escreve o nome e o app guarda a foto do campo.
 - **Questão anulada depois da prova?** Anule a questão original no app e todas as versões
   são recalculadas.
 - **Impressão preto e branco de verdade.** Ao exportar, escolha P&B ou colorido. No P&B o
   Hamming converte e trata as imagens antes de mandar para a impressora.
-- **Notas no celular.** Lista com a nota de todos os alunos de cada prova.
+- **Fórmulas em LaTeX.** Escreva `\(\frac{1}{2}\)` no enunciado ou nas alternativas, ou use o
+  botão "Inserir fórmula", com atalhos e prévia. No PDF sai como fórmula de livro.
+- **Busca** de provas, questões, turmas e alunos, sem se preocupar com acentos.
+- **Backup no GitHub.** O banco de questões vai para um repositório privado seu e volta em
+  outro computador.
+- **Histórico no celular.** Correções agrupadas por prova, com média, foto e tabela.
 
 ## Situação
 

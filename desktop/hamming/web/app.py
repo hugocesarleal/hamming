@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import quote
 
@@ -36,6 +36,7 @@ from ..db import (
 )
 from ..pdf import ErroPDF, gerar_pdf_alunos, gerar_pdf_professor, validar_markup
 from ..pdf.formulas import ErroFormula, formula_svg, tem_formula, validar_formulas
+from ..backup import ClienteGitHub, ErroGitHub, fazer_backup, restaurar
 from ..busca import combina, normalizar, termos
 from ..servicos import TIPO_NOME, ErroProva, gabarito_legivel, info_questao, montar_folhas, necessidades_folha, nova_prova
 
@@ -155,6 +156,67 @@ def criar_app(engine=None) -> FastAPI:
         s.delete(t)
         s.commit()
         return _ir("/turmas", f"Turma {t.nome} excluída.")
+
+    # ---------------------------------------------------------------- backup no GitHub
+    app.state.transporte_github = None  # os testes trocam por um GitHub falso
+
+    def _cliente_github(s: Session) -> ClienteGitHub:
+        return ClienteGitHub(preferencia(s, "github_token", ""), preferencia(s, "github_repo", ""),
+                             app.state.transporte_github)
+
+    @app.get("/backup", response_class=HTMLResponse)
+    def backup(request: Request, s: Session = Depends(sessao)):
+        return pagina(
+            request, "backup.html",
+            repo=preferencia(s, "github_repo", ""),
+            conectado=bool(preferencia(s, "github_token", "")),
+            ultimo=preferencia(s, "github_ultimo", ""),
+            questoes=s.exec(select(func.count()).select_from(Questao)).one(),
+        )
+
+    @app.post("/backup/conectar")
+    async def conectar_github(request: Request, s: Session = Depends(sessao)):
+        form = await request.form()
+        repo = str(form.get("repo", "")).strip().removeprefix("https://github.com/").strip("/").removesuffix(".git")
+        token = str(form.get("token", "")).strip() or preferencia(s, "github_token", "")
+        try:
+            ClienteGitHub(token, repo, app.state.transporte_github).conferir()
+        except ErroGitHub as erro:
+            return _ir("/backup", str(erro), erro=True)
+        salvar_preferencia(s, "github_repo", repo)
+        salvar_preferencia(s, "github_token", token)
+        return _ir("/backup", f"Conectado ao repositório privado {repo}. Agora é só fazer o backup.")
+
+    @app.post("/backup/desconectar")
+    def desconectar_github(s: Session = Depends(sessao)):
+        salvar_preferencia(s, "github_token", "")
+        return _ir("/backup", "Token removido deste computador. O repositório no GitHub não foi alterado.")
+
+    @app.post("/backup/enviar")
+    def enviar_backup(s: Session = Depends(sessao)):
+        try:
+            r = fazer_backup(s, _cliente_github(s))
+        except ErroGitHub as erro:
+            return _ir("/backup", str(erro), erro=True)
+        quando = datetime.now().strftime("%d/%m/%Y às %H:%M")
+        salvar_preferencia(s, "github_ultimo", quando)
+        if not r.mudancas:
+            return _ir("/backup", "O GitHub já estava em dia: nenhuma questão mudou desde o último backup.")
+        return _ir("/backup", f"Backup feito: {r.questoes} {'questão' if r.questoes == 1 else 'questões'} no GitHub "
+                              f"({r.mudancas} {'arquivo atualizado' if r.mudancas == 1 else 'arquivos atualizados'}).")
+
+    @app.post("/backup/restaurar")
+    def restaurar_backup(s: Session = Depends(sessao)):
+        try:
+            r = restaurar(s, _cliente_github(s))
+        except ErroGitHub as erro:
+            return _ir("/backup", str(erro), erro=True)
+        if not r.questoes:
+            return _ir("/backup", "O repositório ainda não tem questões do Hamming.")
+        if not r.novas:
+            return _ir("/backup", f"Nada a trazer: as {r.questoes} questões do GitHub já estão neste computador.")
+        return _ir("/questoes", f"{r.novas} {'questão trazida' if r.novas == 1 else 'questões trazidas'} do GitHub"
+                                + (f" ({r.repetidas} já existiam aqui)." if r.repetidas else "."))
 
     # ---------------------------------------------------------------- questões
     @app.get("/questoes", response_class=HTMLResponse)
