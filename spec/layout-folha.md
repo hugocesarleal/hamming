@@ -13,7 +13,7 @@ substituída antes de qualquer uso real e não é mais lida.
 
 O gabarito do aluno é um **bloco** no alto da 1ª página do caderno: QR à esquerda, bolhas à
 direita e um marcador preto em cada canto. Acima dele fica o cabeçalho da prova (aluno,
-turma, versão, data, quadro da nota); abaixo, as questões em duas colunas. Nada disso faz
+turma, data, quadro da nota); abaixo, as questões em duas colunas. Nada disso faz
 parte do contrato, só o bloco.
 
 ## Sistema de coordenadas
@@ -72,7 +72,7 @@ O leitor ignora essa região.
 Fora do bloco, no cabeçalho do caderno, o campo "Aluno:" fica sempre no retângulo
 `x = 0, y = −27,3, largura 110, altura 6,1` (mm, no mesmo referencial; y negativo é acima
 dos marcadores de cima; no layout 2 era `y = −32,9, altura 5,4`). As linhas do cabeçalho
-ficam encostadas no bloco, e a última (turma, versão e data) tem altura fixa, para o campo
+ficam encostadas no bloco, e a última (turma e data) tem altura fixa, para o campo
 "Aluno:" em branco não mudar de lugar.
 
 Não faz parte da leitura: o app recorta essa região, sem perspectiva, para mostrar o nome

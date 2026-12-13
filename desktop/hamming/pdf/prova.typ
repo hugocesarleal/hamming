@@ -82,7 +82,7 @@
 }))
 
 // Altura das linhas do cabeçalho: um campo já preenchido na geração ocupa só a altura da
-// letra; um campo em branco tem espaço para o aluno escrever. A última linha (turma, versão
+// letra; um campo em branco tem espaço para o aluno escrever. A última linha (turma
 // e data) tem sempre a altura maior, e tudo fica encostado no bloco de respostas: assim o
 // campo "Aluno:" em branco fica sempre no mesmo lugar (L.CAMPO_NOME).
 #let CAB-TOPO = 10
@@ -100,26 +100,38 @@
   let VAO = 6mm
   layout(espaco => {
     let largura = espaco.width - NOTA - VAO
-    // Itens lado a lado, se couberem na largura; senão, um por linha.
+    // Itens lado a lado, em ordem, enquanto couberem na largura; o que não cabe vai para a
+    // linha seguinte.
     let juntar(itens) = {
-      let soma = itens.map(x => measure(x.at(1)).width).sum() + 8mm * (itens.len() - 1)
-      if soma <= largura { (itens,) } else { itens.map(x => (x,)) }
+      let linhas = ()
+      let atual = ()
+      let usado = 0pt
+      for x in itens {
+        let w = measure(x.at(1)).width
+        if atual.len() > 0 and usado + 8mm + w > largura {
+          linhas.push(atual)
+          atual = ()
+          usado = 0pt
+        }
+        usado += if atual.len() > 0 { 8mm + w } else { w }
+        atual.push(x)
+      }
+      if atual.len() > 0 { linhas.push(atual) }
+      linhas
     }
     let item(v, corpo) = (preenchido(v), corpo)
     let professor = item(d.professor, campo("Professor:", d.professor, vazio: 45mm))
     let disciplina = item(d.disciplina, campo("Disciplina:", d.disciplina, vazio: 40mm))
     let turma = item(f.turma, campo("Turma:", f.turma, vazio: 35mm))
-    let versao = item(true, box[Versão: *#f.versao*])
     let data = item(d.data != "", box[Data: #if d.data != "" [*#d.data*] else [\_\_\_/\_\_\_/\_\_\_\_\_\_]])
     let linhas = juntar((professor, disciplina))
     if preenchido(f.aluno) {
       // nome já impresso: a turma vem na mesma linha, se couber
       let aluno = item(f.aluno, campo("Aluno:", f.aluno))
-      let l = juntar((aluno, turma))
-      linhas += if l.len() == 1 { l + ((versao, data),) } else { l.slice(0, 1) + ((turma, versao, data),) }
+      linhas += juntar((aluno, turma, data))
     } else {
       // nome em branco: linha inteira, sempre no mesmo lugar (o celular recorta dali)
-      linhas += (((false, campo("Aluno:", none)),), (turma, versao, data))
+      linhas += (((false, campo("Aluno:", none)),), (turma, data))
     }
     let altura(l) = if l.all(x => x.at(0)) { LINHA-PREENCHIDA } else { LINHA-EM-BRANCO }
     let alturas = linhas.enumerate().map(((k, l)) => if k == linhas.len() - 1 { LINHA-EM-BRANCO } else { altura(l) })

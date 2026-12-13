@@ -299,7 +299,7 @@ def test_todos_os_alunos_com_o_mesmo_numero_de_paginas(sessao, frente_verso, mon
     alvo = max(tamanhos) + (max(tamanhos) % 2 if frente_verso else 0)
     doc = pdfium.PdfDocument(gerar_pdf_alunos(sessao, prova, frente_verso=frente_verso))
     assert len(doc) == alvo * 6
-    inicios = [i for i in range(len(doc)) if "Versão:" in doc[i].get_textpage().get_text_range()]
+    inicios = [i for i in range(len(doc)) if "Nota" in doc[i].get_textpage().get_text_range()]
     assert inicios == [alvo * k for k in range(6)]
 
 
