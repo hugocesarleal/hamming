@@ -57,7 +57,7 @@ def main() -> None:
 
     from .web.app import criar_app
 
-    app = criar_app()
+    app = criar_app(procurar_atualizacao=True)
     # Só escuta no próprio PC (127.0.0.1): ninguém da rede acessa o app.
     servidor = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.porta, log_level="warning"))
     app.state.encerrar = lambda: setattr(servidor, "should_exit", True)

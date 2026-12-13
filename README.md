@@ -76,7 +76,9 @@ Em desenvolvimento. Veja o [CHANGELOG](CHANGELOG.md).
 [release](https://github.com/hugocesarleal/hamming/releases) e dê dois cliques. Não precisa
 de Python nem de permissão de administrador: o Hamming vai para a pasta de programas do
 usuário, com atalho no menu Iniciar (e, se quiser, na área de trabalho). Desinstala-se pelas
-Configurações do Windows; os dados em `Documentos\Hamming` continuam lá.
+Configurações do Windows; os dados em `Documentos\Hamming` continuam lá. Ao abrir, o Hamming
+confere no GitHub se saiu versão nova e avisa; em **Atualizações** (rodapé) dá para baixar e
+instalar direto, ou desligar essa procura.
 
 **Pela pasta do projeto:** dê dois cliques em **`Iniciar Hamming.bat`**, na pasta do projeto. Na primeira vez ele
 prepara o Python do programa (`desktop\.venv`, precisa do Python 3.11+ e de internet).

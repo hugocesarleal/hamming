@@ -34,6 +34,10 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 - **Instalador para Windows** (`Hamming-X.Y.Z-instalador.exe`): instala sem Python e sem
   pedir administrador, com atalho no menu Iniciar e, se quiser, na área de trabalho. Abre sem
   janela preta e desinstala pelas Configurações do Windows sem apagar os dados.
+- **Aviso de versão nova** no app do PC: ao abrir, ele confere as releases no GitHub e, se
+  houver versão mais nova, mostra um aviso. Na página **Atualizações** (rodapé) estão as
+  novidades da versão e o botão para baixar o instalador e instalar direto; o download é
+  conferido (tamanho e SHA-256) antes de abrir. Dá para pular uma versão ou desligar a procura.
 - **Celular: modo escuro**, com o botão no alto: claro, escuro ou automático (segue o celular).
 
 ### Corrigido

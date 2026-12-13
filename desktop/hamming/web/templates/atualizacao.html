@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{# Copyright (c) 2026 Hugo Leal. Todos os direitos reservados. Ver LICENSE. #}
+{% from "_ui.html" import icone %}
+{% block titulo %}Atualizações{% endblock %}
+{% block conteudo %}
+{% set n = at.novidade %}
+<div class="cabecalho">
+  <div>
+    <h1>Atualizações</h1>
+    <p class="meta">Você está com o Hamming <strong class="mono">{{ versao }}</strong>. As versões novas são publicadas no GitHub.</p>
+  </div>
+</div>
+
+<div class="grade-lateral">
+  <div class="pilha">
+    <section class="cartao" id="cartao-atualizacao" data-estado="{{ at.estado }}" data-baixando="{{ '1' if at.baixando else '0' }}">
+      {% if at.estado == 'disponivel' and n %}
+      <div class="cartao-cab"><div><h2>{{ icone('baixar', 18) }} Versão nova: {{ n.versao }}</h2>
+        <p class="ajuda">{{ n.titulo }} · <a href="{{ n.pagina }}" target="_blank" rel="noopener">ver no GitHub</a></p></div></div>
+      {% if n.notas %}<div class="corpo"><div class="notas-versao">{{ n.notas|notas_html|safe }}</div></div>{% endif %}
+      <div class="cartao-rodape">
+        {% if not n.instalador %}
+          <p class="ajuda">Esta versão ainda não tem o instalador para Windows. Baixe pela <a href="{{ n.pagina }}" target="_blank" rel="noopener">página da versão</a>.</p>
+        {% elif at.arquivo %}
+          <form method="post" action="/atualizacao/instalar"><button class="btn">{{ icone('check', 16) }}{{ 'Instalar agora' if instalado else 'Abrir o instalador' }}</button></form>
+          <span class="ajuda">Baixado em <span class="mono">{{ at.arquivo }}</span>{% if instalado %}. O Hamming fecha e o instalador troca os arquivos; suas provas e questões ficam como estão.{% endif %}</span>
+        {% elif at.baixando %}
+          <div class="progresso-download"><progress id="progresso" max="{{ n.tamanho or 1 }}" value="{{ at.baixados }}"></progress>
+            <span class="ajuda" id="progresso-texto">Baixando…</span></div>
+        {% else %}
+          <form method="post" action="/atualizacao/baixar"><button class="btn">{{ icone('baixar', 16) }}Baixar a versão {{ n.versao }}{% if n.tamanho %} ({{ (n.tamanho / 1048576)|round(0)|int }} MB){% endif %}</button></form>
+          {% if pulada != n.versao %}<form method="post" action="/atualizacao/opcoes"><button class="btn btn-sec" name="pular" value="{{ n.versao }}">Não avisar desta versão</button></form>{% endif %}
+        {% endif %}
+        {% if at.erro_download %}<p class="erro-campo">{{ at.erro_download }}</p>{% endif %}
+      </div>
+      {% if not instalado and n.instalador %}
+      <div class="corpo"><p class="ajuda">Você abre o Hamming pela pasta do projeto. O instalador põe uma cópia
+        instalada do Hamming no computador, que usa as mesmas provas e questões. Para atualizar a pasta do
+        projeto, use <code>git pull</code>.</p></div>
+      {% endif %}
+      {% else %}
+      <div class="cartao-cab"><div><h2>{{ icone('atualizar', 18) }}
+        {% if at.estado == 'atual' %}Você está com a versão mais nova
+        {% elif at.estado == 'procurando' %}Procurando versão nova…
+        {% elif at.estado == 'erro' %}Não deu para procurar agora
+        {% else %}Procurar versão nova{% endif %}</h2>
+        <p class="ajuda">{% if at.estado == 'erro' %}{{ at.erro }}{% else %}O Hamming pergunta ao GitHub qual é a versão mais recente.{% endif %}</p></div></div>
+      <div class="cartao-rodape">
+        <form method="post" action="/atualizacao/procurar"><button class="btn btn-sec">{{ icone('atualizar', 16) }}Procurar agora</button></form>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="pilha">
+    <section class="cartao">
+      <div class="cartao-cab"><div><h2>Ao abrir o Hamming</h2></div></div>
+      <form method="post" action="/atualizacao/opcoes" class="corpo campos">
+        <label class="check"><input type="checkbox" name="auto" {{ 'checked' if auto }} onchange="this.form.requestSubmit()"> Procurar versão nova sozinho</label>
+        <p class="ajuda">Só pergunta ao GitHub o número da versão mais recente. Nenhuma prova, questão ou nome de aluno sai do computador.</p>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const cartao = document.getElementById("cartao-atualizacao");
+  if (!cartao || (cartao.dataset.estado !== "procurando" && cartao.dataset.baixando !== "1")) return;
+  const barra = document.getElementById("progresso"), texto = document.getElementById("progresso-texto");
+  const mb = (b) => (b / 1048576).toFixed(1).replace(".", ",") + " MB";
+  const passo = async () => {
+    const s = await (await fetch("/atualizacao/situacao")).json();
+    if (s.estado === "procurando" || s.baixando) {
+      if (barra) { barra.value = s.baixados; texto.textContent = `Baixando… ${mb(s.baixados)} de ${mb(s.tamanho)}`; }
+      setTimeout(passo, 400);
+    } else location.reload();
+  };
+  passo();
+})();
+</script>
+{% endblock %}

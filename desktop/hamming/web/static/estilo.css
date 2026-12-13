@@ -482,3 +482,13 @@ button.etiqueta { font-family: inherit; cursor: pointer; }
 [data-tema="escuro"] .cartao-rodape { background: rgba(0, 0, 0, .18); }
 .com-arquivo label.btn { cursor: pointer; }
 .link-rodape-a { margin-right: 14px; }
+
+/* Atualizações */
+.notas-versao { font-size: 14px; line-height: 1.55; max-height: 340px; overflow: auto; }
+.notas-versao h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin: 12px 0 4px; }
+.notas-versao h3:first-child { margin-top: 0; }
+.notas-versao ul { margin: 0 0 6px; padding-left: 20px; }
+.notas-versao li { margin: 2px 0; }
+.notas-versao p { margin: 0 0 6px; }
+.progresso-download { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.progresso-download progress { width: 100%; height: 10px; accent-color: var(--verde); }

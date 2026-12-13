@@ -44,6 +44,10 @@ Folhas já impressas nunca podem deixar de ser corrigidas.
    - **PC:** o instalador para Windows (`desktop\instalador\construir.ps1`, que roda o
      PyInstaller e o Inno Setup 6 e gera `desktop\dist\Hamming-X.Y.Z-instalador.exe`) e o
      pacote Python (`.whl`)
+     - O nome do instalador tem de ser exatamente `Hamming-X.Y.Z-instalador.exe`: é por ele
+       que o app do PC acha a versão nova (aviso "Saiu a versão…" e página **Atualizações**).
+       O app compara a tag `vX.Y.Z` com a própria versão, lê as notas da release (Markdown
+       simples) e confere o SHA-256 do download com o que o GitHub informa.
    - **Android:** APK assinado
 
 Releases `0.x` são marcadas como *pre-release* no GitHub.

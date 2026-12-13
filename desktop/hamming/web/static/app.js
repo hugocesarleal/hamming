@@ -26,8 +26,16 @@
   // Fechar avisos.
   document.addEventListener('click', (e) => {
     const botao = e.target.closest('.aviso-fechar');
-    if (botao) botao.closest('.aviso').remove();
+    if (!botao) return;
+    const versao = botao.closest('.aviso-versao');
+    // "versão nova": fechado, só volta a aparecer quando o Hamming for aberto de novo
+    if (versao) sessionStorage.setItem('hamming-versao-fechada', versao.dataset.versao);
+    botao.closest('.aviso').remove();
   });
+
+  // Aviso de versão nova: mostrado se não foi fechado nesta sessão.
+  const avisoVersao = document.querySelector('.aviso-versao');
+  if (avisoVersao && sessionStorage.getItem('hamming-versao-fechada') !== avisoVersao.dataset.versao) avisoVersao.hidden = false;
 
   // Confirmação antes de ações destrutivas: <form data-confirmar="Texto" data-titulo="..." data-botao="...">
   const dialogo = document.getElementById('confirmar');

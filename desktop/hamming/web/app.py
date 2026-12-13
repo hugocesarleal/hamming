@@ -38,6 +38,7 @@ from ..db import (
 )
 from ..pdf import ErroPDF, gerar_pdf_alunos, gerar_pdf_professor, validar_markup
 from ..pdf.formulas import ErroFormula, formula_svg, sem_formatacao, tem_formula, validar_formulas
+from ..atualizacao import Atualizador, instalado, notas_html
 from ..backup import ClienteGitHub, ErroArquivo, ErroGitHub, backup_zip, fazer_backup, ler_zip, restaurar, restaurar_arquivos
 from .. import etiquetas as E_tags
 from ..busca import combina, juntar_etiquetas, normalizar, tem_etiqueta, termos, todas_as_etiquetas
@@ -93,9 +94,17 @@ def pedido_confiavel(metodo: str, cabecalhos) -> bool:
     return referer is None or _host_local(referer)
 
 
-def criar_app(engine=None) -> FastAPI:
+def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atualizador | None = None) -> FastAPI:
+    """``procurar_atualizacao``: ao abrir, pergunta ao GitHub se há versão nova (só no app de
+    verdade, pelo ``python -m hamming``; os testes não usam a internet)."""
     engine = engine or criar_engine(caminho_banco())
     app = FastAPI(title="Hamming", docs_url=None, redoc_url=None, openapi_url=None)
+    atualizador = atualizador or Atualizador()
+    app.state.atualizador = atualizador
+    if procurar_atualizacao:
+        with Session(engine) as s:
+            if preferencia(s, "atualizacao_auto", "1") == "1":
+                atualizador.procurar_em_segundo_plano()
     app.mount("/static", StaticFiles(directory=AQUI / "static"), name="static")
 
     @app.middleware("http")
@@ -106,6 +115,7 @@ def criar_app(engine=None) -> FastAPI:
         return await seguir(request)
     modelos = Jinja2Templates(directory=AQUI / "templates")
     modelos.env.filters['sem_formatacao'] = sem_formatacao
+    modelos.env.filters['notas_html'] = notas_html
     cores_da_pagina: ContextVar[dict[str, str]] = ContextVar("cores_da_pagina", default={})
     modelos.env.globals.update(
         cor_etiqueta=lambda nome: cores_da_pagina.get().get(normalizar(nome), E_tags.COR_PADRAO),
@@ -130,6 +140,9 @@ def criar_app(engine=None) -> FastAPI:
         ctx.setdefault("embutida", request.query_params.get("embutida") == "1")
         with Session(engine) as s:
             cores_da_pagina.set(E_tags.garantir_cores(s))
+            n = atualizador.novidade
+            if atualizador.estado == "disponivel" and n and preferencia(s, "atualizacao_pular", "") != n.versao:
+                ctx.setdefault("novidade", n)
         return modelos.TemplateResponse(request, nome, ctx)
 
     def _cores_escolhidas(s: Session, form) -> None:
@@ -849,6 +862,51 @@ def criar_app(engine=None) -> FastAPI:
             headers={"Content-Disposition": f'attachment; filename="{_nome_arquivo(p.titulo)}-PROFESSOR.pdf"'},
         )
 
+    # ---- versão nova ----
+
+    @app.get("/atualizacao", response_class=HTMLResponse)
+    def pagina_atualizacao(request: Request, s: Session = Depends(sessao)):
+        return pagina(request, "atualizacao.html", at=atualizador, instalado=instalado(),
+                      auto=preferencia(s, "atualizacao_auto", "1") == "1",
+                      pulada=preferencia(s, "atualizacao_pular", ""))
+
+    @app.get("/atualizacao/situacao")
+    def situacao_atualizacao():
+        return atualizador.situacao()
+
+    @app.post("/atualizacao/procurar")
+    def procurar_atualizacao_agora():
+        atualizador.procurar()
+        if atualizador.estado == "erro":
+            return _ir("/atualizacao", atualizador.erro or "Não consegui procurar.", erro=True)
+        return _ir("/atualizacao")
+
+    @app.post("/atualizacao/baixar")
+    def baixar_atualizacao():
+        atualizador.baixar()
+        return _ir("/atualizacao")
+
+    @app.post("/atualizacao/instalar", response_class=HTMLResponse)
+    def instalar_atualizacao():
+        if not atualizador.abrir_instalador():
+            return _ir("/atualizacao", "Baixe o instalador antes.", erro=True)
+        if instalado():
+            # fecha este Hamming para o instalador poder trocar os arquivos
+            parar = getattr(app.state, "encerrar", None)
+            if parar:
+                parar()
+            return HTMLResponse(PAGINA_INSTALANDO)
+        return _ir("/atualizacao", "O instalador foi aberto. Siga os passos na janela dele.")
+
+    @app.post("/atualizacao/opcoes")
+    async def opcoes_atualizacao(request: Request, s: Session = Depends(sessao)):
+        form = await request.form()
+        if "pular" in form:
+            salvar_preferencia(s, "atualizacao_pular", str(form.get("pular") or ""))
+            return _ir("/", "Tudo bem: não aviso mais sobre esta versão. Ela continua em Atualizações, no rodapé.")
+        salvar_preferencia(s, "atualizacao_auto", "1" if form.get("auto") == "on" else "0")
+        return _ir("/atualizacao", "Preferência salva.")
+
     # ---- ciclo de vida (para o iniciador de dois cliques) ----
 
     @app.get("/saude")
@@ -865,6 +923,18 @@ def criar_app(engine=None) -> FastAPI:
         return HTMLResponse(PAGINA_ENCERRADO)
 
     return app
+
+
+PAGINA_INSTALANDO = """<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Atualizando o Hamming</title>
+<style>body{font-family:system-ui,sans-serif;background:#F6F2EA;color:#1D2420;display:grid;
+place-items:center;min-height:90vh;margin:0}main{max-width:440px;text-align:center}
+h1{font-family:Georgia,serif;color:#1E3A2F}p{color:#5C6660;line-height:1.5}</style></head>
+<body><main><h1>Atualizando o Hamming</h1>
+<p>O instalador da versão nova foi aberto: siga os passos na janela dele. Este Hamming foi
+fechado para os arquivos poderem ser trocados. Suas provas e questões ficam como estão.</p>
+<p>No fim, deixe marcado <strong>Abrir o Hamming agora</strong>. Pode fechar esta aba.</p></main></body></html>
+"""
 
 
 PAGINA_ENCERRADO = """<!DOCTYPE html>
