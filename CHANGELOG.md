@@ -24,6 +24,14 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
   iguais e as folhas já impressas continuam valendo), as turmas com os alunos (pode desmarcar)
   e as cores das etiquetas. Trazer só acrescenta o que falta, sem duplicar. A página virou
   "Backup", com link no rodapé.
+- **Celular: corrigir várias fotos de uma vez.** Em "Foto", escolha a turma inteira (até 60
+  fotos): o app corrige uma por uma, mostra a nota de cada folha e a média, e diz quais fotos
+  não deram. Tocando numa linha, vê-se a correção. Fotos de provas já conhecidas usam o código
+  guardado.
+- **Celular: exportar e importar o histórico** (botões no alto do Histórico). Um arquivo JSON
+  com as correções, as fotos das folhas, os nomes e as notas das abertas e os códigos das
+  provas. Importar no celular novo só acrescenta o que falta.
+- **Celular: modo escuro**, com o botão no alto: claro, escuro ou automático (segue o celular).
 
 ### Corrigido
 - A linha de cada questão no banco tinha um link dentro de outro e se desmontava no navegador.

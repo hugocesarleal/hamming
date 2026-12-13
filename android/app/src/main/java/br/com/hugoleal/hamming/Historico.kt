@@ -86,39 +86,98 @@ object Historico {
         val arquivo = File(p, "historico.json")
         if (!arquivo.exists()) return
         try {
-            val raiz = JSONObject(arquivo.readText())
-            raiz.optJSONObject("provas")?.let { provas ->
-                for (k in provas.keys()) nomesDasProvas[k] = provas.getString(k)
-            }
-            raiz.optJSONObject("ajustes")?.let { aj ->
-                for (k in aj.keys()) {
-                    val o = aj.getJSONObject(k)
-                    ajustes[k] = o.keys().asSequence().associate { it.toInt() to o.getString(it)[0] }
-                }
-            }
-            raiz.optJSONObject("anuladas")?.let { an ->
-                for (k in an.keys()) {
-                    val a = an.getJSONArray(k)
-                    anuladas[k] = (0 until a.length()).map { a.getInt(it) }.toSet()
-                }
-            }
-            raiz.optJSONObject("alunos")?.let { alunos ->
-                for (k in alunos.keys()) nomesDosAlunos[k] = alunos.getString(k)
-            }
-            raiz.optJSONObject("abertas")?.let { abertas ->
-                for (k in abertas.keys()) {
-                    val a = abertas.getJSONArray(k)
-                    notasAbertas[k] = (0 until a.length()).map { if (a.isNull(it)) null else a.getDouble(it) }
-                }
-            }
-            val lista = raiz.optJSONArray("registros") ?: JSONArray()
-            for (i in 0 until lista.length()) lerRegistro(lista.getJSONObject(i))?.let { registros.add(it) }
+            lerRaiz(JSONObject(arquivo.readText()), mesclar = false)
         } catch (e: Exception) {
             android.util.Log.e("Hamming", "histórico ilegível", e)
             // a próxima gravação sobrescreveria o arquivo: guarda uma cópia para não perder nada
             arquivo.copyTo(File(p, "historico-ilegivel-${System.currentTimeMillis()}.json"), overwrite = true)
         }
     }
+
+    /** Lê o JSON do histórico. Com [mesclar], só acrescenta o que falta (importação). */
+    private fun lerRaiz(raiz: JSONObject, mesclar: Boolean): Int {
+        fun <V> por(mapa: MutableMap<String, V>, k: String, v: V) { if (!mesclar || k !in mapa) mapa[k] = v }
+        raiz.optJSONObject("provas")?.let { provas ->
+            for (k in provas.keys()) por(nomesDasProvas, k, provas.getString(k))
+        }
+        raiz.optJSONObject("ajustes")?.let { aj ->
+            for (k in aj.keys()) {
+                val o = aj.getJSONObject(k)
+                por(ajustes, k, o.keys().asSequence().associate { it.toInt() to o.getString(it)[0] })
+            }
+        }
+        raiz.optJSONObject("anuladas")?.let { an ->
+            for (k in an.keys()) {
+                val a = an.getJSONArray(k)
+                por(anuladas, k, (0 until a.length()).map { a.getInt(it) }.toSet())
+            }
+        }
+        raiz.optJSONObject("alunos")?.let { alunos ->
+            for (k in alunos.keys()) por(nomesDosAlunos, k, alunos.getString(k))
+        }
+        raiz.optJSONObject("abertas")?.let { abertas ->
+            for (k in abertas.keys()) {
+                val a = abertas.getJSONArray(k)
+                por(notasAbertas, k, (0 until a.length()).map { if (a.isNull(it)) null else a.getDouble(it) })
+            }
+        }
+        val lista = raiz.optJSONArray("registros") ?: JSONArray()
+        var novos = 0
+        for (i in 0 until lista.length()) {
+            val r = lerRegistro(lista.getJSONObject(i)) ?: continue
+            if (!mesclar) { registros.add(r); continue }
+            val atual = registros.firstOrNull { it.id == r.id }
+            if (atual == null || atual.quando < r.quando) {
+                registros.removeAll { it.id == r.id }
+                registros.add(r)
+                if (atual == null) novos++
+            }
+        }
+        if (mesclar) registros.sortByDescending { it.quando }
+        return novos
+    }
+
+    /**
+     * Arquivo para levar o histórico a outro celular: as correções, as fotos das folhas e os
+     * códigos das provas já digitados (`hamming-historico/1`, um JSON).
+     */
+    fun exportar(): String {
+        val p = pasta ?: return "{}"
+        val imagens = JSONObject()
+        for (r in registros) {
+            for (nome in listOf("${r.id}.jpg", "${r.id}-nome.jpg")) {
+                val f = File(p, nome)
+                if (f.isFile) imagens.put(nome, android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP))
+            }
+        }
+        return JSONObject().apply {
+            put("formato", FORMATO_EXPORTACAO)
+            put("exportado_em", System.currentTimeMillis())
+            put("historico", raizJson())
+            put("imagens", imagens)
+            put("chaves", JSONObject(Chaves.todas()))
+        }.toString()
+    }
+
+    /** Traz um arquivo de [exportar]: acrescenta o que falta, sem duplicar. Na thread principal. */
+    fun importar(texto: String): Int {
+        val p = pasta ?: return 0
+        val raiz = try { JSONObject(texto) } catch (e: Exception) { throw IllegalArgumentException("Este arquivo não é um histórico do Hamming.") }
+        if (raiz.optString("formato") != FORMATO_EXPORTACAO) throw IllegalArgumentException("Este arquivo não é um histórico do Hamming.")
+        raiz.optJSONObject("imagens")?.let { imgs ->
+            for (nome in imgs.keys()) {
+                if (!Regex("[0-9a-f]+(-nome)?\\.jpg").matches(nome)) continue // só nomes do próprio Hamming
+                val f = File(p, nome)
+                if (!f.exists()) runCatching { f.writeBytes(android.util.Base64.decode(imgs.getString(nome), android.util.Base64.NO_WRAP)) }
+            }
+        }
+        raiz.optJSONObject("chaves")?.let { c -> Chaves.importar(c.keys().asSequence().associateWith { c.getString(it) }) }
+        val novos = lerRaiz(raiz.optJSONObject("historico") ?: JSONObject(), mesclar = true)
+        salvar()
+        return novos
+    }
+
+    const val FORMATO_EXPORTACAO = "hamming-historico/1"
 
     fun idDaFolha(textoQr: String): String =
         MessageDigest.getInstance("SHA-256").digest(textoQr.toByteArray()).take(12).joinToString("") { "%02x".format(it) }
@@ -224,6 +283,12 @@ object Historico {
 
     private fun salvar() {
         val p = pasta ?: return
+        val tmp = File(p, "historico.json.tmp")
+        tmp.writeText(raizJson().toString())
+        tmp.renameTo(File(p, "historico.json"))
+    }
+
+    private fun raizJson(): JSONObject {
         val raiz = JSONObject()
         raiz.put("versao", 1)
         raiz.put("provas", JSONObject(nomesDasProvas.toMap()))
@@ -236,9 +301,7 @@ object Historico {
             for ((k, v) in notasAbertas) put(k, JSONArray(v.map { it ?: JSONObject.NULL }))
         })
         raiz.put("registros", JSONArray(registros.map { escreverRegistro(it) }))
-        val tmp = File(p, "historico.json.tmp")
-        tmp.writeText(raiz.toString())
-        tmp.renameTo(File(p, "historico.json"))
+        return raiz
     }
 
     private fun escreverRegistro(r: Registro) = JSONObject().apply {

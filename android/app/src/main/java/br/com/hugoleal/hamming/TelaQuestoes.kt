@@ -79,7 +79,7 @@ fun QuestoesDaProva(prova: String, lista: List<Registro>, voltar: () -> Unit) {
                 }
                 Button(
                     onClick = { compartilharQuestoes(contexto, nomeProva, estat) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Cores.verdeEscuro),
+                    colors = ButtonDefaults.buttonColors(containerColor = Cores.verdeFundo),
                     modifier = Modifier.padding(top = 4.dp),
                 ) { Text("Exportar planilha das questões") }
             }

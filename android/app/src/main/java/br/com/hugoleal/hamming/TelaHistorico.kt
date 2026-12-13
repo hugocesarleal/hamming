@@ -2,6 +2,14 @@
 package br.com.hugoleal.hamming
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
@@ -96,6 +104,8 @@ fun TelaHistorico() {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Histórico", style = MaterialTheme.typography.headlineSmall)
             Text("As provas que você corrigir pela câmera ou pela galeria aparecem aqui, com a nota e a correção de cada linha.", color = Cores.suave)
+            Text("Trocou de celular? Traga o histórico exportado do aparelho antigo.", color = Cores.suave)
+            ExportarImportar(temRegistros = false)
         }
         return
     }
@@ -104,7 +114,12 @@ fun TelaHistorico() {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Text("Histórico", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 4.dp)) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
+                Text("Histórico", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                ExportarImportar(temRegistros = true)
+            }
+        }
         for ((prova, lista) in grupos) {
             item(key = "prova-$prova") {
                 Surface(
@@ -167,7 +182,7 @@ private fun LinhaDoHistorico(r: Registro, abrir: () -> Unit) {
 }
 
 @Composable
-private fun DetalheDoHistorico(r: Registro, voltar: () -> Unit, volta: String) {
+fun DetalheDoHistorico(r: Registro, voltar: () -> Unit, volta: String) {
     val folha = remember(r.id, r.quando) { Historico.folha(r) }
     var apagar by remember { mutableStateOf(false) }
     Column(
@@ -235,7 +250,7 @@ private fun NotasDaProva(prova: String, lista: List<Registro>, voltar: () -> Uni
                 }
                 Button(
                     onClick = { compartilharNotas(contexto, nomeProva, lista) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Cores.verdeEscuro),
+                    colors = ButtonDefaults.buttonColors(containerColor = Cores.verdeFundo),
                     modifier = Modifier.padding(top = 4.dp),
                 ) { Text("Exportar planilha de notas") }
                 val estat = Historico.estatisticas(prova, lista)
@@ -305,3 +320,68 @@ private fun NomeOuFoto(r: Registro) {
         )
     }
 }
+
+/**
+ * Levar o histórico para outro celular (ou guardar uma cópia): um arquivo JSON com as
+ * correções, as fotos das folhas e os códigos das provas. Importar só acrescenta o que falta.
+ */
+@Composable
+private fun ExportarImportar(temRegistros: Boolean) {
+    val contexto = LocalContext.current
+    val escopo = rememberCoroutineScope()
+    var aviso by avisoDoArquivo  // fora do componente: a tela troca de "vazia" para a lista ao importar
+    val exportar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val texto = Historico.exportar()
+        escopo.launch {
+            aviso = withContext(Dispatchers.IO) {
+                runCatching {
+                    contexto.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(texto.toByteArray()) }
+                    "Histórico exportado. Guarde o arquivo em lugar seguro: ele tem as respostas das provas e os códigos."
+                }.getOrElse { "Não consegui gravar o arquivo." }
+            }
+        }
+    }
+    val importar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        escopo.launch {
+            val texto = withContext(Dispatchers.IO) {
+                runCatching { contexto.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
+            }
+            aviso = when {
+                texto == null -> "Não consegui abrir o arquivo."
+                else -> try {
+                    val n = Historico.importar(texto)
+                    if (n == 0) "Nada a trazer: essas folhas já estavam neste celular." else "$n ${if (n == 1) "folha trazida" else "folhas trazidas"} para o histórico."
+                } catch (e: IllegalArgumentException) {
+                    e.message
+                }
+            }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (temRegistros) {
+            IconButton(onClick = { exportar.launch("hamming-historico-${ARQUIVO.format(Date())}.json") }) {
+                Icon(Icones.exportar, contentDescription = "Exportar o histórico", tint = Cores.verdeEscuro)
+            }
+            IconButton(onClick = { importar.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
+                Icon(Icones.importar, contentDescription = "Importar um histórico", tint = Cores.verdeEscuro)
+            }
+        } else {
+            OutlinedButton(onClick = { importar.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
+                Text("Importar histórico")
+            }
+        }
+    }
+    aviso?.let { texto ->
+        AlertDialog(
+            onDismissRequest = { aviso = null },
+            confirmButton = { TextButton(onClick = { aviso = null }) { Text("OK") } },
+            text = { Text(texto) },
+        )
+    }
+}
+
+private val avisoDoArquivo = mutableStateOf<String?>(null)
+
+private val ARQUIVO = SimpleDateFormat("yyyy-MM-dd", Locale("pt", "BR"))

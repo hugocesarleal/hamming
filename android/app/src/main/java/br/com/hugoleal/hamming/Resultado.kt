@@ -204,10 +204,10 @@ private fun NotasDasAbertas(e: FolhaCorrigida, r: Resultado) {
                         for ((fracao, rotulo) in FRACOES) {
                             val escolhida = nota == fracao
                             Surface(
-                                color = if (escolhida) Cores.verdeEscuro else Cores.cartao,
+                                color = if (escolhida) Cores.verdeFundo else Cores.cartao,
                                 contentColor = if (escolhida) Color.White else Cores.verdeEscuro,
                                 shape = MaterialTheme.shapes.small,
-                                border = BorderStroke(1.dp, if (escolhida) Cores.verdeEscuro else Cores.linha),
+                                border = BorderStroke(1.dp, if (escolhida) Cores.verdeFundo else Cores.linha),
                                 modifier = Modifier
                                     .weight(if (rotulo.length > 1) 1.8f else 1f)
                                     .height(40.dp)
@@ -274,7 +274,7 @@ fun DetalhesDaFolha(e: FolhaCorrigida) {
                     for ((valor, rotulo) in opcoes) {
                         val atual = respostas[i] == valor
                         Surface(
-                            color = if (atual) Cores.verdeEscuro else Cores.cartao,
+                            color = if (atual) Cores.verdeFundo else Cores.cartao,
                             contentColor = if (atual) Color.White else Cores.verdeEscuro,
                             shape = MaterialTheme.shapes.small, border = BorderStroke(1.dp, Cores.linha),
                             modifier = Modifier.fillMaxWidth().clickable {

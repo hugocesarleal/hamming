@@ -32,4 +32,19 @@ object Chaves {
         porProva[id(provaId)] = chave
         preferencias?.edit()?.putString(id(provaId), Base64.encodeToString(chave, Base64.NO_WRAP))?.apply()
     }
+
+    /** Todas as chaves guardadas (prova em hexadecimal → chave em Base64), para exportar. */
+    fun todas(): Map<String, String> = porProva.mapValues { Base64.encodeToString(it.value, Base64.NO_WRAP) }
+
+    /** Acrescenta as chaves que ainda não estão neste celular. */
+    fun importar(chaves: Map<String, String>) {
+        val edicao = preferencias?.edit()
+        for ((id, b64) in chaves) {
+            if (porProva.containsKey(id)) continue
+            val chave = runCatching { Base64.decode(b64, Base64.NO_WRAP) }.getOrNull() ?: continue
+            porProva[id] = chave
+            edicao?.putString(id, b64)
+        }
+        edicao?.apply()
+    }
 }

@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -36,6 +39,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Chaves.iniciar(this)
         Historico.iniciar(this)
+        Aparencia.iniciar(this)
         setContent { TemaHamming { App() } }
     }
 }
@@ -55,13 +59,24 @@ fun App() {
             Modifier.fillMaxWidth().background(Cores.lousa).statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("hamming", color = Cores.giz, fontFamily = Serifa, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
+            Text("hamming", color = Cores.giz, fontFamily = Serifa, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, modifier = Modifier.weight(1f))
+            // claro → escuro → automático (segue o celular)
+            IconButton(onClick = { Aparencia.proximo() }) {
+                Icon(
+                    when (Aparencia.modo) { ModoTema.CLARO -> Icones.sol; ModoTema.ESCURO -> Icones.lua; ModoTema.AUTO -> Icones.automatico },
+                    contentDescription = "${Aparencia.modo.rotulo}. Toque para trocar.",
+                    tint = Cores.giz,
+                )
+            }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (destino) {
-                Destino.CAMERA -> TelaCamera()
-                Destino.HISTORICO -> TelaHistorico()
-                Destino.GALERIA -> TelaGaleria()
+            // texto sem cor própria segue o tema (claro ou escuro)
+            CompositionLocalProvider(LocalContentColor provides Cores.tinta) {
+                when (destino) {
+                    Destino.CAMERA -> TelaCamera()
+                    Destino.HISTORICO -> TelaHistorico()
+                    Destino.GALERIA -> TelaGaleria()
+                }
             }
         }
         NavigationBar(containerColor = Cores.cartao) {

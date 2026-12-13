@@ -8,7 +8,17 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,66 +52,144 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private sealed interface EstadoGaleria {
-    data object Vazio : EstadoGaleria
-    data object Lendo : EstadoGaleria
-    class Ok(val folha: FolhaCorrigida) : EstadoGaleria
-    class Falha(val mensagem: String) : EstadoGaleria
+/** Resultado de uma foto do lote. */
+private sealed interface ItemLote {
+    val uri: Uri
+    class Esperando(override val uri: Uri) : ItemLote
+    class Lendo(override val uri: Uri) : ItemLote
+    class Ok(override val uri: Uri, val id: String, val nome: String?, val nota: Double) : ItemLote
+    class Falha(override val uri: Uri, val mensagem: String) : ItemLote
 }
 
-/** Corrigir a partir de uma foto já tirada (galeria). */
+/** Mais que isso de uma vez pesa no celular; o resto vai num segundo lote. */
+private const val MAXIMO_FOTOS = 60
+
+/**
+ * Corrigir a partir de fotos já tiradas (galeria): uma ou várias de uma vez (a turma inteira).
+ * Cada folha corrigida vai para o histórico; tocando numa linha, vê-se a correção dela.
+ */
 @Composable
 fun TelaGaleria() {
     val contexto = LocalContext.current
-    var foto by remember { mutableStateOf<Uri?>(null) }
+    val itens = remember { mutableStateListOf<ItemLote>() }
     var chave by remember { mutableStateOf("") }
-    var estado by remember { mutableStateOf<EstadoGaleria>(EstadoGaleria.Vazio) }
+    var lendo by remember { mutableStateOf(false) }
+    var aberto by remember { mutableStateOf<String?>(null) }
     val escopo = rememberCoroutineScope()
     val foco = androidx.compose.ui.platform.LocalFocusManager.current
-    val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            foto = uri
-            estado = EstadoGaleria.Vazio
+    val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAXIMO_FOTOS)) { uris ->
+        if (uris.isNotEmpty()) {
+            itens.clear()
+            itens.addAll(uris.map { ItemLote.Esperando(it) })
         }
+    }
+
+    // uma folha do lote aberta: a mesma tela do histórico
+    val registro = aberto?.let { id -> Historico.registros.firstOrNull { it.id == id } }
+    if (registro != null) {
+        BackHandler { aberto = null }
+        DetalheDoHistorico(registro, voltar = { aberto = null }, volta = "‹ Fotos")
+        return
     }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Corrigir foto da galeria", style = MaterialTheme.typography.headlineSmall)
+        Text("Corrigir fotos da galeria", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Escolha a foto do gabarito, com os 4 quadrados pretos aparecendo. O código da prova só é pedido na primeira vez.",
+            "Escolha uma foto ou várias (a turma inteira, até $MAXIMO_FOTOS de uma vez), com os 4 quadrados pretos aparecendo. " +
+                "O código da prova só é pedido na primeira vez.",
             color = Cores.suave,
         )
-        OutlinedButton(onClick = {
+        OutlinedButton(enabled = !lendo, onClick = {
             foco.clearFocus()
             escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        }) { Text(if (foto == null) "Escolher foto" else "Trocar foto") }
+        }) { Text(if (itens.isEmpty()) "Escolher fotos" else "Trocar fotos") }
         Text("Código da prova", color = Cores.suave, fontSize = 13.sp)
         CampoChave(chave, { chave = it }, Modifier.fillMaxWidth(), focar = false)
         Text("Pode deixar em branco se esta prova já foi corrigida neste celular.", color = Cores.suave, fontSize = 13.sp)
+        val prontos = itens.count { it is ItemLote.Ok || it is ItemLote.Falha }
         Button(
-            enabled = foto != null && (chave.isEmpty() || chave.length == Qr.TAMANHO_CHAVE) && estado != EstadoGaleria.Lendo,
+            enabled = itens.isNotEmpty() && (chave.isEmpty() || chave.length == Qr.TAMANHO_CHAVE) && !lendo,
             onClick = {
-                val uri = foto ?: return@Button
                 foco.clearFocus()
-                estado = EstadoGaleria.Lendo
-                escopo.launch { estado = withContext(Dispatchers.Default) { corrigirFoto(contexto, uri, chave) } }
+                lendo = true
+                val senha = chave
+                escopo.launch {
+                    for (i in itens.indices) {
+                        val uri = itens[i].uri
+                        itens[i] = ItemLote.Lendo(uri)
+                        itens[i] = withContext(Dispatchers.Default) { corrigirFoto(contexto, uri, senha) }
+                    }
+                    lendo = false
+                }
             },
-        ) { Text(if (estado == EstadoGaleria.Lendo) "Lendo a folha…" else "Corrigir") }
+        ) {
+            Text(
+                when {
+                    lendo -> "Lendo ${prontos + 1} de ${itens.size}…"
+                    itens.size > 1 -> "Corrigir ${itens.size} fotos"
+                    else -> "Corrigir"
+                },
+            )
+        }
 
-        when (val e = estado) {
-            is EstadoGaleria.Ok -> {
-                ResumoDaNota(e.folha)
-                DetalhesDaFolha(e.folha)
+        if (prontos > 0) {
+            val ok = itens.filterIsInstance<ItemLote.Ok>()
+            val falhas = itens.count { it is ItemLote.Falha }
+            if (itens.size > 1) {
+                Text(
+                    buildString {
+                        append("${ok.size} ${if (ok.size == 1) "folha corrigida" else "folhas corrigidas"}")
+                        if (falhas > 0) append(" · $falhas ${if (falhas == 1) "foto não deu" else "fotos não deram"}")
+                        if (ok.isNotEmpty()) append(" · média ${"%.1f".format(java.util.Locale("pt", "BR"), ok.map { it.nota }.average())}")
+                    },
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
-            is EstadoGaleria.Falha -> Surface(color = Cores.terracotaClaro, shape = MaterialTheme.shapes.small) {
-                Text(e.mensagem, color = Cores.terracota, modifier = Modifier.padding(12.dp))
+            Surface(color = Cores.cartao, shape = MaterialTheme.shapes.small, border = BorderStroke(1.dp, Cores.linha)) {
+                Column {
+                    for ((i, item) in itens.withIndex()) {
+                        if (i > 0) HorizontalDivider(color = Cores.linha)
+                        LinhaDoLote(i + 1, item) { if (item is ItemLote.Ok) aberto = item.id }
+                    }
+                }
             }
-            else -> {}
+            if (itens.size == 1 && itens[0] is ItemLote.Ok) {
+                Text("Toque na linha para ver a correção.", color = Cores.suave, fontSize = 13.sp)
+            }
         }
         Text("© 2026 Hugo Leal", color = Cores.suave, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
+private fun LinhaDoLote(numero: Int, item: ItemLote, abrir: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = item is ItemLote.Ok, onClick = abrir).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("$numero", color = Cores.suave, fontFamily = Mono, fontSize = 13.sp, modifier = Modifier.width(24.dp))
+        Column(Modifier.weight(1f)) {
+            when (item) {
+                is ItemLote.Esperando -> Text("Na fila", color = Cores.suave)
+                is ItemLote.Lendo -> Text("Lendo…", color = Cores.suave)
+                is ItemLote.Ok -> {
+                    Text(Historico.nomeDoAluno(item.id, item.nome) ?: "Sem nome", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("ver correção ›", color = Cores.suave, fontSize = 12.sp)
+                }
+                is ItemLote.Falha -> Text(item.mensagem, color = Cores.terracota, fontSize = 14.sp)
+            }
+        }
+        if (item is ItemLote.Ok) {
+            val r = Historico.registros.firstOrNull { it.id == item.id }
+            Text(
+                "%.1f".format(java.util.Locale("pt", "BR"), r?.resultado?.nota ?: item.nota),
+                fontFamily = Serifa, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = Cores.verdeEscuro,
+            )
+        }
     }
 }
 
@@ -118,7 +206,7 @@ private fun abrirFoto(contexto: Context, uri: Uri): Bitmap {
         ?: throw IllegalArgumentException("Não consegui abrir a foto.")
 }
 
-private fun corrigirFoto(contexto: Context, uri: Uri, senha: String): EstadoGaleria = try {
+private fun corrigirFoto(contexto: Context, uri: Uri, senha: String): ItemLote = try {
     val bmp = abrirFoto(contexto, uri)
     val argb = IntArray(bmp.width * bmp.height)
     bmp.getPixels(argb, 0, bmp.width, 0, 0, bmp.width, bmp.height)
@@ -126,22 +214,33 @@ private fun corrigirFoto(contexto: Context, uri: Uri, senha: String): EstadoGale
     bmp.recycle()
     val folha = LeitorFolha.localizar(img)
     val pid = Qr.lerProvaId(folha.textoQr)
-    val chave = if (senha.isEmpty()) {
-        Chaves.da(pid) ?: throw FolhaNaoEncontrada("Prova nova neste celular: digite o código da prova.")
-    } else {
-        Qr.derivarChave(Qr.formatarChave(senha), pid)
+    val guardada = Chaves.da(pid)
+    // o código digitado vale para a prova nova; folhas de provas já conhecidas usam o guardado
+    val (dados, chave) = when {
+        senha.isEmpty() && guardada == null -> throw FolhaNaoEncontrada("Prova nova neste celular: digite o código da prova.")
+        senha.isEmpty() -> Qr.decodificar(folha.textoQr, guardada!!) to guardada
+        else -> {
+            val digitada = Qr.derivarChave(Qr.formatarChave(senha), pid)
+            try {
+                Qr.decodificar(folha.textoQr, digitada) to digitada
+            } catch (e: ChaveIncorreta) {
+                if (guardada == null) throw e
+                Qr.decodificar(folha.textoQr, guardada) to guardada
+            }
+        }
     }
-    val dados = Qr.decodificar(folha.textoQr, chave)
     Chaves.guardar(pid, chave)
     val corrigida = corrigirFolha(img, folha, dados, LeitorFolha.lerBolhas(folha, img, dados))
     Historico.registrar(corrigida)
-    EstadoGaleria.Ok(corrigida)
+    ItemLote.Ok(uri, corrigida.idFolha, dados.nome, corrigida.resultado.nota)
 } catch (e: FolhaNaoEncontrada) {
-    EstadoGaleria.Falha(e.message ?: "Não achei a folha na foto.")
+    ItemLote.Falha(uri, e.message ?: "Não achei a folha na foto.")
 } catch (e: ChaveIncorreta) {
-    EstadoGaleria.Falha("Código incorreto para esta prova.")
+    ItemLote.Falha(uri, "Código incorreto para esta prova.")
 } catch (e: ErroQr) {
-    EstadoGaleria.Falha("O QR desta folha não é do Hamming: ${e.message}")
+    ItemLote.Falha(uri, "O QR desta folha não é do Hamming: ${e.message}")
 } catch (e: IllegalArgumentException) {
-    EstadoGaleria.Falha(e.message ?: "Não consegui ler a foto.")
+    ItemLote.Falha(uri, e.message ?: "Não consegui ler a foto.")
+} catch (e: OutOfMemoryError) {
+    ItemLote.Falha(uri, "Foto grande demais para a memória do celular.")
 }
