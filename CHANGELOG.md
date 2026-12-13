@@ -10,6 +10,9 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 - Celular: a foto da correção (no resultado e no histórico) abre em tela cheia com zoom por
   pinça, arraste e toque duplo. A foto é guardada com mais resolução (2000 px no lado maior).
 
+- Celular: uma linha em branco com marca fraca (um X ou um risco sobre a bolha) não conta como
+  resposta, mas fica destacada para o professor conferir.
+
 ### Alterado
 - Novo arranjo do gabarito (layout 3): as bolhas ficam sempre em 3 colunas (2 com 6
   alternativas), encostadas à direita, e o QR cresce no espaço livre à esquerda, de 38 mm até

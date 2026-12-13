@@ -44,7 +44,10 @@ class RespostasLidas(
     val respostas: String,
     /** Escuridão (0 = papel, 1 = preto) de cada bolha usada, por linha. */
     val escuridao: List<List<Double>>,
-    /** Linhas (0-based) em que alguma bolha ficou perto do limiar: vale conferir na tela. */
+    /**
+     * Linhas (0-based) que vale conferir na tela: alguma bolha perto do limiar, ou linha em
+     * branco com uma marca fraca (um X, por exemplo).
+     */
     val duvidosas: List<Int>,
     /** Limiar usado nesta folha. */
     val limiar: Double,
@@ -378,6 +381,9 @@ object LeitorFolha {
                 },
             )
             if (linha.any { Math.abs(it - limiar) < ZONA_DUVIDA }) duvidosas.add(i)
+            // Linha em branco com uma bolha bem mais escura que uma vazia: em geral um X ou um
+            // risco. Não conta como resposta, mas fica para o professor conferir.
+            else if (marcadas.isEmpty() && linha.max() >= vazia + MARCA_FRACA) duvidosas.add(i)
         }
         return RespostasLidas(respostas.toString(), porLinha, duvidosas, limiar)
     }
@@ -385,6 +391,7 @@ object LeitorFolha {
     private const val LIMIAR_MINIMO = 0.30
     private const val FOLGA = 0.22
     private const val ZONA_DUVIDA = 0.07
+    private const val MARCA_FRACA = 0.09
 
     private val PONTOS_DENTRO: List<Pair<Double, Double>> = run {
         val r = 0.7 * Layout.DIAMETRO / 2
