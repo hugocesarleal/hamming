@@ -105,7 +105,7 @@ fun corrigirFolha(img: ImagemCinza, folha: FolhaLocalizada, dados: DadosFolha, l
     val fator = Math.ceil(maxOf(img.largura, img.altura).toDouble() / LADO_PREVIA).toInt().coerceAtLeast(1)
     val previa = paraBitmap(img.reduzir(fator))
     val fotoNome = LeitorFolha.recortarNome(img, exata)?.let { paraBitmap(it) }
-    return FolhaCorrigida(previa, 1.0 / fator, dados, lidas.respostas, lidas.duvidosas, resultado, bolhas, prova, Historico.idDaFolha(folha.textoQr), fotoNome)
+    return FolhaCorrigida(previa, 1.0 / fator, dados, lidas.respostas, lidas.duvidosas, resultado, bolhas, prova, Historico.idDaFolha(folha.textoQr, dados, img.pixels), fotoNome)
 }
 
 @Composable

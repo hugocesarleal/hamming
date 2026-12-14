@@ -26,7 +26,7 @@
       <span class="btn soltar-botao">{{ icone('imagem', 16) }}Escolher fotos</span>
       <span class="ajuda">Várias de uma vez · JPEG, PNG ou HEIC (iPhone)</span>
     </label>
-    <p class="ajuda">Fotografe a folha inteira ou só o quadro de respostas, com os quatro quadrados pretos aparecendo, de cima e com boa luz. Fotos de outras provas vão para a prova certa pelo QR Code. Fotografar de novo a mesma folha substitui a correção anterior.</p>
+    <p class="ajuda">Fotografe a folha inteira ou só o quadro de respostas, com os quatro quadrados pretos aparecendo, de cima e com boa luz. Fotos de outras provas vão para a prova certa pelo QR Code. Enviar de novo a mesma foto não repete a correção; se a folha tem o nome do aluno impresso, uma foto nova dela substitui a anterior.</p>
     <ol class="envios" id="envios" hidden></ol>
   </div>
 </section>
@@ -42,12 +42,12 @@
       {% set c = n.correcao %}
       <tr>
         <td>{% if c.aluno %}<a class="principal" href="/correcoes/{{ c.id }}">{{ c.aluno }}</a>
-            {% else %}<a class="principal" href="/correcoes/{{ c.id }}">Sem nome</a>{% if c.tem_nome %}<img class="nome-manuscrito" src="/correcoes/{{ c.id }}/nome.png" alt="Nome escrito na folha">{% endif %}{% endif %}</td>
+            {% else %}<a class="principal" href="/correcoes/{{ c.id }}">Sem nome</a>{% if c.tem_nome %}<a href="/correcoes/{{ c.id }}"><img class="nome-manuscrito" src="/correcoes/{{ c.id }}/nome.png" alt="Nome escrito na folha"></a>{% endif %}{% endif %}</td>
         <td class="num">{{ n.dados.versao }}</td>
         <td class="direita"><strong class="num nota-valor">{{ n.resultado.nota|nota }}</strong></td>
         <td class="direita num">{{ n.resultado.acertos }}/{{ n.dados.questoes }}</td>
         <td><span class="avisos-linha">
-          {% if n.conferir %}<span class="selo selo-conferir">Conferir {{ n.conferir }} {{ 'linha' if n.conferir == 1 else 'linhas' }}</span>{% endif %}
+          {% if n.conferir %}<a class="selo selo-conferir" href="/correcoes/{{ c.id }}" title="Abrir a foto com a leitura">Conferir {{ n.conferir }} {{ 'linha' if n.conferir == 1 else 'linhas' }} ›</a>{% endif %}
           {% if n.resultado.abertas_pendentes %}<span class="selo selo-info">Abertas sem nota</span>{% endif %}
           {% if n.repetido %}<span class="selo selo-erro">Nome repetido</span>{% endif %}
           {% if not c.aluno %}<span class="selo selo-info">Digite o nome</span>{% endif %}
@@ -76,7 +76,7 @@
         <td class="num">{{ numero }}</td>
         <td><a class="principal" href="/questoes/{{ questoes[numero].id }}">{{ questoes[numero].enunciado|sem_formatacao|truncate(110) }}</a></td>
         <td style="min-width:170px">{% if numero in anuladas %}<span class="suave">anulada</span>
-          {% elif e %}<span class="barra-acerto" title="{{ e.folhas }} folhas"><span style="width:{{ (e.acertos * 100)|round }}%"></span></span> <span class="num">{{ (e.acertos * 100)|round|int }}%</span>
+          {% elif e %}<span class="barra-acerto" title="{{ e.folhas }} {{ e.folhas|plural('folha') }}"><span style="width:{{ (e.acertos * 100)|round }}%"></span></span> <span class="num">{{ (e.acertos * 100)|round|int }}%</span>
           {% else %}<span class="suave">—</span>{% endif %}</td>
         <td class="direita"><input type="checkbox" name="anulada" value="{{ numero }}" aria-label="Anular a questão {{ numero }}" {{ 'checked' if numero in anuladas }}></td>
       </tr>
@@ -127,8 +127,12 @@
           if (j.substituiu) partes.push("substituiu a correção anterior");
           if (j.prova !== prova) partes.push("folha da prova “" + j.titulo + "”");
           else destaProva++;
-          estado.textContent = partes.join(" · ");
+          estado.textContent = partes.join(" · ") + " ";
           estado.classList.remove("suave");
+          const ver = document.createElement("a");
+          ver.href = "/correcoes/" + j.id;
+          ver.textContent = j.conferir ? "Conferir" : "Ver a leitura";
+          estado.appendChild(ver);
         } else {
           li.className = "envio-erro";
           estado.textContent = j.erro;

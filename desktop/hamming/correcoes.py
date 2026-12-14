@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import io
+import hashlib
 import json
 import unicodedata
 from dataclasses import dataclass
@@ -104,10 +105,19 @@ def corrigir_foto(s: Session, conteudo: bytes) -> FotoCorrigida:
     lidas = ler_bolhas(folha, img, dados)
     nome = recortar_nome(img, folha)
 
-    c = s.exec(select(Correcao).where(Correcao.prova_id == prova.id, Correcao.texto_qr == folha.texto_qr)).first()
+    # Folha com o nome do aluno impresso é única: uma foto nova dela substitui a anterior.
+    # Sem nome, todas as cópias de uma versão têm o mesmo QR: só a mesma foto substitui.
+    hash_foto = hashlib.sha256(conteudo).hexdigest()
+    mesma = select(Correcao).where(Correcao.prova_id == prova.id)
+    if dados.nome:
+        mesma = mesma.where(Correcao.texto_qr == folha.texto_qr)
+    else:
+        mesma = mesma.where(Correcao.hash_foto == hash_foto)
+    c = s.exec(mesma).first()
     substituiu = c is not None
     if c is None:
         c = Correcao(prova_id=prova.id, texto_qr=folha.texto_qr, aluno=dados.nome or "", lidas="", respostas="")
+    c.hash_foto = hash_foto
     c.lidas = c.respostas = lidas.respostas
     c.duvidosas = ",".join(map(str, lidas.duvidosas))
     s.add(c)

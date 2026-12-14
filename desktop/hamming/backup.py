@@ -280,7 +280,7 @@ def fazer_backup(sessao: Session, cliente: ClienteGitHub, turmas: bool = True) -
     arquivos = arquivos_do_banco(sessao, turmas)
     n = sum(1 for c in arquivos if c.startswith(PASTA_QUESTOES))
     np_ = sum(1 for c in arquivos if c.startswith(PASTA_PROVAS))
-    mudancas = cliente.espelhar(arquivos, PASTAS + (ARQ_ETIQUETAS,), f"Backup do Hamming: {n} questões e {np_} provas")
+    mudancas = cliente.espelhar(arquivos, PASTAS + (ARQ_ETIQUETAS,), f"Backup do Hamming: {n} {'questão' if n == 1 else 'questões'} e {np_} {'prova' if np_ == 1 else 'provas'}")
     return Resultado(questoes=n, mudancas=mudancas)
 
 

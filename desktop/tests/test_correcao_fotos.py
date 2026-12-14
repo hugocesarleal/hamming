@@ -21,8 +21,11 @@ def cliente(engine, tmp_path, monkeypatch):
     return TestClient(criar_app(engine), base_url="http://127.0.0.1:8765")
 
 
-def _foto(sessao, prova, respostas_de, seed=1, **opcoes):
-    folha, img, texto = _folha_renderizada(sessao, prova)
+def _foto(sessao, prova, respostas_de, seed=1, impressa=None, **opcoes):
+    """Foto de uma folha preenchida. `impressa` reaproveita a folha de outra chamada (o QR
+    muda a cada vez que a folha é gerada)."""
+    folha, img, texto = impressa or _folha_renderizada(sessao, prova)
+    img = img.copy()
     respostas = respostas_de(folha.dados.gabarito)
     rng = random.Random(seed)
     _preencher(img, folha, respostas, rng)
@@ -41,7 +44,8 @@ def _errar(gabarito, linhas):
 
 def test_corrige_a_foto_e_guarda(cliente, sessao):
     prova = _prova(sessao, "Prova de fotos", 12, aluno="Maria Souza")
-    folha, respostas, foto = _foto(sessao, prova, lambda g: _errar(g, {0, 5, 9}))
+    impressa = _folha_renderizada(sessao, prova)
+    folha, respostas, foto = _foto(sessao, prova, lambda g: _errar(g, {0, 5, 9}), impressa=impressa)
     j = _enviar(cliente, foto)
     assert j["ok"], j
     assert j["prova"] == prova.id and j["aluno"] == "Maria Souza" and j["nota"] == "7,5" and not j["substituiu"]
@@ -56,12 +60,36 @@ def test_corrige_a_foto_e_guarda(cliente, sessao):
     assert foto_marcada.headers["content-type"] == "image/jpeg"
     assert max(Image.open(io.BytesIO(foto_marcada.content)).size) <= 2000
 
-    # a mesma folha de novo substitui a correção, sem duplicar
+    # a mesma folha de novo (mesmo arquivo ou outra foto dela) substitui a correção, sem duplicar
     j2 = _enviar(cliente, foto)
     assert j2["substituiu"] and j2["id"] == c.id
+    _, _, outra = _foto(sessao, prova, lambda g: _errar(g, {0, 5, 9}), seed=2, impressa=impressa)
+    j3 = _enviar(cliente, outra)
+    assert j3["substituiu"] and j3["id"] == c.id, j3
 
     csv = cliente.get(f"/provas/{prova.id}/notas.csv")
     assert "Maria Souza;1º A;1;7,50;9;12" in csv.content.decode("utf-8-sig")
+
+
+def test_folhas_sem_nome_da_mesma_versao_nao_se_substituem(cliente, sessao):
+    # sem turma, todas as cópias de uma versão têm o mesmo QR: cada foto é um aluno
+    prova = _prova(sessao, "Prova sem turma", 10)
+    prova.turma_id = None
+    sessao.add(prova)
+    sessao.commit()
+    impressa = _folha_renderizada(sessao, prova)
+    fotos = [_foto(sessao, prova, lambda g, k=k: _errar(g, set(range(k))), seed=k, impressa=impressa)[2] for k in range(3)]
+    ids = []
+    for foto in fotos:
+        j = _enviar(cliente, foto)
+        assert j["ok"] and not j["substituiu"] and j["aluno"] == "", j
+        ids.append(j["id"])
+    assert len(set(ids)) == 3
+    # a mesma foto enviada de novo não duplica
+    j = _enviar(cliente, fotos[1])
+    assert j["substituiu"] and j["id"] == ids[1]
+    notas = cliente.get(f"/provas/{prova.id}/correcao").text
+    assert notas.count("Sem nome</a>") == 3 and f'href="/correcoes/{ids[0]}"' in notas
 
 
 def test_conferir_a_mao_anular_e_excluir(cliente, sessao):

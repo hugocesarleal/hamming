@@ -84,7 +84,8 @@ class Correcao(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     prova_id: int = Field(foreign_key="prova.id", index=True, ondelete="CASCADE")
-    texto_qr: str = Field(index=True)  # identifica a folha (cada folha tem o seu)
+    texto_qr: str = Field(index=True)  # folhas sem nome impresso repetem o QR em cada versão
+    hash_foto: str = ""  # SHA-256 do arquivo enviado: a mesma foto enviada de novo não duplica
     aluno: str = ""
     lidas: str  # respostas como lidas na foto: letra, "-" (branco) ou "*" (várias)
     respostas: str  # as que valem, depois da conferência do professor

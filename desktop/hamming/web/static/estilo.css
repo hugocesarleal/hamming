@@ -507,6 +507,7 @@ button.etiqueta { font-family: inherit; cursor: pointer; }
 .envios li:last-child { border-bottom: 0; }
 .envio-nome { font-family: var(--mono); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .envio-estado { text-align: right; }
+.envio-estado a { font-weight: 600; white-space: nowrap; }
 .envio-ok .envio-estado { color: var(--verde-texto); }
 .envio-erro .envio-estado { color: var(--terracota); }
 .envio-andamento .envio-estado { color: var(--suave); font-style: italic; }
@@ -516,6 +517,8 @@ button.etiqueta { font-family: inherit; cursor: pointer; }
 .avisos-linha { display: flex; flex-wrap: wrap; gap: 6px; }
 .selo { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
 .selo-conferir { background: #FBF0CC; color: #6B5300; }
+a.selo { text-decoration: none; }
+a.selo:hover { text-decoration: underline; }
 .selo-info { background: var(--verde-claro); color: var(--verde-texto-forte); }
 .selo-erro { background: var(--terracota-claro); color: var(--terracota); }
 .nota-valor { font-size: 16px; color: var(--tinta); }

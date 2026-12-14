@@ -23,7 +23,7 @@ import org.json.JSONObject
 
 /** Uma folha corrigida, guardada no histórico. */
 class Registro(
-    /** Identifica a folha impressa (hash do texto do QR): corrigir de novo substitui. */
+    /** Identifica a folha corrigida ([Historico.idDaFolha]): corrigir de novo a mesma substitui. */
     val id: String,
     val quando: Long,
     /** `prova_id` em hexadecimal. */
@@ -179,8 +179,17 @@ object Historico {
 
     const val FORMATO_EXPORTACAO = "hamming-historico/1"
 
-    fun idDaFolha(textoQr: String): String =
-        MessageDigest.getInstance("SHA-256").digest(textoQr.toByteArray()).take(12).joinToString("") { "%02x".format(it) }
+    /**
+     * Folha com o nome do aluno impresso é única: o id vem do QR e corrigir de novo substitui.
+     * Sem nome, todas as cópias de uma versão têm o mesmo QR: o id vem também da foto, e só a
+     * mesma foto corrigida de novo substitui.
+     */
+    fun idDaFolha(textoQr: String, dados: DadosFolha, pixels: ByteArray): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        md.update(textoQr.toByteArray())
+        if (dados.nome.isNullOrBlank()) md.update(pixels)
+        return md.digest().take(12).joinToString("") { "%02x".format(it) }
+    }
 
     /** Guarda uma correção (pode ser chamado fora da thread principal). */
     fun registrar(folha: FolhaCorrigida) {

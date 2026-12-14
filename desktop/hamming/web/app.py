@@ -60,6 +60,11 @@ def _ir(url: str, msg: str | None = None, erro: bool = False) -> RedirectRespons
     return RedirectResponse(url, status_code=303)
 
 
+def _plural(n: int, singular: str, plural: str | None = None) -> str:
+    """Palavra que acompanha uma contagem: 1 prova, 0 provas, 2 provas."""
+    return singular if n == 1 else (plural or singular + "s")
+
+
 def _nota(valor: float) -> str:
     """Nota com uma casa decimal e vírgula: 7,5."""
     return f"{valor:.1f}".replace(".", ",")
@@ -126,6 +131,7 @@ def criar_app(engine=None, procurar_atualizacao: bool = False, atualizador: Atua
     modelos.env.filters['sem_formatacao'] = sem_formatacao
     modelos.env.filters['notas_html'] = notas_html
     modelos.env.filters['nota'] = _nota
+    modelos.env.filters['plural'] = _plural
     cores_da_pagina: ContextVar[dict[str, str]] = ContextVar("cores_da_pagina", default={})
     modelos.env.globals.update(
         cor_etiqueta=lambda nome: cores_da_pagina.get().get(normalizar(nome), E_tags.COR_PADRAO),

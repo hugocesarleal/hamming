@@ -6,6 +6,15 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+### Corrigido
+
+- Folhas sem nome impresso da mesma versão (mesmo QR) não se substituem mais na correção:
+  cada foto conta como um aluno, no PC e no celular. Só a mesma foto enviada de novo, ou uma
+  folha com o nome do aluno impresso, substitui a correção anterior.
+- No PC, o aviso "Conferir N linhas", o recorte do nome e cada foto da lista de envio abrem a
+  folha com a leitura marcada.
+- Singular e plural nas contagens ("1 prova", "1 aluno", "1 folha sem nome").
+
 ## [0.10.2] — 2026-12-13
 
 ### Corrigido

@@ -73,7 +73,7 @@
           <label for="turma_id">Turma</label>
           <select id="turma_id" name="turma_id">
             <option value="">Escolha a turma…</option>
-            {% for t in turmas %}<option value="{{ t.id }}" data-alunos="{{ qtd_alunos[t.id] }}" {{ 'selected' if turma_atual == t.id|string }}>{{ t.nome }} ({{ qtd_alunos[t.id] }} alunos)</option>{% endfor %}
+            {% for t in turmas %}<option value="{{ t.id }}" data-alunos="{{ qtd_alunos[t.id] }}" {{ 'selected' if turma_atual == t.id|string }}>{{ t.nome }} ({{ qtd_alunos[t.id] }} {{ qtd_alunos[t.id]|plural('aluno') }})</option>{% endfor %}
           </select>
           {% if not turmas %}<span class="ajuda"><a href="/turmas">Cadastrar uma turma</a></span>{% endif %}
         </div>

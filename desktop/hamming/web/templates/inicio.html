@@ -10,10 +10,10 @@
 </div>
 
 <div class="numeros">
-  <a href="/provas"><strong>{{ contagem.provas }}</strong><span>provas</span></a>
-  <a href="/questoes"><strong>{{ contagem.questoes }}</strong><span>questões no banco</span></a>
-  <a href="/turmas"><strong>{{ contagem.turmas }}</strong><span>turmas</span></a>
-  <a href="/turmas"><strong>{{ contagem.alunos }}</strong><span>alunos</span></a>
+  <a href="/provas"><strong>{{ contagem.provas }}</strong><span>{{ contagem.provas|plural('prova') }}</span></a>
+  <a href="/questoes"><strong>{{ contagem.questoes }}</strong><span>{{ contagem.questoes|plural('questão', 'questões') }} no banco</span></a>
+  <a href="/turmas"><strong>{{ contagem.turmas }}</strong><span>{{ contagem.turmas|plural('turma') }}</span></a>
+  <a href="/turmas"><strong>{{ contagem.alunos }}</strong><span>{{ contagem.alunos|plural('aluno') }}</span></a>
 </div>
 
 <div class="grade-2">
