@@ -21,9 +21,10 @@
   <div class="corpo pilha" style="gap:14px">
     <label class="soltar-fotos" id="soltar-fotos">
       <input type="file" id="fotos" multiple accept="image/*,.heic,.heif" class="so-leitor">
-      {{ icone('camera', 28) }}
-      <strong>Escolher fotos</strong>
-      <span class="ajuda">ou arraste as fotos para cá · JPEG, PNG ou HEIC</span>
+      <span class="soltar-icone">{{ icone('camera', 30) }}</span>
+      <strong class="soltar-titulo">Arraste as fotos das folhas para cá</strong>
+      <span class="btn soltar-botao">{{ icone('imagem', 16) }}Escolher fotos</span>
+      <span class="ajuda">Várias de uma vez · JPEG, PNG ou HEIC (iPhone)</span>
     </label>
     <p class="ajuda">Fotografe a folha inteira ou só o quadro de respostas, com os quatro quadrados pretos aparecendo, de cima e com boa luz. Fotos de outras provas vão para a prova certa pelo QR Code. Fotografar de novo a mesma folha substitui a correção anterior.</p>
     <ol class="envios" id="envios" hidden></ol>

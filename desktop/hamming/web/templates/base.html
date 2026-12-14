@@ -17,7 +17,7 @@
     })();
   </script>
   <link rel="stylesheet" href="/static/fontes/fontes.css">
-  <link rel="stylesheet" href="/static/estilo.css">
+  <link rel="stylesheet" href="/static/estilo.css?v={{ versao }}">
 </head>
 <body class="{{ 'embutida' if embutida }}">
   {% set secao = request.url.path.split('/')[1] %}
@@ -71,7 +71,7 @@
     </form>
   </dialog>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v={{ versao }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

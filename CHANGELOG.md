@@ -6,6 +6,11 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+### Corrigido
+- Depois de uma atualização, o navegador podia continuar usando os estilos da versão
+  anterior; a área de envio das fotos aparecia como texto solto. Agora cada versão carrega
+  os próprios arquivos, e a área de envio ficou mais visível, com o botão "Escolher fotos".
+
 ## [0.10.1] — 2026-12-13
 
 ### Alterado
