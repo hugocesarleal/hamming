@@ -6,6 +6,8 @@ Todas as mudanças relevantes do Hamming. Formato baseado em
 
 ## [Não lançado]
 
+## [0.10.2] — 2026-12-13
+
 ### Corrigido
 - Depois de uma atualização, o navegador podia continuar usando os estilos da versão
   anterior; a área de envio das fotos aparecia como texto solto. Agora cada versão carrega
@@ -324,7 +326,8 @@ Fase 1: especificação e núcleo Python.
 - Correção com pesos, questões anuladas e anulação depois da impressão.
 - Vetores de teste em `spec/vetores/` para o app Android.
 
-[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.10.1...HEAD
+[Não lançado]: https://github.com/hugocesarleal/hamming/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/hugocesarleal/hamming/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/hugocesarleal/hamming/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/hugocesarleal/hamming/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/hugocesarleal/hamming/compare/v0.8.1...v0.9.0
